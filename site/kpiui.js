@@ -21,7 +21,7 @@ window.KPIUI = (function(){
 
   /* ---------- the figures ---------- */
   function core(F, L, c, run, who){
-    return K().CORE.map(([id, name]) => { const f = F[id], t = c.tg[id], good = f.v == null ? null : f.v >= t;
+    return K().active(settingsKV()).map(({id, name, tg}) => { const f = F[id] || {}, t = tg, good = f.v == null ? null : f.v >= t;
       return `<button class="kp-f" data-kd="${id}" ${f.n ? '' : 'disabled'}><b>${esc(name)}</b><span class="v">${f.v == null ? '–' : f.v + '%'}${good == null ? '' : `<span class="kp-st ${good ? 'ok' : 'am'}"><i>${good ? '✓' : '!'}</i></span>`}</span><span class="chev">${f.n ? '›' : ''}</span>
         ${f.v != null ? `<div class="kp-bar"><i style="width:${f.v}%"></i><em style="left:${t}%"></em>${L[id] != null ? `<u style="left:${L[id]}%"></u>` : ''}</div>` : ''}
         <small>${f.n ? `<span>${f.k} of ${f.n}</span>` : '<span>nothing yet</span>'}${f.n && f.n < 5 ? '<span class="kp-few">few</span>' : ''}<span>LHQ ${L[id] != null ? L[id] + '%' : '–'}</span><span>Target ${t}%</span>${run && run[id] >= 2 ? `<span class="kp-run">${run[id]} weeks running</span>` : ''}</small></button>`; }).join('');
@@ -38,7 +38,7 @@ window.KPIUI = (function(){
     return `<div class="kp-ban ${banner}"><span class="kp-big">${{rd: '✕', am: '!', ok: '✓', no: '–'}[banner]}</span><span><b>${K().statusL(s)}</b><small>${esc(K().why(s))}${s.lvl === 'none' ? '' : ' · last 4 weeks'}</small></span></div>
       <div class="seg" style="margin-bottom:10px">${pers.map(([k, l]) => `<button class="${P === k ? 'on' : ''}" data-${rk}="${k}">${l}</button>`).join('')}</div>
       <div class="kp-nav"><button class="ib" data-koff="1">${ic('back', 16, 2.2)}</button><b>${esc(M.label)}</b><button class="ib" data-koff="-1" ${off ? '' : 'disabled'}>${ic('chev', 16, 2.2)}</button></div>
-      <div class="h2">Core KPIs <em>${K().CORE.filter(([id]) => M.F[id].v != null && M.F[id].v >= c.tg[id]).length} of ${K().CORE.filter(([id]) => M.F[id].v != null).length}</em></div><div class="card">${core(M.F, M.L, c, s.run, who)}</div>
+      <div class="h2">Core KPIs <em>${K().active(settingsKV()).filter(a => M.F[a.id] && M.F[a.id].v != null && M.F[a.id].v >= a.tg).length} of ${K().active(settingsKV()).filter(a => M.F[a.id] && M.F[a.id].v != null).length}</em></div><div class="card">${core(M.F, M.L, c, s.run, who)}</div>
       <div class="h2">Watched <em>no targets</em></div><div class="card">${watched(M.F, M.L, who)}</div>
       ${who === 'dir' && isDir() ? '<button class="btn" data-kobs style="margin-bottom:6px">+ Observation</button>' : ''}
       ${review(M, who)}`;
@@ -79,7 +79,7 @@ window.KPIUI = (function(){
   /* what's behind a figure */
   function drill(id, F, who, name){
     const f = F[id], rows = (f && f.rows) || [];
-    openSheet(`<div class="hx"><div><h3>${esc(K().NAMES[id])}</h3><p class="note" style="margin:2px 0 0">${esc(name)}${f && f.n != null && K().CORE.some(c => c[0] === id) ? ` · ${f.k} of ${f.n}` : ''}</p></div><button class="ib" data-close>✕</button></div>
+    openSheet(`<div class="hx"><div><h3>${esc(K().nameOf(settingsKV(), id))}</h3><p class="note" style="margin:2px 0 0">${esc(name)}${f && f.n != null && K().CORE.some(c => c[0] === id) ? ` · ${f.k} of ${f.n}` : ''}</p></div><button class="ib" data-close>✕</button></div>
       <div class="card" style="margin:0">${rows.map(x => `<div class="it"><span class="kp-mk ${x.mk}">${MK[x.mk]}</span><span class="t"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span>${who === 'dir' && isDir() && x.left ? `<button class="btn sm" data-kleft="${esc(x.left)}">${x.mk === 'no' ? 'Undo' : 'Left'}</button>` : ''}${who === 'dir' && isDir() && x.obs ? `<button class="ib" data-kunobs="${esc(x.obs)}" aria-label="Remove">✕</button>` : ''}</div>`).join('') || '<p class="empty" style="padding:10px 16px">Nothing in this period.</p>'}</div>`);
     document.querySelectorAll('[data-kleft]').forEach(b => b.onclick = () => leftSheet(b.dataset.kleft, b.textContent === 'Undo'));
     document.querySelectorAll('[data-kunobs]').forEach(b => b.onclick = async () => { await post({action: 'unobs', id: b.dataset.kunobs}); closeSheet(); });
@@ -134,7 +134,10 @@ window.KPIUI = (function(){
     if(!tdata || tkey !== st.tper + st.toff){ loadTutor().then(rerender).catch(e => { tdata = {err: e.message}; rerender(); }); return '<p class="empty">Loading…</p>'; }
     if(tdata.err) return `<p class="empty">${esc(tdata.err)}</p>`;
     if(tdata.off) return '<p class="empty">Not available.</p>';
-    return page({name: tdata.name, st: tdata.st, F: tdata.F, L: tdata.L, c: tdata.c, label: tdata.label, rev: tdata.rev, m: tdata.m}, 'tutor');
+    const B = tdata.bonus, mkB = n => 'MWK ' + Math.round(n || 0).toLocaleString('en-US');
+    const bon = B ? `<div class="h2">KPI bonus <em>${B.every === 'term' ? 'this term' : 'this month'} · so far</em></div><div class="card">${B.lines.map(l => `<div class="it"><span class="t"><b>${esc(l.label.replace('KPI bonus · ', ''))}</b><small>${esc(l.sub)}</small></span><b>${B.pct && !l.amt ? '%' : mkB(l.amt)}</b></div>`).join('')}
+      <div class="it"><span class="t"><b>Total so far</b><small>${B.ok ? `${B.ses} sessions · the minimum is ${B.min}` : `${B.ses} of the ${B.min} sessions needed`}${B.cap ? ' · cap ' + mkB(B.cap) : ''}${B.pct ? ' · % of pay rules are worked out on the payslip' : ''}</small></span><b>${mkB(B.total)}</b></div></div><p class="note">LHQ approves bonuses before payslips go out.</p>` : '';
+    return page({name: tdata.name, st: tdata.st, F: tdata.F, L: tdata.L, c: tdata.c, label: tdata.label, rev: tdata.rev, m: tdata.m}, 'tutor') + bon;
   }
   function bindTutor(rerender){
     document.querySelectorAll('[data-tperk]').forEach(b => b.onclick = () => { st.tper = b.dataset.tperk; st.toff = 0; rerender(); });

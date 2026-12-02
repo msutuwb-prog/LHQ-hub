@@ -18,7 +18,7 @@
    - Full-time: salary by days of the month in that placement; weekday after-hours sessions get overtime; each weekend day taught
      gets transport, and lunch when the hours taught that day reach the set hours; minutes lost taken off at the in-person fee. */
 (function(G){
-  const DEF = {inp: 8000, onl: 7000, ginp: 14000, gonl: 12000, cap: 350000, after: '17:00', salary: 350000, transport: 10000, lunch: 5000, lunchH: 0, overtime: 7000, bankW: 4, lenTerm: 50, lenHol: 45, grace: 5, progs: [], trBy: {}};
+  const DEF = {inp: 8000, onl: 7000, ginp: 14000, gonl: 12000, cap: 350000, after: '17:00', salary: 350000, transport: 10000, lunch: 5000, lunchH: 0, overtime: 7000, bankW: 4, lenTerm: 50, lenHol: 45, grace: 5, progs: [], trBy: {}, paye: {how: 'none', v: 0}};
   const nk = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const pad = n => String(n).padStart(2, '0');
   const mins = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : null; };
@@ -99,7 +99,7 @@
       if(lostP.length || P.some(s => { const l = lostOf(s); return l.late + l.early > 0; })){
         const all = P.map(s => [s, lostOf(s)]).filter(([, l]) => l.late + l.early > 0 || l.lost);
         const amt = lostP.reduce((x, [s, l]) => x + fee(s) / s.len * l.lost, 0), mn = lostP.reduce((x, [, l]) => x + l.lost, 0);
-        add('min', 'not', 'Minutes lost', `${mn} min · a share of each fee`, -amt, all.map(([s, l]) => rowS(s, l.lost ? '− ' + n0(fee(s) / s.len * l.lost) : '0',
+        add('min', 'ded', 'Minutes lost', `${mn} min · a share of each fee`, -amt, all.map(([s, l]) => rowS(s, l.lost ? '− ' + n0(fee(s) / s.len * l.lost) : '0',
           [l.late ? `${l.late} min late` : '', l.early ? `${l.early} min early` : '', s.cf && s.cf.s === 'settled' && s.cf.lost ? `${s.cf.lost} min from a settled dispute` : '', !l.lost ? `within ${R.grace}` : ''].filter(Boolean).join(' · '))), {mins: mn});
       }
     }
@@ -121,7 +121,7 @@
         add('bank', 'held', 'Weekend hours banked', `${bh.toFixed(1)} h · time off · use within ${+R.bankW || 4} weeks`, 0, D.map(([d, L]) => ({t: dl(d), s: `use by ${dl(use(d))}`, v: hrs(L).toFixed(1) + ' h'})), {hours: bh}); }
       const lostF = F.map(s => [s, lostOf(s)]).filter(([, l]) => l.lost);
       if(lostF.length){ const mn = lostF.reduce((x, [, l]) => x + l.lost, 0);
-        add('minf', 'not', 'Minutes lost', `${mn} min · at the in-person fee`, -lostF.reduce((x, [s, l]) => x + R.inp / s.len * l.lost, 0), lostF.map(([s, l]) => rowS(s, '− ' + n0(R.inp / s.len * l.lost), `${l.lost} min`)), {mins: mn}); }
+        add('minf', 'ded', 'Minutes lost', `${mn} min · at the in-person fee`, -lostF.reduce((x, [s, l]) => x + R.inp / s.len * l.lost, 0), lostF.map(([s, l]) => rowS(s, '− ' + n0(R.inp / s.len * l.lost), `${l.lost} min`)), {mins: mn}); }
     }
     /* not paid, held, and held sessions from earlier months settled this month */
     const np = (id, label, L) => { if(L.length) add(id, 'not', label, `${L.length} session${L.length > 1 ? 's' : ''}`, 0, L.map(s => rowS(s, '0'))); };
@@ -138,8 +138,17 @@
     /* added by LHQ */
     const IT = Object.values((ctx.pay || {}).items || {}).filter(x => x && !x.del && nk(x.tutor) === tn && x.m === m).sort((x, y) => (x.d || '').localeCompare(y.d || ''));
     const KL = {allowance: 'Allowance', bonus: 'Bonus', deduction: 'Deduction', advance: 'Advance'};
-    IT.forEach(x => add('it:' + x.id, 'other', x.label || KL[x.kind], `${KL[x.kind]}${x.d ? ' · ' + dl(x.d) : ''}`, ['deduction', 'advance'].includes(x.kind) ? -Math.abs(+x.amt) : Math.abs(+x.amt),
+    IT.forEach(x => add('it:' + x.id, ['deduction', 'advance'].includes(x.kind) ? 'ded' : 'allow', x.label || KL[x.kind], `${KL[x.kind]}${x.d ? ' · ' + dl(x.d) : ''}`, ['deduction', 'advance'].includes(x.kind) ? -Math.abs(+x.amt) : Math.abs(+x.amt),
       [{t: x.label || KL[x.kind], s: `added by ${x.by || 'LHQ'}${x.at ? ' · ' + dl(new Date(x.at).toISOString().slice(0, 10)) : ''}${x.note ? ' · ' + x.note : ''}`, v: (['deduction', 'advance'].includes(x.kind) ? '− ' : '') + n0(x.amt)}], {item: x.id}));
+    /* KPI bonuses the Director approved for this month (Mockup 27) */
+    const KB = (((ctx.pay || {}).kpib || {})[tn + '|' + m]) || null;
+    if(KB && KB.ok) (KB.lines || []).forEach((l, i) => add('kb:' + i, 'allow', l.label || 'KPI bonus', l.sub || 'approved by the Director', +l.amt || 0, l.rows || [{t: l.label, s: l.sub || '', v: n0(l.amt)}], {kpib: 1}));
+    /* sessions the tutor caused that were refunded, credited or written off: only when Settings › Sessions and losses says so */
+    if(G.LOSS){ const plN = plan.length, pl = fullDays ? 'full' : 'part';
+      G.LOSS.payLines(Object.assign({}, ctx, {planM: plN}), tutor, m, pl, R).forEach(l => add('loss', 'ded', 'Sessions lost', `${l.n} settled${l.free ? ` · first ${l.free} free` : ''}`, -l.amt, l.rows.map(r => ({t: r.t, s: r.s, v: '− ' + n0(r.v)})))); }
+    /* PAYE: "—" until it's set in Settings › Tutor pay */
+    { const pe = R.paye || {how: 'none'}, gross = lines.filter(l => l.amt > 0).reduce((x, l) => x + l.amt, 0), v = pe.how === 'pct' ? gross * (+pe.v || 0) / 100 : pe.how === 'fixed' ? +pe.v || 0 : 0;
+      add('paye', 'ded', 'PAYE', pe.how === 'none' ? '—' : pe.how === 'pct' ? `${+pe.v || 0}% of ${n0(gross)}` : 'fixed', -v, [{t: 'PAYE', s: pe.how === 'none' ? 'Not set yet · Settings › Tutor pay' : '', v: pe.how === 'none' ? '—' : '− ' + n0(v)}], {paye: pe.how === 'none'}); }
     const total = Math.round(lines.reduce((x, l) => x + l.amt, 0));
     const slip = ((ctx.pay || {}).slips || {})[tn + '|' + m] || null;
     return {tutor, m, label: ml(m), place: fullDays === dim(m) ? 'full' : fullDays ? 'mixed' : (placeOn(ctx.pay, tutor, b) || (ctx.pay && ctx.pay.place && ctx.pay.place[tn] ? 'part' : 'unset')), lines, total, paid: paidCount, notPaid: notPaid.length, held: held.length, slip, R};

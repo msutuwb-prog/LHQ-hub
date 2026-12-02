@@ -18,10 +18,10 @@
     {k: 'sra', n: 'SRA tracker', a: 'Teaching', d: 'Give, collect, print', def: 'on', r: [/^#teach\/sra/, /^#teach\/fu/, /^#srafig/, /^#fu/]},
     {k: 'dreport', n: 'Daily reports', a: 'Teaching', d: "Tutors' and admin's end-of-day report", def: 'on', r: [/^#teach\/report/, /^#areport/]},
     {k: 'prep', n: 'Reports to parents', a: 'Teaching', d: 'Progress reports families see', def: 'on', r: [/^#me\/report/]},
-    {k: 'counts', n: 'Session counts and losses', a: 'Pay and performance', d: 'Behind pace, missed-session reasons', needs: ['logging'], def: 'dir', r: [/^#losses/]},
+    {k: 'counts', n: 'Session counts and losses', a: 'Pay and performance', d: 'Behind pace, missed-session reasons', needs: ['logging'], def: 'dir', r: [/^#losses/, /^#tmoney/], set: ['losses']},
     {k: 'kpi', n: 'Tutor KPIs', a: 'Pay and performance', d: 'Scores, weeks and months', needs: ['logging'], def: 'on', r: [/^#kpi/, /^#teach\/perf/], set: ['kpi']},
     {k: 'pay', n: 'Payslips', a: 'Pay and performance', d: 'Tutor and staff pay, check and sign', def: 'on', r: [/^#pay\b/, /^#teach\/pay/, /^#mypay/, /^#spay/], set: ['tpay'], cards: ['tpay']},
-    {k: 'kpipay', n: 'KPI bonuses in pay', a: 'Pay and performance', d: 'KPI money on payslips', needs: ['kpi', 'pay'], def: 'off', r: []},
+    {k: 'kpipay', n: 'KPI bonuses in pay', a: 'Pay and performance', d: 'KPI money on payslips', needs: ['kpi', 'pay'], def: 'off', r: [/^#kpib/]},
     {k: 'settle', n: 'End-of-period settlement', a: 'Pay and performance', d: 'Credits and refunds for sessions not had', needs: ['counts'], def: 'off', r: [/^#settle/]},
     {k: 'famacc', n: 'Student and parent accounts', a: 'Families', d: 'Calendar, sessions, payments', def: 'on', r: []},
     {k: 'practice', n: 'Practice and progress', a: 'Families', d: "Students' practice, SRA results", needs: ['famacc'], def: 'on', r: [/^#me\/practice/, /^#me\/progress/, /^#me\/review/, /^#me\/subject/]},
@@ -30,7 +30,7 @@
     {k: 'bal', n: 'Daily balances', a: 'Business', d: 'Accountant enters, Director sees', def: 'on', r: [/^#biz\/balances/], cards: ['bal']},
     {k: 'bdo', n: 'BDO planner', a: 'Business', d: 'Enquiries, partners, schools', def: 'on', r: [/^#enq/, /^#biz\/pipeline/, /^#biz\/marketing/, /^#plan\/partner/, /^#plan\/schools/], cards: ['enqs', 'partners', 'schools']},
     {k: 'plan', n: 'Plan and five years', a: 'Business', d: 'Year planner, streams, board report', def: 'on', r: [/^#plan/, /^#board/], cards: ['score']},
-    {k: 'content', n: 'Content Coordinator', a: 'Business', d: 'Content map, reviews', def: 'off', r: [/^#content/]},
+    {k: 'content', n: 'Content', a: 'Teaching', d: 'Content map, assigning, reviews, tutors writing', def: 'dir', r: [/^#content/, /^#teach\/content/], set: ['content']},
   ];
   const BY = Object.fromEntries(F.map(x => [x.k, x]));
   /* the launch set (Mockup 30, frame 8); the Director can change it */
@@ -41,13 +41,15 @@
   const setOf = s => (s || SET || readSet() || {}).gate || {};
   function readSet(){ try{ return root.localStorage ? JSON.parse(root.localStorage.getItem('lhq_settings') || 'null') : null; }catch(e){ return null; } }
   function useSet(s){ SET = s || {}; }
+  /* tutors and families don't get the settings: the server tells them what's on for them (kept as lhq_gates) */
+  function given(){ if(SET) return null; try{ if(!root.localStorage || root.localStorage.getItem('lhq_settings')) return null; return JSON.parse(root.localStorage.getItem('lhq_gates') || 'null'); }catch(e){ return null; } }
   const own = (k, s) => { const g = setOf(s)[k], f = BY[k]; return (g && ORDER.includes(g.st)) ? g.st : f ? f.def : 'on'; };
   /* the stage a feature is effectively at: never more open than what it needs */
-  function stage(k, s){ const f = BY[k]; if(!f) return 'on'; let i = ORDER.indexOf(own(k, s)); (f.needs || []).forEach(n => { i = Math.min(i, ORDER.indexOf(stage(n, s))); }); return ORDER[i]; }
+  function stage(k, s){ const f = BY[k]; if(!f) return 'on'; const gv = !s && given(); if(gv && gv[k]) return gv[k].st; let i = ORDER.indexOf(own(k, s)); (f.needs || []).forEach(n => { i = Math.min(i, ORDER.indexOf(stage(n, s))); }); return ORDER[i]; }
   const whoOf = (k, s) => ((setOf(s)[k] || {}).who || []);
   const isDir = me => !!me && me.role === 'director';
   /* can this person see it? */
-  function on(k, me, s){ const f = BY[k]; if(!f) return true; if(!me) return stage(k, s) === 'on';
+  function on(k, me, s){ const f = BY[k]; if(!f) return true; const gv = !s && given(); if(gv) return gv[k] ? !!gv[k].on : stage(k) === 'on'; if(!me) return stage(k, s) === 'on';
     const ok = kk => { const st = own(kk, s); if(st === 'off') return false; if(st === 'on' || isDir(me)) return true; if(st === 'dir') return false; return whoOf(kk, s).includes(me.id); };
     const all = kk => ok(kk) && (BY[kk].needs || []).every(all); return all(k); }
   const ofRoute = h => { h = String(h || ''); const x = F.find(f => (f.r || []).some(re => re.test(h))); return x ? x.k : null; };

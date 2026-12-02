@@ -95,5 +95,10 @@ window.GATEUI = (function(){
     const cur = Object.assign({}, ((store().get('lhq_settings', {}) || {}).gate) || {}), g = Object.assign({st: G().own(k), who: []}, cur[k] || {});
     const lower = (G().BY[k].needs || []).filter(n => G().ORDER.indexOf(G().stage(n)) < 2); if(lower.length) return toast(`Needs ${lower.map(n => G().BY[n].n).join(', ')} at Pilot first`);
     cur[k] = {st: 'pilot', who: [...new Set((g.who || []).concat([id]))]}; save(cur); rerender(); toast('Added to the pilot'); });
-  return {personBlock, okHref, blocked, after, settingsPage, openReport};
+  /* tutors and families: ask the server what's on for them (on opening, then every 5 minutes at most) */
+  let gAt = 0;
+  async function pullGates(){ const r = (ME().role || ''); if(!window.hub || !hub.session || !hub.session() || !['tutor', 'student', 'parent'].includes(r) || Date.now() - gAt < 300000) return; gAt = Date.now();
+    try{ const j = await hub.api('gates'), was = localStorage.getItem('lhq_gates'), now = JSON.stringify(j.g || {}); if(was !== now){ localStorage.setItem('lhq_gates', now); rerender(); } }catch(err){} }
+  window.addEventListener('hashchange', pullGates); setTimeout(pullGates, 400);
+  return {pullGates, personBlock, okHref, blocked, after, settingsPage, openReport};
 })();

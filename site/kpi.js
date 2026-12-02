@@ -16,7 +16,14 @@
   const WATCH = [['otr','Students on track'],['agr','Assessments since they started'],['ars','ARS with SRAs'],['ren','Renewals'],['obs','Observation'],['rat','Session rating'],['pre','Came prepared'],['gui','Guide before the session']];
   const FEEDBACK = ['rat','pre','gui'];
   const CRIT = ['Prepared and on time','Explanations','Checks understanding','Student engagement','Uses SRAs and assessments','Time used well'];
-  const conf = set => { const k = (set || {}).kpi || {}; return {tg: Object.assign({}, Object.fromEntries(CORE.map(c => [c[0], c[2]])), k.tg || {}), run: +k.run || 2, many: +k.many || 3, admin: !!k.admin, tutors: !!k.tutors}; };
+  const conf = set => { const k = (set || {}).kpi || {}; return {tg: Object.assign({}, Object.fromEntries(CORE.map(c => [c[0], c[2]])), k.tg || {}), run: +k.run || 2, many: +k.many || 3, admin: !!k.admin, tutors: !!k.tutors,
+    defs: k.defs || {}, extra: Array.isArray(k.extra) ? k.extra : [], bonus: Object.assign({on: false, every: 'month', min: 0, cap: 0, rules: []}, k.bonus || {})}; };
+  /* the KPIs in use (Mockup 27: add, edit target and weight, switch off, remove; a new one from Hub data or a score the Director enters) */
+  const SRC = {manual: 'A score the Director enters', otr: 'Students on track', ren: 'Renewals', ars: 'ARS with SRAs', rat: 'Session rating', pre: 'Came prepared', gui: 'Guide before the session', obs: 'Observation'};
+  function active(set){ const c = conf(set), d = id => c.defs[id] || {};
+    return CORE.filter(([id]) => !d(id).off && !d(id).del).map(([id, n]) => ({id, name: d(id).name || n, tg: +c.tg[id], w: +d(id).w || 1, core: 1}))
+      .concat(c.extra.filter(x => x && x.id && !x.off && !x.del).map(x => ({id: x.id, name: x.name || 'KPI', tg: +x.tg || 0, w: +x.w || 1, src: x.src || 'manual'}))); }
+  const nameOf = (set, id) => { const a = active(set).find(x => x.id === id); return a ? a.name : NAMES[id] || id; };
 
   /* periods: week (Monday), month, term (school terms from Settings, else the month) */
   function range(type, d, terms){
@@ -50,7 +57,7 @@
     /* sessions taught as planned (a student's absence isn't counted) */
     { let ok = 0, bad = 0; const R = [];
       P.forEach(p => { const l = logOf(p); if(!l && p.date >= t) return; if(l && l.a === 'absent'){ R.push(row('no', who(p), 'Student absent · not counted', '', p.date)); return; }
-        if(l && l.a === 'cancelled' && (l.cb === 'lhq' || l.cb === 'student')){ R.push(row('no', who(p), `Cancelled by ${l.cb === 'lhq' ? 'LHQ' : 'the student'} · not counted`, '', p.date)); return; }
+        if(l && l.a === 'cancelled' && (l.cb === 'lhq' || l.cb === 'student' || (l.cb === 'tutor' && (((ctx.set || {}).loss) || {}).kpi === false))){ R.push(row('no', who(p), `Cancelled by ${l.cb === 'lhq' ? 'LHQ' : 'the student'} · not counted`, '', p.date)); return; }
         if(l && l.a !== 'cancelled'){ ok++; R.push(row('ok', who(p), `Taught${l.t1 ? ' · ' + l.t1 + '–' + (l.t2 || '') : ''}`, '', p.date)); }
         else { bad++; R.push(row('rd', who(p), l ? 'Cancelled' : 'Not logged', '', p.date)); } });
       put('ses', ok, bad, R.sort((x, y) => (x.mk === 'ok') - (y.mk === 'ok') || y.sort.localeCompare(x.sort))); }
@@ -136,6 +143,11 @@
         R.push(row(has ? 'ok' : 'bad', `${x.tk} ${x.rv ? 'R' + x.rv : 'LD'} · ${x.st}`, has ? `ARS ${x.ars}/${x.ao}` : 'no ARS', '', x.d)); });
       out.ars = {id: 'ars', k: ok, n, val: n ? `${ok} of ${n}` : '–', num: n ? ok / n * 100 : null, rows: R.sort((x, y) => (x.mk === 'ok') - (y.mk === 'ok') || y.sort.localeCompare(x.sort))}; }
     out.students = new Set(its.map(it => it.k.split('|')[0])).size;
+    /* KPIs the Director added: from a Hub figure, or a score entered for the month */
+    conf(ctx.set).extra.forEach(x => { if(!x || !x.id || x.del) return; let v = null, rows = [];
+      if((x.src || 'manual') === 'manual'){ const m = ((((ctx.kpi || {}).man) || {})[x.id] || {})[tn + '|' + r.a.slice(0, 7)]; v = m != null && m !== '' ? +m : null; rows = v != null ? [row('ok', 'Score for ' + r.a.slice(0, 7), 'entered by the Director')] : []; }
+      else { const f = out[x.src]; if(f && f.num != null) v = ['obs', 'rat'].includes(x.src) ? f.num * 20 : f.num; rows = (f && f.rows) || []; }
+      out[x.id] = {id: x.id, v: v != null ? Math.round(v) : null, k: v != null ? 1 : 0, n: v != null ? 1 : 0, rows}; });
     return out;
   }
   /* LHQ's figure: every tutor's counts added together (averages of the watched ones) */
@@ -152,11 +164,12 @@
   /* the status over the last 4 weeks, and which KPIs have been below 2+ weeks running */
   function status(ctx, tutor){
     const c = conf(ctx.set), t = ctx.t, f4 = figures(ctx, tutor, {type: 'w4', a: add(t, -27), b: t});
-    const below = CORE.filter(([id]) => f4[id].v != null && f4[id].v < c.tg[id]).map(x => x[0]);
+    const A = active(ctx.set), TG = Object.fromEntries(A.map(a => [a.id, a.tg])), AC = A.map(a => [a.id]);
+    const below = AC.filter(([id]) => f4[id] && f4[id].v != null && f4[id].v < TG[id]).map(x => x[0]);
     const run = {}, wk = [], W = w => wk[w] || (wk[w] = figures(ctx, tutor, {type: 'wk', a: add(t, -7 * w - 6), b: add(t, -7 * w)}));   // each week worked out once
-    CORE.forEach(([id]) => { let n = 0; for(let w = 0; w < 8; w++){ const f = W(w)[id]; if(f.v != null && f.v < c.tg[id]) n++; else if(f.n || w > 0) break; } run[id] = n; });
-    const longRun = CORE.filter(([id]) => run[id] >= c.run).map(x => x[0]);
-    const n = CORE.filter(([id]) => f4[id].n > 0).length;
+    AC.forEach(([id]) => { let n = 0; for(let w = 0; w < 8; w++){ const f = W(w)[id] || {}; if(f.v != null && f.v < TG[id]) n++; else if(f.n || w > 0) break; } run[id] = n; });
+    const longRun = AC.filter(([id]) => run[id] >= c.run).map(x => x[0]);
+    const n = AC.filter(([id]) => f4[id] && f4[id].n > 0).length;
     const lvl = !n ? 'none' : longRun.length || below.length >= c.many ? 'short' : below.length ? 'slip' : 'ok';
     return {lvl, below, run, longRun, met: n - below.length, of: n};
   }
@@ -164,5 +177,19 @@
   const NAMES = Object.fromEntries(CORE.concat(WATCH).map(x => [x[0], x[1]]));
   const why = s => s.lvl === 'short' && s.longRun.length ? s.longRun.map(id => NAMES[id]).join(', ') + ` · ${Math.max(...s.longRun.map(id => s.run[id]))} weeks running` : s.below.length ? s.below.map(id => NAMES[id]).join(', ') : s.lvl === 'none' ? '' : 'all ' + s.of + ' at target';
 
-  G.KPI = {CORE, WATCH, FEEDBACK, CRIT, NAMES, conf, range, shift, rangeL, tutors, figures, lhq, status, statusL, why, dl, add, dayOf, nk};
+  /* KPI bonuses (Mockup 27): set before the period; by level or per item; MWK or % of pay; all tutors or chosen ones;
+     a minimum number of sessions and a cap. base = the month's pay before the bonus (for % rules). */
+  function bonus(ctx, tutor, r, base){
+    const c = conf(ctx.set), B = c.bonus, f = figures(ctx, tutor, r), A = active(ctx.set), lines = [];
+    (B.rules || []).forEach(rl => { if(!rl || !rl.kpi) return; if(Array.isArray(rl.who) && rl.who.length && !rl.who.map(nk).includes(nk(tutor))) return;
+      const fx = f[rl.kpi]; if(!fx) return; const name = (A.find(a => a.id === rl.kpi) || {}).name || NAMES[rl.kpi] || rl.kpi; let amt = 0, sub = '';
+      if(rl.how === 'item'){ const k = fx.k || 0; amt = k * (+rl.per || 0); sub = `${k} × ${rl.unit === 'pct' ? rl.per + '%' : (+rl.per || 0).toLocaleString('en-US')}`; }
+      else { const L = (rl.levels || []).filter(l => l && l.at !== '' && l.at != null).sort((a, b) => b.at - a.at), lv = L.find(l => fx.v != null && fx.v >= +l.at);
+        if(lv){ amt = +lv.amt || 0; sub = `${fx.v}% · level ${lv.at}%`; } else sub = fx.v != null ? `${fx.v}% · below ${L.length ? L[L.length - 1].at : '?'}%` : 'no figure yet'; }
+      if(rl.unit === 'pct') amt = (+base || 0) * amt / 100;
+      lines.push({label: 'KPI bonus · ' + name, sub, amt: Math.round(amt), kpi: rl.kpi, v: fx.v}); });
+    const ses = (f.ses || {}).k || 0, ok = ses >= (+B.min || 0); let total = ok ? lines.reduce((s, l) => s + l.amt, 0) : 0; if(+B.cap > 0) total = Math.min(total, +B.cap);
+    return {lines, total, ok, ses, min: +B.min || 0, cap: +B.cap || 0, on: !!B.on};
+  }
+  G.KPI = {SRC, active, nameOf, bonus, CORE, WATCH, FEEDBACK, CRIT, NAMES, conf, range, shift, rangeL, tutors, figures, lhq, status, statusL, why, dl, add, dayOf, nk};
 })(typeof window !== 'undefined' ? window : globalThis);

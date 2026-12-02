@@ -6,7 +6,7 @@ window.TPAYUI = (function(){
   const n = v => Math.round(v || 0).toLocaleString('en-US');
   const mk = n => window.FX && FX.active() ? FX.usd(n || 0) : (n < 0 ? '− ' : '') + 'MWK ' + Math.abs(Math.round(n || 0)).toLocaleString('en-US');
   const ctx = () => ({cards: saved.filter(d => typeOf(d) === 'card'), entries: Object.values(((store.get('lhq_logs', {e: {}}) || {}).e) || {}),
-    classes: (v => Array.isArray(v) ? v : Object.values(v || {}))(store.get('lhq_classes', [])), pay: store.get('lhq_pay', {}) || {}, t: HD.today()});
+    classes: (v => Array.isArray(v) ? v : Object.values(v || {}))(store.get('lhq_classes', [])), pay: store.get('lhq_pay', {}) || {}, set: HD.settings || {}, settle: store.get('lhq_settle', {}) || {}, docs: saved, t: HD.today()});
   const ym = d => d.slice(0, 7), addM = (m, n) => { const d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
   const enc = encodeURIComponent, dec = s => { try{ return decodeURIComponent(s); }catch(e){ return s; } };
   let last = {};   // what the sheets show
@@ -32,6 +32,17 @@ window.TPAYUI = (function(){
   const steps = sl => [['Prepared', sl.pBy || sl.by, sl.pAt || sl.at], ['Approved by the Director', sl.aBy || (sl.st !== 'prepared' && !sl.pBy ? sl.by : ''), sl.aAt || (sl.st !== 'prepared' && !sl.pBy ? sl.at : 0)], ['Received by the tutor', sl.sAt ? 'ticked' : '', sl.sAt]]
     .map(([t, by, at]) => `<div class="it"><span class="tp-mk ${at ? 'ok' : ''}">${at ? '✓' : ''}</span><span class="t"><b>${t}</b><small>${at ? esc(by) + ' · ' + dd(at) : 'Not yet'}</small></span></div>`).join('');
 
+  /* earnings, allowances and bonuses, deductions: three totals above "To pay" */
+  function sums(x, paper){ const E = x.lines.filter(l => ['salary', 'cap', 'capline', 'top'].includes(l.grp)).reduce((a, l) => a + l.amt, 0), A = x.lines.filter(l => l.grp === 'allow').reduce((a, l) => a + l.amt, 0), D = x.lines.filter(l => l.grp === 'ded').reduce((a, l) => a + l.amt, 0);
+    return paper ? `<table class="fd-t"><tr><td>Earnings</td><td class="r">${mk(E)}</td></tr><tr><td>Allowances and bonuses</td><td class="r">${mk(A)}</td></tr><tr><td>Deductions</td><td class="r">${mk(D)}</td></tr></table>`
+      : `<div class="tp-kv" style="padding:4px 14px 10px"><div><span>Earnings</span><b>${mk(E)}</b></div><div><span>Allowances</span><b>${mk(A)}</b></div><div><span>Deductions</span><b>${mk(D)}</b></div></div>`; }
+  /* the KPI summary for the month: each KPI against its target */
+  function kpiSum(x, paper){ const K = window.KPI; if(!K || !x.m || (window.GATE && !GATE.on('kpi', HD.me()))) return '';
+    try{ const C = Object.assign({}, ctx(), {treps: Object.values(((store.get('lhq_treps', {}) || {}).e) || {}), makeups: Object.values(store.get('lhq_makeups', {}) || {}), sreports: store.get('lhq_sreports', {}) || {}, targets: store.get('lhq_targets', {}) || {}, kpi: store.get('lhq_kpi', {}) || {}, set: HD.settings});
+      const r = K.range('month', x.m + '-01'), f = K.figures(C, x.tutor, r), A = K.active(C.set).filter(k => f[k.id] && f[k.id].v != null);
+      if(!A.length) return ''; const met = A.filter(k => f[k.id].v >= k.tg).length;
+      return paper ? `<h3>KPI summary · ${met} of ${A.length} met</h3><table class="fd-t">${A.map(k => `<tr><td>${esc(k.name)}</td><td class="r">${f[k.id].v}% · target ${k.tg}%</td></tr>`).join('')}</table>`
+        : `<div class="h2">KPI summary <em>${met} of ${A.length} met</em></div><div class="card">${A.map(k => `<a class="it" href="#kpi"><span class="t"><b>${esc(k.name)}</b><small>target ${k.tg}%</small></span><b style="color:var(${f[k.id].v >= k.tg ? '--ok' : '--rd'})">${f[k.id].v}%</b></a>`).join('')}</div>`; }catch(e){ return ''; } }
   /* ---------- the month ---------- */
   function list(m){
     const C = ctx(), T = P().tutors(C), X = T.map(t => P().shown(C, t, m)).filter(x => x.lines.length || x.slip);
@@ -45,12 +56,12 @@ window.TPAYUI = (function(){
   }
 
   /* ---------- a payslip ---------- */
-  const GROUPS = [['salary', ''], ['cap', 'Sessions · up to the cap'], ['top', 'On top'], ['not', 'Not paid'], ['held', ''], ['other', 'Added by LHQ']];
+  const GROUPS = [['salary', 'Earnings'], ['cap', 'Sessions · up to the cap'], ['top', 'On top'], ['allow', 'Allowances and bonuses'], ['ded', 'Deductions'], ['not', 'Not paid'], ['held', ''], ['other', 'Added by LHQ']];
   function slip(tutor, m){
     const C = ctx(), x = P().shown(C, tutor, m), st = stOf(x), draft = st === 'draft', R = x.R, pl = P().placeNow(C.pay, tutor, C.t);
     last.slip = x;
     const line = l => l.grp === 'capline' ? `<div class="tp-bar"><i style="width:${l.cap ? Math.min(100, l.sum / l.cap * 100) : 0}%"></i></div><button class="tp-ln ${l.amt < 0 ? 'no' : 'sub2'}" data-tpl="${esc(l.id)}"><span>${l.amt < 0 ? 'Cap reached · the rest is overtime below' : esc(l.label)}${l.amt < 0 ? `<small>${n(l.sum)} of ${n(l.cap)}</small>` : ''}</span><b>${l.amt < 0 ? mk(l.amt) : esc(l.sub)}</b></button>`
-      : `<button class="tp-ln ${l.grp === 'not' ? 'no' : l.grp === 'held' ? 'hold' : ''}" data-tpl="${esc(l.id)}"><span>${esc(l.label)}<small>${esc(l.sub)}</small></span><b>${l.hours != null ? l.hours.toFixed(1) + ' h' : l.grp === 'held' ? mk(l.owed || 0) : l.amt === 0 && l.grp === 'not' ? 'MWK 0' : mk(l.amt)}</b></button>`;
+      : `<button class="tp-ln ${(l.grp === 'not' || l.grp === 'ded') ? 'no' : l.grp === 'held' ? 'hold' : ''}" data-tpl="${esc(l.id)}"><span>${esc(l.label)}<small>${esc(l.sub)}</small></span><b>${l.paye ? '—' : l.hours != null ? l.hours.toFixed(1) + ' h' : l.grp === 'held' ? mk(l.owed || 0) : l.amt === 0 && l.grp === 'not' ? 'MWK 0' : mk(l.amt)}</b></button>`;
     const body = GROUPS.map(([g, cap]) => { const L = x.lines.filter(l => l.grp === g || (g === 'cap' && l.grp === 'capline')); return L.length ? (cap ? `<div class="tp-cap">${cap}</div>` : '') + L.map(line).join('') : ''; }).join('');
     return css() + `<a class="crumb" href="#pay/m/${m}">‹ Pay</a><div class="ph"><div class="tt"><h1>${esc(tutor)}</h1><p>${x.place === 'full' ? 'Full-time' : x.place === 'mixed' ? 'Changed placement' : 'Part-time'} · ${x.label} · ${ST[st][1].toLowerCase()}</p></div><div class="acts"><button class="btn" data-tppdf>PDF</button></div></div>
       ${x.slip && x.slip.own ? `<div class="card pad" style="border-left:3px solid var(--am)"><b>Own payslip · check carefully</b><p class="note" style="margin:4px 0 0">Prepared by ${esc(x.slip.pBy || x.slip.by)} for themselves.</p></div>` : ''}
@@ -58,7 +69,9 @@ window.TPAYUI = (function(){
       ${x.place === 'unset' && draft ? `<div class="card pad" style="border-left:3px solid var(--am)"><b>Placement not set</b><p class="note" style="margin:4px 0 0">Worked out as part-time.</p></div>` : ''}
       <div class="card">${body || '<p class="empty">No sessions logged this month.</p>'}
         ${draft && may() ? `<div class="tp-adds"><button class="btn sm" data-tpadd="allowance">+ Allowance</button>${isDir() ? '<button class="btn sm" data-tpadd="bonus">+ Bonus</button>' : ''}<button class="btn sm" data-tpadd="deduction">+ Deduction</button><button class="btn sm" data-tpadd="advance">+ Advance</button></div>` : ''}
+        ${sums(x)}
         <div class="tp-tot" data-tpd="paid" style="cursor:pointer"><span>To pay<small style="display:block;font-weight:600;color:var(--muted);font-size:12px">${x.paid} sessions paid${x.notPaid ? ` · ${x.notPaid} not paid` : ''}${x.held ? ` · ${x.held} held` : ''}</small></span><b>${mk(x.total)}</b></div></div>
+      ${kpiSum(x)}
       ${x.slip ? `<div class="card">${steps(x.slip)}</div>` : ''}
       ${draft && may() ? `<button class="btn n full" data-tpconf>${isDir() ? 'Approve payslip' : 'Prepare · send to the Director'}</button>` : ''}${st === 'prepared' && isDir() ? '<button class="btn n full" data-tpok>Approve payslip</button>' : ''}${(st === 'confirmed' && isDir()) || (st === 'prepared' && may()) ? '<button class="btn full" data-tpreopen style="margin-top:8px">Reopen</button>' : ''}
       ${isDir() ? `<div class="h2">Placement</div><div class="card"><a class="it" data-tpplace><span class="t"><b>${pl === 'full' ? 'Full-time' : 'Part-time'}</b><small>${(((C.pay.place || {})[P().nk(tutor)] || []).map(z => `${z.p === 'full' ? 'Full-time' : 'Part-time'} from ${P().dl(z.from)}`).join(' · ')) || 'Not set'}</small></span><span class="chev">›</span></a></div>` : ''}`;
@@ -67,7 +80,7 @@ window.TPAYUI = (function(){
     const x = last.slip; if(!x) return; const l = x.lines.find(y => y.id === id); if(!l) return;
     openSheet(`<div class="hx"><h3>${esc(l.label)}</h3><button class="ib" data-close>✕</button></div><p class="sp">${esc(l.sub)}</p>
       <div class="card">${(l.rows || []).map(r => `<div class="tp-dl"><span>${esc(r.t)}</span><b>${esc(r.v)}</b>${r.s ? `<small>${esc(r.s)}</small>` : ''}</div>`).join('') || '<p class="empty">Nothing here.</p>'}
-      <div class="tp-tot"><span>${l.hours != null ? 'Hours banked' : l.grp === 'held' ? 'Owed once settled' : 'Total'}</span><b>${l.hours != null ? l.hours.toFixed(1) + ' h' : l.grp === 'held' ? mk(l.owed || 0) : mk(l.amt)}</b></div></div>
+      <div class="tp-tot"><span>${l.hours != null ? 'Hours banked' : l.grp === 'held' ? 'Owed once settled' : 'Total'}</span><b>${l.paye ? '—' : l.hours != null ? l.hours.toFixed(1) + ' h' : l.grp === 'held' ? mk(l.owed || 0) : mk(l.amt)}</b></div></div>
       ${l.item && stOf(x) === 'draft' && may() ? `<button class="btn rd full" data-tpunitem="${esc(l.item)}" style="margin-top:10px">Remove</button>` : ''}`);
     const u = document.querySelector('[data-tpunitem]'); if(u) u.onclick = async () => { if(await post({action: 'unitem', tutor: x.tutor, m: x.m, id: u.dataset.tpunitem})){ closeSheet(); toast('Removed'); render(); } };
   }
@@ -99,10 +112,10 @@ window.TPAYUI = (function(){
 
   /* ---------- the A4 payslip ---------- */
   function paperHTML(x){
-    const L = x.lines.filter(l => l.amt !== 0 || l.grp === 'salary'), np = x.lines.filter(l => l.grp === 'not' && !l.amt);
+    const L = x.lines.filter(l => l.amt !== 0 || l.grp === 'salary' || l.id === 'paye'), np = x.lines.filter(l => l.grp === 'not' && !l.amt);
     return `<div class="fd"><div class="fd-hd"><img src="logo.png" alt="LHQ Learning Solutions"><div class="fd-ttl"><b>PAYSLIP</b><span>${esc(x.label)}</span></div></div><div class="fd-rule"></div>
       <div class="fd-who"><div><span>Tutor</span><b>${esc(x.tutor)}</b></div><div><span>Placement</span><b>${x.place === 'full' ? 'Full-time' : x.place === 'mixed' ? 'Changed in the month' : 'Part-time'}</b></div><div><span>Sessions paid</span><b>${x.paid}${x.notPaid ? ` · ${x.notPaid} not paid` : ''}${x.held ? ` · ${x.held} held` : ''}</b></div></div>
-      <h3>Pay</h3><table class="fd-t"><tr><th>Item</th><th>Detail</th><th class="r">Amount</th></tr>${L.map(l => `<tr><td>${esc(l.label)}</td><td>${esc(l.sub)}</td><td class="r">${mk(l.amt)}</td></tr>`).join('')}</table>
+      <h3>Pay</h3><table class="fd-t"><tr><th>Item</th><th>Detail</th><th class="r">Amount</th></tr>${L.map(l => `<tr><td>${esc(l.label)}</td><td>${esc(l.sub)}</td><td class="r">${l.paye ? '—' : mk(l.amt)}</td></tr>`).join('')}</table>${sums(x, true)}${kpiSum(x, true)}
       <div class="fd-tot"><div><small>Sessions paid</small><b>${x.paid}</b></div><div><small>Not paid</small><b>${x.notPaid}</b></div><div class="due"><small>To pay</small><b>${mk(x.total)}</b></div></div>
       ${np.length ? `<h3>Not paid</h3><p class="fd-n" style="color:#1d2433">${np.map(l => `${esc(l.label)}: ${esc(l.sub)}`).join(' · ')}</p>` : ''}
       <h3>Sessions</h3><table class="fd-t"><tr><th>Line</th><th>Session</th><th class="r">Amount</th></tr>${x.lines.filter(l => ['cap', 'top', 'not', 'held'].includes(l.grp)).flatMap(l => (l.rows || []).filter(r => /\d{2}:\d{2}|\?–/.test(r.s || '')).map(r => `<tr><td>${esc(l.label)}</td><td>${esc(r.t)} · ${esc(r.s)}</td><td class="r">${esc(r.v)}</td></tr>`)).join('')}</table>
@@ -121,6 +134,7 @@ window.TPAYUI = (function(){
       <div class="h2">Full-time</div><div class="card">${row('salary', 'Salary', 'a month')}${row('overtime', 'Overtime', 'each weekday session after hours')}${row('lunch', 'Food', 'each Saturday or Sunday worked')}${row('bankW', 'Weekend hours', 'banked as time off · use within weeks')}${row('transport', 'Transport', 'a day worked · when a tutor has no own rate')}</div>
       <div class="h2">Transport a day <em>each full-time tutor</em></div><div class="card">${ftList(R).map(t => `<div class="tp-rr"><span>${esc(t.name)}<small>a day worked</small></span><input class="in" data-tptr="${esc(t.k)}" value="${esc(t.v)}" inputmode="numeric" placeholder="${esc(R.transport)}"></div>`).join('') || '<p class="empty">No full-time tutors yet. Set a tutor as full-time on Tutor pay.</p>'}</div>
       <div class="h2">Sessions</div><div class="card">${row('lenTerm', 'Session length', 'term to term and programmes, minutes')}${row('lenHol', 'Holiday session length', 'minutes')}${row('grace', 'Grace', 'late start or early finish not charged, minutes')}</div>
+      <div class="h2">PAYE <em>on payslips</em></div><div class="card"><div class="tp-rr"><span>How it's worked out<small>"Not set" shows — on payslips</small></span><select class="in" id="tpPayeH" style="width:auto">${[['none','Not set'],['pct','% of gross'],['fixed','Fixed amount']].map(([k, l]) => `<option value="${k}"${(R.paye || {}).how === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div><div class="tp-rr"><span>Percentage or amount</span><input class="in" id="tpPayeV" inputmode="numeric" value="${esc((R.paye || {}).v || '')}"></div></div>
       <div class="h2">Programme rates <em>a class whose name includes it</em></div><div class="card" id="tpProgs">${(R.progs || []).map((x, i) => `<div class="tp-rr"><input class="in" data-tpg="${i}:name" value="${esc(x.name)}" style="flex:1;width:auto;text-align:left"><input class="in" data-tpg="${i}:rate" value="${esc(x.rate)}" inputmode="numeric"></div>`).join('')}
         <a class="it" data-tpgadd><span class="t"><b style="color:var(--accent)">+ Programme rate</b></span></a></div>
       <button class="btn n" id="tpSave">Save</button>`;
@@ -133,6 +147,7 @@ window.TPAYUI = (function(){
     document.querySelectorAll('[data-tpg]').forEach(el => el.oninput = () => { const [i, k] = el.dataset.tpg.split(':'); progDraft[+i][k] = el.value; });
     const ad = document.querySelector('[data-tpgadd]'); if(ad) ad.onclick = () => { progDraft.push({name: '', rate: ''}); const box = $('tpProgs'); const i = progDraft.length - 1; ad.insertAdjacentHTML('beforebegin', `<div class="tp-rr"><input class="in" data-tpg="${i}:name" placeholder="e.g. IGCSE Marathon" style="flex:1;width:auto;text-align:left"><input class="in" data-tpg="${i}:rate" inputmode="numeric" placeholder="10000"></div>`); bindSettings(); };
     if($('tpSave')) $('tpSave').onclick = async () => { const rules = {}; document.querySelectorAll('[data-tpr]').forEach(el => { rules[el.dataset.tpr] = el.dataset.tpr === 'after' ? el.value : +el.value; }); rules.trBy = Object.assign({}, R.trBy || {}); document.querySelectorAll('[data-tptr]').forEach(el => { if(el.value === '') delete rules.trBy[el.dataset.tptr]; else rules.trBy[el.dataset.tptr] = +el.value; }); rules.progs = progDraft.filter(x => x.name && +x.rate > 0).map(x => ({name: x.name, rate: +x.rate}));
+      if($('tpPayeH')) rules.paye = {how: $('tpPayeH').value, v: +$('tpPayeV').value || 0};
       if(await post({action: 'rules', rules})){ progDraft = null; toast('Saved'); } };
   }
 
@@ -153,7 +168,7 @@ window.TPAYUI = (function(){
     const s = (mine.slips || []).find(y => y.m === m); if(!s) return; const x = Object.assign({}, s.snap, {slip: s});
     last.slip = x;
     openSheet(`<div class="hx"><h3>${esc(x.label)}</h3><button class="ib" data-close>✕</button></div>
-      <div class="card">${x.lines.map(l => `<button class="tp-ln ${l.grp === 'not' ? 'no' : l.grp === 'held' ? 'hold' : ''}" data-tpl="${esc(l.id)}"><span>${esc(l.label)}<small>${esc(l.sub)}</small></span><b>${l.hours != null ? l.hours.toFixed(1) + ' h' : l.grp === 'held' ? mk(l.owed || 0) : mk(l.amt)}</b></button>`).join('')}<div class="tp-tot"><span>To pay</span><b>${mk(x.total)}</b></div></div>
+      <div class="card">${x.lines.map(l => `<button class="tp-ln ${(l.grp === 'not' || l.grp === 'ded') ? 'no' : l.grp === 'held' ? 'hold' : ''}" data-tpl="${esc(l.id)}"><span>${esc(l.label)}<small>${esc(l.sub)}</small></span><b>${l.paye ? '—' : l.hours != null ? l.hours.toFixed(1) + ' h' : l.grp === 'held' ? mk(l.owed || 0) : mk(l.amt)}</b></button>`).join('')}<div class="tp-tot"><span>To pay</span><b>${mk(x.total)}</b></div></div>
       ${s.q ? `<div class="card pad"><span class="note">You asked: "${esc(s.q.note)}"</span>${s.q.ans ? `<p class="note" style="margin:6px 0 0">✓ ${esc(s.q.ans.by)}: "${esc(s.q.ans.note)}"</p>` : '<p class="note" style="margin:6px 0 0">Waiting for an answer</p>'}</div>` : ''}
       <div class="row" style="gap:8px;margin-top:10px">${s.st === 'confirmed' ? '<button class="btn n" style="flex:1" id="tpSign">✓ I\'ve received it</button>' : '<span class="note" style="flex:1">✓ Received</span>'}<button class="btn" id="tpPdf">PDF</button></div>`);
     document.querySelectorAll('#sheet [data-tpl]').forEach(b => b.onclick = () => { const l = x.lines.find(y => y.id === b.dataset.tpl); if(!l) return;
