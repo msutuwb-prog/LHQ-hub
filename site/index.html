@@ -81,6 +81,8 @@ a{color:inherit}
 [hidden]{display:none!important}
 .main{width:100%;max-width:1280px;margin:0 auto;padding:0 24px 60px}
 .main.narrow{max-width:800px}
+.card.dlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.card.dlist>:not(.it){grid-column:1/-1}.card.dlist>.it:nth-child(odd){border-right:1px solid var(--line)}
+.dcol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;align-items:start}.dblk{min-width:0}.dblk>.h2:first-child{margin-top:18px}
 @media (max-width:699px){.main{padding:0 16px 40px}}
 
 .ph{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:4px 0 18px}
@@ -595,6 +597,7 @@ function render(){
   document.querySelectorAll('#main a.crumb').forEach(el => { const t = el.textContent; if(/^\s*‹/.test(t) && !el.querySelector('svg')) el.innerHTML = ic('back', 16, 2.2) + ' ' + esc(t.replace(/^\s*‹\s*/, '')); });
   /* every row that opens a page ends with › */
   document.querySelectorAll('#main a.it').forEach(el => { if(!el.querySelector('.chev') && !/›\s*$/.test(el.textContent)) el.insertAdjacentHTML('beforeend', '<span class="chev">›</span>'); });
+  try{ deskCols(m); }catch(e){}
   if(window.FX) FX.after();
   if(window.MOTION) MOTION.after();
   if(window.PROF){ PROF.after(); if(route.page === 'set' && route.args[0] === 'bdays') PROF.bindSettings(); if(route.page === 'set' && route.args[0] === 'account') PROF.bindMe(); }
@@ -602,6 +605,26 @@ function render(){
   if(route.page === 'new') newSheet(route.args[0]);
   if(route.page === 'makeups') makeupSheet(route.args[0]);
   if(route.page === 'tutors' && route.args[0] === 'none' && $('none')) $('none').scrollIntoView();
+}
+/* desktop: sections of cards sit in two columns instead of stretching across a wide screen (2 Dec).
+   A section is a heading (.h2) and the cards under it. Page headers, tabs, filters and wide grids keep the full width. */
+function deskCols(m){
+  if(m.classList.contains('narrow') || m.clientWidth < 1000 || m.querySelector(':scope > .dcol')) return;
+  const FULL = el => el.matches('.ph,.crumb,.seg,.tabs,.actf,.filters,.cal-nav,.cal-m,.h3c,.hero,.mcs,.rp-grid,.sw,.tt-top,.tt-edbar,.tt-card,.tt-pub,.tt-key,.sec-h,.sec-p,.bz-per,[data-full],script,style') || !!el.querySelector('.tt-g,.cal-m,.h3c,.tt-card');
+  /* items: a heading with what follows it, or a card on its own; notes stay with the item above */
+  const runs = []; let run = null, item = null;
+  [...m.children].forEach(el => {
+    if(FULL(el)){ run = item = null; return; }
+    if(el.matches('.h2') || el.matches('.card') && !(item && item.head)){
+      if(!run) runs.push(run = []); run.push(item = {head: el.matches('.h2'), els: [el]}); return; }
+    if(item) item.els.push(el); else { run = null; }
+  });
+  /* a long list on its own (Documents, Owed, Enquiries): two rows side by side, newest first, reading across */
+  [...m.querySelectorAll(':scope > .card, :scope > .dblk > .card')].forEach(c => { if(c.closest('.dcol') || c.querySelector('table,.srow,canvas,svg.chart')) return;
+    const rows = [...c.children].filter(x => x.matches('.it')); if(rows.length >= 5 && rows.length >= c.children.length * 0.8) c.classList.add('dlist'); });
+  runs.forEach(r => { if(r.length < 2) return;
+    const box = document.createElement('div'); box.className = 'dcol'; r[0].els[0].before(box);
+    r.forEach(it => { const sct = document.createElement('div'); sct.className = 'dblk'; box.appendChild(sct); it.els.forEach(el => sct.appendChild(el)); }); });
 }
 /* where you were on each page: a tap inside the same page keeps your place, a new page starts at the top, Back returns to your spot */
 const SCROLL = (() => { try{ return JSON.parse(sessionStorage.getItem('lhq_scroll') || '{}'); }catch(e){ return {}; } })();
