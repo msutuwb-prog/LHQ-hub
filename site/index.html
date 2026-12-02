@@ -1872,6 +1872,7 @@ function peoplePw(){
   const F = [['all','Everyone'],['need','Needs something'],['staff','Staff'],['student','Students'],['parent','Parents']];
   const list = all.filter(p => peopleShow === 'all' || (peopleShow === 'need' ? need(p) : peopleShow === 'staff' ? ['director','admin','tutor','bdo'].includes(p.role) : p.role === peopleShow));
   return `<h2 class="sec-h">People & access</h2><p class="sec-p">${all.length} accounts · ${all.filter(need).length} need something. ${D0 ? 'Admin manages students, parents and tutors; only you add or reset Admin and BDO accounts.' : 'You manage students, parents and tutors. Admin accounts are managed by the Director.'}</p>
+  ${window.PROF && (D0 || can('tutors')) ? (L => L.length ? `<div class="card pad" style="border-left:3px solid var(--gold,#f4b223)"><b>${L.length} staff ${L.length === 1 ? 'has' : 'have'} no title yet</b><p class="note" style="margin:4px 0 8px">Students and parents see their full name until it's set.</p><div class="acts">${L.map(x => `<button class="btn sm" data-editwho="${esc(x.name)}">${esc(x.name)}</button>`).join('')}</div></div>` : '')(PROF.noTitle()) : ''}
   <div class="seg" style="margin-bottom:12px;display:flex;flex-wrap:wrap;max-width:100%">${F.map(([k, l]) => `<button class="${peopleShow === k ? 'on' : ''}" data-pshow="${k}">${l}</button>`).join('')}</div>
   <div class="card">${list.map(p => { const self = p.id === me().id, mine = mayManage(p);
     return `<a class="it" ${mine ? `href="#person/${p.id}"` : self ? 'href="#set/account"' : 'style="cursor:default"'}><span class="av">${inits(p.name)}</span><span class="t"><b>${esc(p.name)}${self ? ' (you)' : ''}</b><small>${roleText(p)} · ${esc(p.username || '')}${p.children && p.children.length ? ' · ' + esc(p.children.join(', ')) : ''}${p.seen && p.status === 'active' ? ' · last in ' + ago(p.seen) : ''}</small></span>${pStatus(p)}${mine ? '<span class="chev">›</span>' : ''}</a>`; }).join('') || '<p class="empty">Nobody here.</p>'}</div>
@@ -1898,6 +1899,7 @@ function personPage(id){
   if(!p) return '<p class="empty">Loading…</p>';
   const acts = saved.flatMap(d => (d.log || []).filter(a => a.by === p.name).map(a => ({...a, d}))).sort((a, b) => b.at - a.at).slice(0, 8);
   return `<h2 class="sec-h">${esc(p.name)}</h2><p class="sec-p">${roleText(p)}${p.seen ? ' · last seen ' + ago(p.seen) : ''}</p>
+  ${['tutor','admin','bdo','director'].includes(p.role) || p.tutor ? (w => `<div class="card"><button type="button" class="it" data-editwho="${esc(p.name)}"><span class="t"><b>Name and title</b><small>${w.title || w.addr ? 'Students and parents see: <b>' + esc(window.PROF ? PROF.addrOf(p.name) : p.name) + '</b>' + (w.sex ? ' · ' + ({m:'Male', f:'Female'})[w.sex] : '') : 'No title yet · families see the full name'}</small></span><span class="chev">›</span></button></div>`)(((store.get('lhq_prof', {}) || {})['p:' + p.name.trim().toLowerCase().replace(/\s+/g, ' ')] || {}).who || {}) : ''}
   ${(p.role === 'tutor' || p.tutor) && window.PROF ? `<div class="card"><a class="it" href="#tprof/${encodeURIComponent(p.name)}"><span class="t"><b>Tutor profile</b><small>Subjects, availability, placement and pay, qualifications</small></span><span class="chev">›</span></a></div>` : ''}
   ${D0 && ['tutor','admin'].includes(p.role) ? `<div class="card pad"><div class="cap">Role</div><div class="seg">${['tutor','admin'].map(r => `<button class="${p.role === r ? 'on' : ''}" data-role="${r}">${HD.ROLE[r]}</button>`).join('')}</div>
       ${p.role === 'admin' && D0 ? `<div class="toggle"><div class="t"><b>Away</b><small>${awayOf(p) ? `Since ${nice(awayOf(p).from)} · their tasks show on your Home` : 'Their tasks show on your Home while they\'re away'}</small></div><button class="sw-t ${awayOf(p) ? 'on' : ''}" data-away role="switch" aria-checked="${!!awayOf(p)}" aria-label="Away"></button></div>` : ''}
@@ -1918,23 +1920,35 @@ const actText = a => ({created:'Created', edited:'Edited', emailed:'Emailed', wh
 let addDraft = null;
 async function addPersonPw(){
   const D0 = isDir(), roles = [['student','Student'],['parent','Parent'],['tutor','Tutor']].concat(D0 ? [['admin','Admin'],['bdo','BDO']] : []);
-  addDraft = addDraft || {name:'', role:'student', email:'', kids:[], students:null};
+  addDraft = addDraft || {fn:'', sur:'', title:'', sex:'', role:'student', email:'', kids:[], students:null};
   if(!addDraft.students) hub.api('people', {method:'POST', body:JSON.stringify({action:'students'})}).then(r => { addDraft.students = r.students; if(!$('sheet').hidden) draw(); }).catch(() => {});
   const draw = () => { const F = addDraft;
     openSheet(`<div class="hx"><h3>Add a person</h3><button class="ib" data-close>✕</button></div><p class="sp">They get a username and a setup code to choose a password.</p>
-      <label class="f"><span>Full name</span><input class="in" id="ap_name" autocomplete="off" value="${esc(F.name)}" placeholder="e.g. Kondwani Kalua"></label>
       <label class="f"><span>Role</span></label><div class="seg" style="flex-wrap:wrap;margin-bottom:12px">${roles.map(([k, l]) => `<button class="${F.role === k ? 'on' : ''}" data-aprole="${k}">${l}</button>`).join('')}</div>
+      <div class="r2"><label class="f"><span>First name(s)</span><input class="in" id="ap_fn" autocomplete="off" value="${esc(F.fn)}" placeholder="e.g. Kondwani"></label><label class="f"><span>Surname</span><input class="in" id="ap_sur" autocomplete="off" value="${esc(F.sur)}" placeholder="e.g. Kalua"></label></div>
+      ${['tutor','admin','bdo'].includes(F.role) ? `<div class="r2"><label class="f"><span>Title</span><select class="in" id="ap_title"><option value="">Choose</option>${(window.PROF ? PROF.TITLES : ['Mr','Mrs','Ms','Miss','Dr','Prof']).map(t => `<option${F.title === t ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <div class="f"><span class="cap" style="display:block;margin-bottom:6px">Sex</span><div class="seg">${[['m','Male'],['f','Female']].map(([k, l]) => `<button type="button" class="${F.sex === k ? 'on' : ''}" data-apsex="${k}">${l}</button>`).join('')}</div></div></div>
+        <p class="note" style="margin:-4px 0 12px">Students and parents will see <b id="ap_prev">${esc(F.title && F.sur ? F.title + ' ' + F.sur : 'the title and surname')}</b>. Staff see the first name.</p>` : ''}
       ${F.role === 'parent' ? `<label class="f"><span>Their children</span></label>${F.students ? F.students.map(st => `<button type="button" class="kidtick${F.kids.includes(st.id) ? ' on' : ''}" data-apkid="${st.id}"><span class="bx">${F.kids.includes(st.id) ? '✓' : ''}</span><span><b>${esc(st.name)}</b>${st.level ? `<small style="display:block;color:var(--muted)">${esc(st.level)}</small>` : ''}</span></button>`).join('') || '<p class="note">No students in the records yet.</p>' : '<p class="note">Loading students…</p>'}` : ''}
       ${F.role === 'student' ? '' : ''}
       <label class="f" style="margin-top:8px"><span>Email <small>(optional)</small></span><input class="in" id="ap_email" type="email" value="${esc(F.email)}" placeholder="If they have one"></label>
       <button class="btn n full" id="apGo">Add · get a setup code</button>`);
     bind();
-    $('ap_name').oninput = e => F.name = e.target.value; $('ap_email').oninput = e => F.email = e.target.value;
+    const prev = () => { const el = $('ap_prev'); if(el) el.textContent = F.title && F.sur.trim() ? F.title + ' ' + F.sur.trim() : 'the title and surname'; };
+    $('ap_fn').oninput = e => F.fn = e.target.value; $('ap_sur').oninput = e => { F.sur = e.target.value; prev(); }; $('ap_email').oninput = e => F.email = e.target.value;
+    if($('ap_title')) $('ap_title').onchange = e => { F.title = e.target.value; prev(); };
+    document.querySelectorAll('[data-apsex]').forEach(b => b.onclick = () => { F.sex = b.dataset.apsex; draw(); });
     document.querySelectorAll('[data-aprole]').forEach(b => b.onclick = () => { F.role = b.dataset.aprole; draw(); });
     document.querySelectorAll('[data-apkid]').forEach(b => b.onclick = () => { const k = b.dataset.apkid; F.kids = F.kids.includes(k) ? F.kids.filter(x => x !== k) : F.kids.concat(k); draw(); });
     $('apGo').onclick = async () => {
-      try{ const r = await hub.api('people', {method:'POST', body:JSON.stringify({action:'add', name:F.name, role:F.role, email:F.email, children:F.kids})});
-        store.set('lhq_people', r.people); addDraft = null;
+      const fn = F.fn.trim().replace(/\s+/g, ' '), sur = F.sur.trim().replace(/\s+/g, ' '), staffR = ['tutor','admin','bdo'].includes(F.role);
+      if(!fn || !sur) return toast('Type the first name and the surname.');
+      if(staffR && !F.title) return toast('Choose a title: students and parents address them by it.');
+      try{ const r = await hub.api('people', {method:'POST', body:JSON.stringify({action:'add', name:fn + ' ' + sur, role:F.role, email:F.email, children:F.kids})});
+        store.set('lhq_people', r.people);
+        if(staffR){ const A = Object.assign({}, store.get('lhq_prof', {}) || {}), id = 'p:' + r.name.trim().toLowerCase().replace(/\s+/g, ' '), P = Object.assign({}, A[id]);
+          P.who = Object.assign({}, P.who || {}, {title: F.title, sex: F.sex, sur, addr: '', at: Date.now(), by: (me() || {}).name}); A[id] = P; store.set('lhq_prof', A); }
+        addDraft = null;
         /* a tutor: LHQ's part of the profile first, then the setup code (shown at the end, or on Skip) */
         if((r.role === 'tutor' || F.tutor) && (isDir() || can('tutors')) && window.PROF){ window.lhqPendingCode = Object.assign({name:r.name, role:r.role}, r); closeSheet(); location.hash = '#tprof/' + encodeURIComponent(r.name) + '/setup'; return; }
         render(); codeSheet(Object.assign({name:r.name, role:r.role}, r), true);
@@ -2259,6 +2273,7 @@ function bind(){
   if($('instGo')) $('instGo').onclick = async () => { const p = window.lhqInstall; if(!p) return; p.prompt(); const r = await p.userChoice.catch(() => ({})); window.lhqInstall = null; if(r.outcome === 'accepted') toast('Installing LHQ Hub'); render(); };
   // people
   on('[data-pshow]', el => { peopleShow = el.dataset.pshow; render(); });
+  on('[data-editwho]', el => { if(window.PROF) PROF.editWho(el.dataset.editwho); });
   if($('addPerson') && PWD()) $('addPerson').onclick = () => addPersonPw();
   else if($('addPerson')) $('addPerson').onclick = () => {
     openSheet(`<div class="hx"><h3>${isDir() ? 'Add a person' : 'Add a tutor'}</h3><button class="ib" data-close>✕</button></div><p class="sp">They sign in by choosing their name and entering this PIN. They can change it afterwards.</p>

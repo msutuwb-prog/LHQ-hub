@@ -730,6 +730,30 @@ async function noticePost(b, me, kids, now) {
 const CF_MS = 48 * 3600e3;
 const TITLE = /^(mr|mrs|ms|miss|mx|dr|prof|rev|madam|madame|sir|pastor|fr|sr|hon)\.?$/i;
 const firstName = n => { const w = String(n || "").trim().split(/\s+/).filter(Boolean); return !w.length ? "" : TITLE.test(w[0]) && w[1] ? w[0].replace(/\.$/, "") + " " + w[w.length - 1] : w[0]; };   // "Mr Nalivati" stays whole
+/* how students and parents address staff (agreed 2 Dec): "Mr Goliati", title + surname, or LHQ's own wording; the full name until a title is set.
+   Staff screens keep first names: only what goes to a student or parent is changed, never what's stored. */
+const TITLES_OK = ["Mr", "Mrs", "Ms", "Miss", "Dr", "Prof"];
+function addrOf(name, PR) {
+  const w = ((PR || {})["p:" + nk(name)] || {}).who || {};
+  if (w.addr) return String(w.addr).trim();
+  const sur = String(w.sur || "").trim() || String(name || "").trim().split(/\s+/).slice(-1)[0] || "";
+  return TITLES_OK.includes(w.title) && sur ? w.title + " " + sur : String(name || "");
+}
+async function addrMap() {
+  const PR = (await store().get("kv/lhq_prof", { type: "json" })) || {}, m = new Map();
+  (await getPeople()).forEach(p => { if (p && p.name) { const a = addrOf(p.name, PR); if (a && a !== p.name) m.set(nk(p.name), a); } });
+  /* tutors on cards without an account: only when LHQ gave the surname or the wording */
+  Object.entries(PR).forEach(([k, P]) => { const w = P && P.who; if (k.startsWith("p:") && w && !m.has(k.slice(2)) && (w.addr || (w.sur && TITLES_OK.includes(w.title)))) m.set(k.slice(2), addrOf(k.slice(2), PR)); });
+  return m;
+}
+const ADDR_SKIP = new Set(["name", "st", "student", "key", "k", "id", "sub", "topic", "label"]);
+function formalise(v, m, key) {
+  if (!m || !m.size || v == null) return v;
+  if (typeof v === "string") return !ADDR_SKIP.has(key) && m.has(nk(v)) ? m.get(nk(v)) : v;
+  if (Array.isArray(v)) return v.map(x => formalise(x, m, key));
+  if (typeof v === "object") { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = formalise(x, m, k); return o; }
+  return v;
+}
 const cfState = (e, now = Date.now()) => !e || e.x || e.ty !== "s" || e.a === "absent" || e.a === "cancelled" ? null : e.cf && e.cf.s ? e.cf.s : now - (e.c || e.at || 0) >= CF_MS ? "auto" : "waiting";
 async function familyOf(me) {
   if (!dbMode()) return [];
@@ -865,7 +889,7 @@ async function familyData(me, opt = {}) {
 async function familyGet(me) {
   if (!["student", "parent"].includes(me.role)) return fail("This part is for students and parents.", 403);
   const co = ((await store().get("kv/lhq_calopt", { type: "json" })) || {})[me.id] || {};
-  const fd = await familyData(me), PR = (await store().get("kv/lhq_prof", { type: "json" })) || {}, SR = (await store().get("kv/lhq_students", { type: "json" })) || {};
+  const fd = formalise(await familyData(me), await addrMap()), PR = (await store().get("kv/lhq_prof", { type: "json" })) || {}, SR = (await store().get("kv/lhq_students", { type: "json" })) || {};
   (fd.kids || []).forEach(k => { k.prof = Object.assign({}, PR["s:" + k.key] || {}); k.dob = ((SR[k.key] || {}).dob) || ""; });
   return json(Object.assign({ me: pub(me), mine: (PR["p:" + nk(me.name)] || {}).me || {}, today: mwToday(), now: Date.now(), cal: { link: calPath(me.id, co.v), inc: Object.assign({}, CAL_DEF, co.inc || {}) } }, fd));
 }
@@ -1707,10 +1731,10 @@ async function calFeed(path) {
       Object.values((await store().get("kv/lhq_fu", { type: "json" })) || {}).filter(f => f && !f.x && nk(f.tutor) === nk(p.name) && f.by >= A && f.by <= Z && !(f.act === "retest" ? f.res : AE.some(e => e.k === f.k && nk(e.tk) === nk(f.tk) && e.d > f.set)))
         .forEach(f => allday("fu-" + f.id, f.by, `${FUN[f.act]} · ${f.st} · ${f.tk}`, `${f.sub} · was ${f.before}%${f.foc ? " · focus: " + f.foc : ""}`)); }
   } else if (p.role === "student" || p.role === "parent") {
-    const fd = await familyData(p), K = fd.kids || [], plan = p.role === "student" ? ((await store().get("kv/lhq_plan", { type: "json" })) || {}) : {};
+    const fd = await familyData(p), K = fd.kids || [], AM = await addrMap(), plan = p.role === "student" ? ((await store().get("kv/lhq_plan", { type: "json" })) || {}) : {};
     for (const k of K) {
       const who = p.role === "parent" ? firstName(k.name) + " · " : "";
-      ses(S.sessions(cards, A, Z, { student: k.name }), e => who + e.sub + (e.tutor ? " · " + e.tutor : ""));
+      ses(S.sessions(cards, A, Z, { student: k.name }), e => who + e.sub + (e.tutor ? " · " + (AM.get(nk(e.tutor)) || e.tutor) : ""));
       (k.makeups || []).filter(x => x.d >= A && x.d <= Z && S.mins(x.s) != null).forEach(x => timed("mu-" + (x.id || x.d + x.s), x.d, S.mins(x.s), S.mins(x.e), `${who}Make-up · ${x.sub}`, "LHQ"));
       if (inc.sra && p.role === "student") { const by = {}; (k.sras || []).filter(x => x.doOn >= mwToday() && x.doOn <= Z).forEach(x => { (by[x.doOn] = by[x.doOn] || []).push(x); });
         Object.entries(by).forEach(([d, X]) => allday("sra-" + nk(k.name) + "-" + d, d, `SRAs · ${X.length}`, X.map(x => `${x.sub} · ${x.topic} ${x.stage ? "R" + x.stage : "LD"} · ARS then SRA`).join("\n"))); }
@@ -1957,7 +1981,7 @@ async function tutorPost(req, me) {
       patch = { cf: Object.assign({}, c0, { step: "student", tutorNote: note, tutorAt: now }) };
     }
     const next = await writeKv("lhq_logs", old => { const o = old || { e: {} }, e = Object.assign({}, o.e); e[e0.id] = Object.assign({}, e[e0.id], patch, { at: now }); return Object.assign({}, o, { e }); });
-    await pushSafe((await idsOfFamily(String(e0.k || "").split("|")[0])).filter(x => x !== me.id), "answer", { title: `${firstName(me.name)} ${b.accept ? "accepted" : "answered"}`, body: `${e0.sub} · ${dayL(e0.d)}${b.accept ? "" : " · “" + note.slice(0, 60) + "”"}`, url: "/#me" });
+    await pushSafe((await idsOfFamily(String(e0.k || "").split("|")[0])).filter(x => x !== me.id), "answer", { title: `${(await addrMap()).get(nk(me.name)) || firstName(me.name)} ${b.accept ? "accepted" : "answered"}`, body: `${e0.sub} · ${dayL(e0.d)}${b.accept ? "" : " · “" + note.slice(0, 60) + "”"}`, url: "/#me" });
     await act(me, "sessions", b.accept ? "session.accept" : "session.keep", `${b.accept ? "Accepted" : "Kept their times on"} ${e0.st}'s ${e0.sub} · ${dayL(e0.d)}${b.accept ? "" : `: "${note}"`}`, "logs", e0.id);
     return json({ ok: true, entry: next.e[e0.id] });
   }

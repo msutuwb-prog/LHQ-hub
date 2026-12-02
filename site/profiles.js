@@ -39,6 +39,7 @@ window.PROF = (function(){
     photo:   {t:'Photos on LHQ social media', f:[R('v','Photos on LHQ social media',[['name','Yes, with their name'],['noname','Yes, without their name'],['no','No photos']])]},
     bday:    {t:'Birthday', f:[['off','Don\'t announce my birthday','switch']]},
     /* tutors and staff */
+    who:     {t:'Name and title', f:[['title','Title','select',[['','None'],['Mr','Mr'],['Mrs','Mrs'],['Ms','Ms'],['Miss','Miss'],['Dr','Dr'],['Prof','Prof']]],R('sex','Sex',[['m','Male'],['f','Female']]),['sur','Surname','text'],['addr','How students and parents address them','text']], note:'Students and parents see this name, e.g. Mr Goliati. Staff keep seeing first names. Leave the last box empty to use the title and surname.'},
     det:     {t:'Details', f:[['dob','Date of birth','date'],['phone','WhatsApp','tel'],['email','Email','email'],['area','Area','text'],['en','Emergency contact','text'],['ep','Their phone','tel']]},
     bio:     {t:'About', key:'about', f:[['bio','A short bio (families may see it later)','area']]},
     weak:    {t:'Topics less confident with', f:[['L','One per line · only LHQ sees this','lines']]},
@@ -51,6 +52,7 @@ window.PROF = (function(){
   let ctx = null;   // {mode:'lhq'|'self'|'fam', id, sec, k, next}
   function field([k, l, ty, o], v){
     const id = 'pf_' + k;
+    if(ty === 'select') return `<label class="f"><span>${e(l)}</span><select class="in" id="${id}">${o.map(([val, t]) => `<option value="${e(val)}"${(v || '') === val ? ' selected' : ''}>${e(t)}</option>`).join('')}</select></label>`;
     if(ty === 'area') return `<label class="f"><span>${e(l)}</span><textarea class="in" id="${id}" rows="3">${e(v)}</textarea></label>`;
     if(ty === 'lines') return `<label class="f"><span>${e(l)}</span><textarea class="in" id="${id}" rows="5">${e((v || []).join('\n'))}</textarea></label>`;
     if(ty === 'chips') return `<div class="f"><span class="cap" style="display:block;margin-bottom:6px">${e(l)}</span><div class="chips" data-pfchips="${k}">${o.map(x => `<button type="button" class="chip ${(v || []).includes(x) ? 'on' : ''}" data-pfchip="${e(x)}">${e(x)}</button>`).join('')}</div></div>`;
@@ -68,7 +70,13 @@ window.PROF = (function(){
     if(ty === 'num'){ const n = Number(String(el.value).replace(/[^\d.]/g, '')); return n > 0 ? Math.round(n) : 0; }
     return el.value.trim();
   }
-  const SETUP = ['det','subs','avail','place','quals'];
+  const SETUP = ['who','det','subs','avail','place','quals'];
+  /* how students and parents address a member of staff: their own wording, or title + surname; the full name until a title is set */
+  const TITLES = ['Mr','Mrs','Ms','Miss','Dr','Prof'];
+  function addrOf(name, P){ const w = ((P || all()['p:' + nk(name)] || {}).who) || {}; if(w.addr) return String(w.addr).trim();
+    const sur = String(w.sur || '').trim() || String(name || '').trim().split(/\s+/).slice(-1)[0] || '';
+    return TITLES.includes(w.title) && sur ? w.title + ' ' + sur : String(name || ''); }
+  const whoText = (w, name) => w && (w.title || w.addr) ? `${addrOf(name)}${w.sex ? ' · ' + ({m:'Male', f:'Female'})[w.sex] : ''}` : '';
   /* a new person's setup code waits until LHQ has filled in its part of their profile (or skipped it) */
   /* age from the date of birth, worked out each time it's shown, so it goes up by itself after every birthday */
   function ageOf(dob){ if(!/^\d{4}-\d{2}-\d{2}$/.test(dob || '')) return null; const t = todayISO(); let a = +t.slice(0, 4) - +dob.slice(0, 4); if(t.slice(5) < dob.slice(5)) a--; return a >= 0 && a < 120 ? a : null; }
@@ -82,11 +90,11 @@ window.PROF = (function(){
     if(c.sec === 'subs') body = subsEd(cur);
     else if(c.sec === 'avail' && c.id && c.id.startsWith('p:')) body = availEd(cur);
     else if(c.sec === 'quals') body = qualsEd(cur, c.mode === 'lhq');
-    else body = S.f.map(f => field(f, cur[f[0]])).join('') + (S.note ? `<p class="note">${e(S.note)}</p>` : '');
+    else body = S.f.map(f => field(f, cur[f[0]] != null ? cur[f[0]] : c.sec === 'who' && f[0] === 'sur' && c.name ? String(c.name).trim().split(/\s+/).slice(-1)[0] : '')).join('') + (S.note ? `<p class="note">${e(S.note)}</p>` : '');
     const nx = c.setup ? SETUP[SETUP.indexOf(c.sec) + 1] : null;
     const title = c.sec === 'subs' ? 'Subjects and levels' : c.sec === 'quals' ? 'Qualifications and checks' : c.sec === 'avail' && c.id.startsWith('p:') ? 'Availability' : (c.mode === 'fam' && S.fam) || S.t;
     openSheet(`<div class="hx"><h3>${e(title)}</h3><button class="ib" data-close>✕</button></div>${who && c.mode === 'lhq' ? `<p class="sp">${who}${c.setup ? ` · step ${SETUP.indexOf(c.sec) + 1} of ${SETUP.length}` : ''}</p>` : ''}
-      ${body}<button class="btn n full" id="pfGo">${nx ? 'Next · ' + ({subs:'Subjects and levels', avail:'Availability', place:'Placement and pay', quals:'Qualifications'})[nx] : c.setup ? (codeWaiting(c.name) ? 'Done · get the setup code' : 'Done') : 'Save'}</button>${c.setup && codeWaiting(c.name) ? `<button class="btn full" id="pfSkip" style="margin-top:8px">Skip the rest · get the setup code</button>` : ''}`);
+      ${body}<button class="btn n full" id="pfGo">${nx ? 'Next · ' + ({det:'Details', subs:'Subjects and levels', avail:'Availability', place:'Placement and pay', quals:'Qualifications'})[nx] : c.setup ? (codeWaiting(c.name) ? 'Done · get the setup code' : 'Done') : 'Save'}</button>${c.setup && codeWaiting(c.name) ? `<button class="btn full" id="pfSkip" style="margin-top:8px">Skip the rest · get the setup code</button>` : ''}`);
     bindSheet();
   }
   function bindSheet(){
@@ -264,15 +272,16 @@ window.PROF = (function(){
       if((card.subjects || []).some(x => nk(x.tutor) === nk(name))) out.add(s.key); }); return out.size; }
   function tutorPage(name, setup){
     const id = 'p:' + nk(name), P = all()[id] || {}, per = (HD.people() || []).find(p => nk(p.name) === nk(name)), may = HD.isDir() || HD.can('tutors');
-    if(setup && may) setTimeout(() => openSec({mode:'lhq', id, sec:'det', P, name, setup: true}), 0);
+    if(setup && may) setTimeout(() => openSec({mode:'lhq', id, sec: done(P, 'who') ? 'det' : 'who', P, name, setup: true}), 0);   // the title was given when they were added: start at Details
     const a = k => may ? `data-psec="${e(id)}|${k}|lhq" data-pname="${e(name)}"` : 'disabled';
-    const parts = ['det','subs','avail','place','quals','about','weak'], n = parts.filter(k => done(P, k)).length, nb = P.det && P.det.dob ? nextBday(P.det.dob) : null;
+    const parts = ['who','det','subs','avail','place','quals','about','weak'], n = parts.filter(k => done(P, k)).length, nb = P.det && P.det.dob ? nextBday(P.det.dob) : null;
     const q = P.quals || {}, qOk = (q.L || []).length && (q.L || []).every(x => x.ok) && CHK.every(([k]) => (q.chk || {})[k]);
     return `${crumb('#tutors', 'Tutors')}${codeWaiting(name) ? `<div class="card pad" style="border-left:3px solid var(--gold,#f4b223)"><b>Setup code ready</b><p class="note" style="margin:4px 0 10px">Fill in LHQ's part below, or get the code now.</p><button type="button" class="btn n sm" data-showcode="${e(name)}">Get the setup code</button></div>` : ''}<div class="pf-hd">${avatar(id, name, 56)}<div><h1>${e(name)}</h1>${ageTxt(P.det && P.det.dob)}<p>${e(lst([placeText(P.place) ? PLACE[P.place.type] + (P.place.from ? ' since ' + dayMon(P.place.from) : '') : '', subsText(P.subs)])) || 'Tutor'}</p>${may ? `<span class="pf-pb"><button type="button" class="btn sm" data-picadd="${e(id)}">Photo</button>${hasPic(id) ? `<button type="button" class="btn sm" data-picdel="${e(id)}">Remove</button>` : ''}</span>` : ''}</div></div>
       <div class="pf-t3"><a href="#tutors/${encodeURIComponent(name)}"><span>Students</span><b>${tutorStudents(name)}</b><small>on current cards ›</small></a>
         <div><span>Birthday</span><b>${nb ? dayMon(nb.on) : '–'}</b><small>${nb ? (nb.in === 0 ? 'today 🎂' : 'in ' + nb.in + ' day' + (nb.in === 1 ? '' : 's')) : 'not added'}</small></div>
         <div><span>Profile</span><b>${n}/${parts.length}</b><small>${n === parts.length ? 'complete ✓' : parts.length - n + ' to finish'}</small></div></div>
       <div class="card">
+        ${row(a('who'), 'Name and title', done(P, 'who') && whoText(P.who, name) ? e(whoText(P.who, name)) + ' · what students see' : notAdded('LHQ') + ' · families see the full name', done(P, 'who') && !!(P.who.title || P.who.addr))}
         ${row(a('det'), 'Details', done(P, 'det') ? e(lst([P.det.phone, P.det.area, P.det.en ? 'emergency contact ✓' : 'no emergency contact'])) : notAdded('tutor or LHQ'), done(P, 'det'))}
         ${row(a('subs'), 'Subjects and levels', e(subsText(P.subs)) || notAdded('LHQ'), done(P, 'subs'))}
         ${row(a('avail'), 'Availability', e(availText(P.avail)) || notAdded('LHQ'), done(P, 'avail'))}
@@ -461,5 +470,8 @@ button.it{width:100%;text-align:left;background:none;border-left:0;border-right:
   /* profiles still to finish, for the Director's Needs attention: tutors missing LHQ's part or their own, students missing what the family adds */
   function unfinished(){ const A = all(), T = (HD.people() || []).filter(p => (p.role === 'tutor' || p.tutor) && p.status !== 'off' && p.active !== false).map(p => { const P = A['p:' + nk(p.name)] || {}; return {name: p.name, lhq: ['subs','place'].filter(k => !done(P, k)), own: TNEED.filter(k => !done(P, k))}; }).filter(x => x.lhq.length || x.own.length);
     const S = (HD.students() || []).filter(s => s.status && s.status.k !== 'ended').map(s => ({name: s.name, key: s.key, n: stuGaps(s)})).filter(x => x.n); return {T, S}; }
-  return {ageOf, unfinished, studentTab, stuGaps, famTodo, famPage, tutorKnow, tutorTodo, tutorMine, tutorPage, tutorFit, after, settingsPage, bindSettings, dobText, nextBday, loadB, avatar, pickPic, dropPic, hasPic, setPref, myName, meCard, bindMe};
+  /* staff with no title yet (families see their full name) */
+  const noTitle = () => (HD.people() || []).filter(p => ['tutor','admin','bdo','director'].includes(p.role) || p.tutor).filter(p => p.active !== false && p.status !== 'off').filter(p => { const w = (all()['p:' + nk(p.name)] || {}).who || {}; return !(w.title || w.addr); });
+  function editWho(name){ const id = 'p:' + nk(name); openSec({mode:'lhq', id, sec:'who', P: all()[id] || {}, name}); }
+  return {addrOf, TITLES, noTitle, editWho, ageOf, unfinished, studentTab, stuGaps, famTodo, famPage, tutorKnow, tutorTodo, tutorMine, tutorPage, tutorFit, after, settingsPage, bindSettings, dobText, nextBday, loadB, avatar, pickPic, dropPic, hasPic, setPref, myName, meCard, bindMe};
 })();

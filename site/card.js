@@ -336,7 +336,7 @@ function cardHTML(d, only){
   const sections = subj.map(([i,s])=>{
     s.picks = s.picks || {}; s.details = s.details || {};
     const [c, tint] = CARD_COLORS[i % CARD_COLORS.length], set = cardTopicSet(s.list);
-    const tutor = s.tutor ? `<b>${esc(s.tutor)}</b>` : '<b style="color:#9a5b00">To be confirmed</b>';
+    const tutor = s.tutor ? `<b>${esc(window.PROF && PROF.addrOf ? PROF.addrOf(s.tutor) : s.tutor)}</b>` : '<b style="color:#9a5b00">To be confirmed</b>';
     const when = [cardHasDayTimes(s) ? esc(cardWhenText(s)) : cardDayText(s) || '<span style="color:#9a5b00">days to be confirmed</span>',
       cardHasDayTimes(s) ? '' : s.start ? `${esc(s.start)}–${esc(s.end)}` : '<span style="color:#9a5b00">time to be confirmed</span>',
       s.sessions ? `${esc(s.sessions)} sessions${s.mins ? ` of ${esc(cardMins(s.mins))}` : ''}` : (s.mins ? esc(cardMins(s.mins)) + ' sessions' : '')].filter(Boolean).join(' · ');
