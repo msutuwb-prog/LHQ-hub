@@ -69,6 +69,7 @@ if(/^#import=/.test(location.hash)) location.replace('doc.html' + location.hash)
 <script src="sounds.js"></script>
 <script src="family.js"></script>
 <script src="profiles.js"></script>
+<script src="tt.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
@@ -448,6 +449,39 @@ a.ins-row:hover b{text-decoration:underline;text-underline-offset:2px}
 .kidtick .bx{flex:none;width:20px;height:20px;border:2px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:900}.kidtick.on .bx{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
 .rq-steps{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px}.rq-st{font-size:12px;font-weight:700;color:var(--muted)}.rq-st.ok{color:var(--ok)}
 .yrs-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:6px}.yrs-g button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 4px;font-weight:800;font-size:12.5px;cursor:pointer;color:var(--muted)}.yrs-g button.on{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+/* Timetables (Mockup 25) */
+.tt-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.tt-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tt-wk{width:auto;max-width:100%;padding:8px 10px}
+.tt-stamp{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--surface2,#f2f4f7);border:1px solid var(--line);color:var(--muted)}.tt-stamp.ed{background:var(--am-bg,#fdf3d9);color:var(--am,#7a5400);border-color:transparent}
+.tt-edbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tt-card{overflow:hidden}.tt-wide{overflow-x:auto}.tt-phone{display:none}
+@media (max-width:640px){.tt-wide{display:none}.tt-phone{display:block}}
+.tt-g{display:grid;gap:4px;font-size:12.5px}.tt-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:4px 6px}.tt-h small{text-transform:none;letter-spacing:0}
+.tt-tm{font-size:11.5px;font-weight:800;color:var(--muted);padding:7px 4px 0 0;white-space:nowrap}.tt-st{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tt-c{display:block;width:100%;text-align:left;font:inherit;color:inherit;border-radius:9px;padding:6px 8px;background:var(--surface,#fff);border:1px solid var(--line);border-left:4px solid var(--brand);min-width:0;line-height:1.25;cursor:default}
+button.tt-c[data-ttses]{cursor:pointer}button.tt-c[data-ttses]:hover{box-shadow:0 0 0 2px var(--gold,#f4b223) inset}
+.tt-c b{display:block;font-size:13px;overflow-wrap:anywhere}.tt-c small{display:block;color:var(--muted);font-size:11.5px;overflow-wrap:anywhere}.tt-c em{display:block;font-style:normal;font-size:10.5px;font-weight:800;margin-top:3px}
+.tt-c.ch{border-left-color:var(--gold,#f4b223);background:var(--am-bg,#fdf3d9)}.tt-c.ch em{color:var(--am,#7a5400)}
+.tt-c.ad{border-left-color:var(--ok);background:var(--ok-bg,#e6f4ec)}.tt-c.ad em{color:var(--ok)}
+.tt-c.cx{border-left-color:var(--rd);background:var(--rd-bg,#fdecea)}.tt-c.cx b{text-decoration:line-through;opacity:.7}.tt-c.cx em{color:var(--rd)}
+.tt-c.br{border:1px dashed var(--line);background:transparent;color:var(--muted);text-align:center;padding:3px;font-size:11.5px;font-weight:700}
+.tt-c.dr{outline:2px dashed var(--gold,#f4b223);outline-offset:1px}
+.tt-tabs{display:flex;gap:4px;margin-bottom:10px}.tt-tabs button{flex:1;border:1px solid var(--line);background:var(--surface,#fff);border-radius:10px;padding:7px 0;font-weight:800;font-size:12.5px;color:var(--muted);cursor:pointer;line-height:1.15;position:relative}.tt-tabs button small{display:block;font-size:10.5px;font-weight:700}.tt-tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}.tt-tabs button.chd::after{content:"";position:absolute;top:4px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--gold,#f4b223)}
+.tt-l{display:grid;grid-template-columns:86px minmax(0,1fr);gap:4px 8px;margin-bottom:5px;align-items:start}.tt-lt{font-weight:800;font-size:12px;color:var(--muted);padding-top:1px}.tt-dl .tt-c.br{margin-bottom:5px}
+.tt-key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:10px 2px 0}.tt-key span{display:inline-flex;align-items:center;gap:6px}.tt-key i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.tt-chg{margin:0;padding:0;list-style:none}.tt-chg li{padding:9px 14px 9px 12px;border-top:1px solid var(--line);font-size:13.5px;border-left:4px solid transparent}.tt-chg li:first-child{border-top:0}.tt-chg li small{display:block;color:var(--muted);font-size:12px}
+.tt-chg li.ch{border-left-color:var(--gold,#f4b223)}.tt-chg li.ad{border-left-color:var(--ok)}.tt-chg li.cx{border-left-color:var(--rd)}.tt-dtag{font-size:10.5px;font-weight:800;color:var(--am,#7a5400);background:var(--am-bg,#fdf3d9);border-radius:99px;padding:1px 7px}
+.tt-pub{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface,#fff);border:1px solid var(--gold,#f4b223);border-radius:14px;padding:10px 12px;margin:12px 0}.tt-pub .t{flex:1;font-size:13px;min-width:160px}.tt-pub .t b{display:block}
+.tt-seg{display:flex;flex-wrap:wrap}.tt-seg button{flex:1}
+.tt-reach{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tt-reach button{border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--surface,#fff);text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0}.tt-reach button.on{border-color:var(--brand);background:var(--hover,#f2f6fb)}.tt-reach b{display:block;font-size:14px}.tt-reach small{display:block;color:var(--muted);font-size:12px}.tt-reach input{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 4px;max-width:100%;background:var(--surface,#fff);color:inherit}
+.tt-ok{background:var(--ok-bg,#e6f4ec);color:var(--ok);border-radius:11px;padding:9px 12px;font-weight:700;font-size:13px;margin-top:10px}
+.tt-warn{background:var(--rd-bg,#fdecea);color:var(--rd);border-radius:11px;padding:10px 12px;font-size:13px;margin-top:10px}.tt-warn b{display:block}.tt-warn small{display:block;margin-top:4px;opacity:.85}
+.tt-amb{background:var(--am-bg,#fdf3d9);color:var(--am,#7a5400);border-radius:11px;padding:10px 12px;font-size:13px;margin-top:10px}.tt-amb b{display:block}
+.tt-n{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--gold,#f4b223);color:#14213d;font-size:12px;font-weight:900;flex:none;margin-right:8px}
+.tt-slots{margin:0 0 10px}.tt-slot{display:grid;grid-template-columns:100px minmax(0,1fr) 104px 30px;gap:6px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}.tt-slot:first-child{border-top:0}.tt-slot.brk{background:var(--surface2,#f7f8fa)}
+.tt-slot .in{padding:7px 6px;font-size:13px}.tt-sl{min-width:0}.tt-sl b{display:block;font-size:12.5px;overflow-wrap:anywhere}.tt-sl small{display:block;color:var(--muted);font-size:11.5px}
+.tt-rm{border:0;background:var(--surface2,#f2f4f7);border-radius:8px;height:30px;cursor:pointer;color:var(--rd);font-weight:900}.tt-addr{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}.tt-addr .btn{flex:1}
+@media (max-width:420px){.tt-slot{grid-template-columns:92px minmax(0,1fr) 100px 28px;gap:5px;padding:8px}.tt-slot .in{padding:7px 4px}}
 </style>
 <script src="testbar.js"></script>
 </head>
@@ -934,7 +968,7 @@ P.student = (key, tab = 'overview') => {
   const s = HD.students().find(x => x.key === key);
   if(!s) return `${crumb('#students', 'Students')}<p class="empty">That student isn't here. They may have been renamed.</p>`;
   const myRows = can('tutors') ? sessionRows().filter(r => SCHED.nk(r.it.st) === SCHED.nk(s.name)) : [];
-  const tabs = [['overview','Overview']].concat((isDir() || can('students') || can('tutors')) && window.STV ? [['effort','Effort']] : [], myRows.length ? [['sessions','Sessions']] : [], (isDir() || can('tutors')) && PREVIEW_OR_DB() ? [['accounts','Accounts']] : [], [['marks','Marks']], store.get('lhq_sreports', null) ? [['reports','Reports']] : [], [['documents',`Doc<span class="x-ph">ument</span>s<i>${shownDocs(s.docs).length}</i>`],['details','Profile']]);
+  const tabs = [['overview','Overview']].concat((isDir() || can('students') || can('tutors')) && window.STV ? [['effort','Effort']] : [], myRows.length ? [['sessions','Sessions']] : [], (isDir() || can('tutors')) && PREVIEW_OR_DB() ? [['accounts','Accounts']] : [], (isDir() || can('tutors') || can('cards')) && window.TT ? [['tt','Timetable']] : [], [['marks','Marks']], store.get('lhq_sreports', null) ? [['reports','Reports']] : [], [['documents',`Doc<span class="x-ph">ument</span>s<i>${shownDocs(s.docs).length}</i>`],['details','Profile']]);
   let body = '';
   if(tab === 'effort' && window.STV) body = STV.page(SCHED.nk(s.name), 'dir');
   if(tab === 'overview') body = flagCard(s.key) + (window.PC ? PC.block('student', {s}, 'This period') : '') + stuOverview(s) + (window.SRAFIG && can('tutors') ? SRAFIG.student(s.key) : '');
@@ -957,6 +991,7 @@ P.student = (key, tab = 'overview') => {
       <p class="note" style="margin:8px 0 0">${nice(it.pa)} – ${nice(it.b)}${it.cap ? ` · ${it.cap} sessions on the card` : ''} · ${T.confirmed} confirmed${T.waiting ? ` · ${T.waiting} waiting` : ''}${T.disputed ? ` · ${T.disputed} disputed` : ''}${T.lost ? ` · ${T.lost} min taken off` : ''} · ${T.behind ? `<b style="color:var(--am)">${T.behind} behind</b>` : 'on track'}</p></div>
       <div class="card">${T.entries.slice().reverse().map(e => { const st = HD.cfState(e); return `<button class="it" ${st ? `data-cf="${esc(e.id)}"` : ''}>${st ? cfMark(st) : '<span class="cfm" style="border:2px solid var(--line)"></span>'}<span class="t"><b>${nice(e.d)}${e.t1 ? ' · ' + esc(e.t1) + '–' + esc(e.t2 || '') : ''}${e.mk ? ' · make-up' : ''}</b><small>${esc({attended:'On time', present:'Present', late:'Late', absent:'Absent · owed', cancelled:'Cancelled · owed'}[e.a] || e.a || '')}${e.a === 'absent' || e.a === 'late' ? (e.told || Object.values(store.get('lhq_notices', {}) || {}).some(n => n && !n.x && n.k === e.k && n.d === e.d) ? ' · told' : e.a === 'absent' ? ' · not told' : '') : ''}${st ? ' · ' + CFL[st] : ''}${(e.tp || []).length ? ' · ' + esc(e.tp.join(', ')) : ''} · ${esc(e.tutor || '')}</small></span></button>`; }).join('') || '<p class="empty">No sessions logged yet.</p>'}</div>`).join('');
   }
+  if(tab === 'tt' && window.TT) body = TT.page(s.key);
   if(tab === 'marks'){
     const E = Object.values((store.get('lhq_logs', {e:{}}) || {}).e || {}).filter(e => e && String(e.k || '').split('|')[0] === s.key);
     const PK = packsAll().filter(p => p.k.split('|')[0] === s.key), sd = store.get('lhq_sradone', {}) || {}, sid = x => [x.k, x.topic, x.stage].join('|');
@@ -1658,7 +1693,7 @@ P.rep = (kind, arg) => PERF.page(kind, arg);
 /* ================= settings ================= */
 const SETS = [
   ['Account', [['account','user','My account'],['appearance','layout','Appearance'],['notifications','bell','Notifications'],['bdays','user','Birthdays', () => staffRole()],['problem','alert','Report a problem']]],
-  ['LHQ', [['people','users','People & access', () => isDir() || can('tutors')],['company','bank','Company & bank details', isDir],['payments','cash','Payments & due dates', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['kpi','users','Tutor KPIs', isDir],['teachset','list','Teaching', isDir],['progs','list','Programmes', isDir],['years','list','Years we teach', isDir],['referrals','users','Referrals', isDir],['tsees','user','What tutors see', isDir],['tpay','cash','Tutor pay', isDir],['exams','list','Exams', isDir],['tutorinfo','users','Tutors\' contacts', () => isDir() || can('tutors') || can('msgs')]]],
+  ['LHQ', [['people','users','People & access', () => isDir() || can('tutors')],['company','bank','Company & bank details', isDir],['payments','cash','Payments & due dates', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['kpi','users','Tutor KPIs', isDir],['teachset','list','Teaching', isDir],['progs','list','Programmes', isDir],['years','list','Years we teach', isDir],['referrals','users','Referrals', isDir],['tsees','user','What tutors see', isDir],['tpay','cash','Tutor pay', isDir],['timetables','clock','Timetables', isDir],['exams','list','Exams', isDir],['tutorinfo','users','Tutors\' contacts', () => isDir() || can('tutors') || can('msgs')]]],
   ['Documents', [['numbering','hash','Numbering', () => can('numbering')],['messages','msg','Messages', () => can('msgs')],['lists','list','Lists', () => can('msgs')]]],
   ['Enrolment & sending', [['enrol','link','Student checklist', () => staffRole()],['sending','wa','Email & WhatsApp', () => staffRole()]]],
   ['Data', [['sandbox','box','Sandbox', () => isDir() || (window.lhqSandbox && lhqSandbox())],['records.html','layout','Shared records', () => isDir()],['backup','box','Backup & restore', () => can('backup')],['move','box','Move pilot data', () => isDir()],['deleted','bin','Recently deleted', () => can('restore')],['demo','restore','Demo data (preview)', () => isDir() && PREVIEW]]],
@@ -1718,6 +1753,7 @@ S.terms = () => { const L = termDraft || (window.MIN ? MIN.terms() : []).map(t =
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn" id="tmAdd">+ Term</button><button class="btn n" id="termSave">Save</button></div></div><p class="note">Holidays are the gaps between terms. Used by Money in.</p>`; };
 let bandSc = 'al', exTab = 'series', topDraft = null;
 S.tpay = () => TPAYUI.settings();
+S.timetables = () => window.TT ? TT.settingsPage() : '';
 /* Programmes and Years (Mockup 20b, agreed 22 Nov): one list each for the whole Hub: quotes, cards, Tutor pay, the Plan, enquiries, reports, the Sandbox */
 const YEARS_ALL = ['Reception','Year 1','Year 2','Year 3','Year 4','Year 5','Year 6','Year 7','Year 8','Year 9','Year 10','Year 11','Year 12','Year 13','College','University'];
 const yearIx = v => { const t = String(v || '').toLowerCase(); if(/reception/.test(t)) return 0; if(/college/.test(t)) return 14; if(/universit/.test(t)) return 15; const m = /(\d{1,2})/.exec(t); return m ? +m[1] : -1; };

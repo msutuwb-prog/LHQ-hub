@@ -12,6 +12,9 @@ window.TUT = (function(){
   const read = (k, d) => { try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } };
   const write = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
   let data = read(CK, null), loading = null, libs = null, err = '', opened = false;
+  /* a tutor (not LHQ staff) has no copy of LHQ's lists: the timetable changes for their students come with their data */
+  const ttUse = () => { try{ const me0 = (window.hub && hub.session && hub.session().me) || {}; if(window.SCHED && data && data.tt && !me0.admin) SCHED.useTT(data.tt); }catch(e){} };
+  ttUse();
 
   /* ---------- the look: ticks and circles instead of pills ---------- */
   if(!document.getElementById('tutCss')){ const st = document.createElement('style'); st.id = 'tutCss'; st.textContent = `
@@ -95,7 +98,7 @@ window.TUT = (function(){
     if(loading) return loading;
     loading = (async () => {
       await flush();
-      try{ const j = await hub.api('tutor'); if(window.PROF) PROF.setPref(((j.prof || {}).me || {}).pref || ''); data = {prof: j.prof || {}, sprof: j.sprof || {}, cards: j.cards || [], entries: j.entries || [], classes: j.classes || [], reports: j.reports || [], avail: j.avail || [], acks: j.acks || {}, gone: j.gone || [], ackFrom: j.ackFrom || 0, calLink: j.calLink || '', makeups: j.makeups || [], reqs: j.reqs || {}, clashes: j.clashes || [], says: j.says || null, sradone: j.sradone || {}, notices: j.notices || [], exam: j.exam || null, kpiOn: !!j.kpiOn, sx: j.sx || {}, tsee: !!j.tsee, asks: j.asks || [], obj: j.obj || {on: false, subs: [], L: {}}, fu: j.fu || [], at: Date.now()}; write(CK, data); err = ''; }
+      try{ const j = await hub.api('tutor'); if(window.PROF) PROF.setPref(((j.prof || {}).me || {}).pref || ''); data = {prof: j.prof || {}, sprof: j.sprof || {}, cards: j.cards || [], entries: j.entries || [], classes: j.classes || [], reports: j.reports || [], avail: j.avail || [], acks: j.acks || {}, gone: j.gone || [], ackFrom: j.ackFrom || 0, calLink: j.calLink || '', makeups: j.makeups || [], reqs: j.reqs || {}, clashes: j.clashes || [], says: j.says || null, sradone: j.sradone || {}, notices: j.notices || [], exam: j.exam || null, kpiOn: !!j.kpiOn, sx: j.sx || {}, tsee: !!j.tsee, asks: j.asks || [], obj: j.obj || {on: false, subs: [], L: {}}, fu: j.fu || [], tt: j.tt || null, at: Date.now()}; write(CK, data); ttUse(); err = ''; }
       catch(e){ err = navigator.onLine ? e.message : 'offline'; }
       loading = null; if(!form) render();
     })();

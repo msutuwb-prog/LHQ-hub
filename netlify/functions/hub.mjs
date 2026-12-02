@@ -83,7 +83,7 @@ async function usesDbStore0() {
 /* compare two values whatever order their keys come in (the database keeps keys in its own order) */
 const canon = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x);
 
-const KV_KEYS = ["lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away"];
+const KV_KEYS = ["lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt"];
 
 /* ---------- roles and permissions ---------- */
 const PERMS = ["acct", "bdo", "ann", "quotes", "receipts", "cards", "delete", "restore", "students", "money", "tpay", "tutors", "msgs", "numbering", "backup", "classes", "moveclass", "spend", "pl"];
@@ -344,7 +344,7 @@ async function checkSync(me, upserts, deletes, kv) {
       const ch = Object.keys(v || {}).filter(id => canon(v[id]) !== canon(old[id]) && (!old[id] || (v[id].at || 0) >= (old[id].at || 0)));
       if (ch.length && !can(me, "spend")) return "You don't have permission to record spending.";
       if (ch.some(id => old[id] && old[id].by !== me.name)) return "You can only change spending you recorded. Ask the Director to change the others.";
-    } else if (["lhq_makeups", "lhq_reqs", "lhq_treps", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_bk"].includes(k)) {
+    } else if (["lhq_makeups", "lhq_reqs", "lhq_treps", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_bk", "lhq_tt"].includes(k)) {
       if (changedKeys(old, v).length) return "Make-ups, requisitions, clashes, targets and tutors' reports change through their own buttons.";
     } else if (k === "lhq_fam") {
       if (changedKeys(old, v).length && !(me.role === "admin" && (can(me, "students") || can(me, "bdo")))) return "Only the Director, admin and the BDO change families.";
@@ -608,7 +608,74 @@ async function decideReq(req, me) {
 /* Clashes on the tuition cards, week by week. The tutor has the final say: they teach the students together, move one of
    their own sessions to a free time (only if the number of sessions stays the same, because the invoice was based on it),
    or send it to LHQ. Admin and the Director can do the same, and may change the number. A move tells Admin to tell the family. */
-async function sched() { await import("../../site/schedule.js"); return globalThis.SCHED; }
+async function sched() { await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); return globalThis.SCHED; }
+/* ---------- Timetables (Mockup 25, agreed 1-2 Dec) ----------
+   kv lhq_tt: {e: {id: one-off change or a record of a "from now on" change}, v: {student key: {n, at, by, hist: [{n, at, by, items, told}]}},
+   brk: {student key: [{days, s, e, label}]}}. A timetable is tentative: LHQ edits a draft on its own device and publishes it;
+   publishing writes the one-off changes, puts "from now on" changes onto the tuition card, and tells the student, the parent
+   (Settings) and each tutor involved once, with only their own lines. */
+async function ttKv() { return (await store().get("kv/lhq_tt", { type: "json" })) || {}; }
+const ttMay = (me, set) => { const w = ((set || {}).tt || {}).who || "admin"; return isDirector(me) || (w !== "dir" && can(me, "tutors")) || (w === "coord" && /coord/i.test(me.role || "")); };
+async function ttPost(req, me) {
+  const b = await req.json().catch(() => ({})), now = Date.now(), set = (await store().get("kv/lhq_settings", { type: "json" })) || {};
+  if (!staff(me) || !ttMay(me, set)) return fail("Only LHQ changes timetables. Tutors ask LHQ to move a session.", 403);
+  if (b.action !== "publish") return fail("Unknown action.");
+  const S = await sched(), stKey = nk(b.st), items = Array.isArray(b.items) ? b.items.slice(0, 60) : [];
+  if (!stKey) return fail("Which student?");
+  if (!items.length && !Array.isArray(b.brk)) return fail("Nothing to publish.");
+  const cards = (await readAll("doc/")).filter(d => d && d.type === "card" && !d.del && nk(d.student) === stKey);
+  const txt = (v, n = 200) => String(v || "").trim().slice(0, n), hm = v => /^\d{1,2}:\d{2}$/.test(String(v || "")) ? String(v).padStart(5, "0") : "", dd = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
+  const ones = [], pats = [], tutors = new Map(), texts = [];
+  const tell = (name, text) => { if (!name) return; const k = nk(name); if (!tutors.has(k)) tutors.set(k, { name, L: [] }); tutors.get(k).L.push(text); };
+  for (const it of items) {
+    const kind = String(it.kind || ""), text = txt(it.text, 240), why = txt(it.why, 200), sub = txt(it.sub, 80), k = stKey + "|" + nk(sub);
+    if (!text) return fail("Each change needs a line saying what changed.");
+    if (["cancel", "move", "tutor", "add"].includes(kind)) {
+      const x = { id: "tt" + crypto.randomBytes(5).toString("hex"), kind, k, sub, stName: txt(b.name, 80) || stKey, d: dd(it.d), s: hm(it.s), tutor: txt(it.tutor, 80), text, why, scope: "week", quiet: it.quiet ? 1 : 0, by: me.name, at: now };
+      if (!x.d || (kind !== "add" && !x.s)) return fail("A change is missing its date or time.");
+      if (kind === "move") { x.to = { d: dd((it.to || {}).d), s: hm((it.to || {}).s), e: hm((it.to || {}).e) }; if (!x.to.d || !x.to.s || !x.to.e) return fail("Where does it move to?"); }
+      if (kind === "add") { x.e = hm(it.e); x.mk = it.mk ? 1 : 0; if (!x.s || !x.e) return fail("A new session needs its times."); }
+      const card = cards.find(c => c.periodStart <= x.d && c.periodEnd >= x.d && (c.subjects || []).some(y => nk(y.name) === nk(sub)));
+      if (card) x.card = card.id;
+      ones.push(x); if (!x.quiet) { texts.push(text); (it.tutors || [x.tutor]).forEach(n => tell(n, text)); }
+    } else if (kind === "pattern") {
+      const from = dd(it.from), days = Array.isArray(it.days) ? it.days.filter(d => S.DAYC.includes(d)) : null;
+      if (!from || !days) return fail("A change from now on needs its start date and days.");
+      const times = {}; Object.entries(it.times || {}).forEach(([d, t]) => { if (days.includes(d) && hm(t.s) && hm(t.e)) times[d] = { s: hm(t.s), e: hm(t.e) }; });
+      const card = cards.filter(c => c.periodEnd >= from && (c.subjects || []).some(y => nk(y.name) === nk(sub))).sort((p, q) => p.periodStart.localeCompare(q.periodStart))[0];
+      if (!card) return fail(`${sub}: no tuition card covers ${from}.`);
+      pats.push({ card, sub, from, days, times, tutor: it.tutor != null ? txt(it.tutor, 80) : null, text, why, quiet: it.quiet ? 1 : 0 });
+      if (!it.quiet) { texts.push(text); (it.tutors || []).forEach(n => tell(n, text)); }
+    } else return fail("Unknown change.");
+  }
+  /* "from now on": onto the card itself (from its first day), or as a dated change on the line */
+  const changed = new Map();
+  for (const p of pats) {
+    const card = changed.get(p.card.id) || JSON.parse(JSON.stringify(p.card)); changed.set(card.id, card);
+    const x = card.subjects.find(y => nk(y.name) === nk(p.sub)); const cur = S.pat(x, p.from);
+    const v = { days: p.days, times: p.times, tutor: p.tutor != null ? p.tutor : (cur.tutor || x.tutor || "") };
+    if (p.from <= card.periodStart) { x.days = v.days; x.times = v.times; x.tutor = v.tutor; x.chg = (x.chg || []).filter(c => c.from > p.from); }
+    else x.chg = (x.chg || []).filter(c => c.from !== p.from).concat([Object.assign({ from: p.from, by: me.name, at: now }, v)]);
+    delete card.log;
+  }
+  if (changed.size) { const w = await writeDocs(me, [...changed.values()].map(doc => ({ doc }))); if (w && w.error) return fail(w.error, 409); }
+  let ver = 0;
+  await writeKv("lhq_tt", old => { const o = Object.assign({ e: {}, v: {}, brk: {} }, old), e = Object.assign({}, o.e), v = Object.assign({}, o.v), brk = Object.assign({}, o.brk);
+    ones.forEach(x => { e[x.id] = x; });
+    pats.forEach(p => { const id = "tt" + crypto.randomBytes(5).toString("hex"); e[id] = { id, kind: "pattern", k: stKey + "|" + nk(p.sub), sub: p.sub, from: p.from, text: p.text, why: p.why, scope: "from", quiet: p.quiet, by: me.name, at: now }; });
+    if (Array.isArray(b.brk)) { brk[stKey] = b.brk.slice(0, 12).map(x => ({ days: (x.days || []).filter(d => S.DAYC.includes(d)), s: hm(x.s), e: hm(x.e), label: txt(x.label, 30) || "Break" })).filter(x => x.s && x.e && x.days.length); if (b.brkText) texts.push(txt(b.brkText, 200)); }
+    const cur = v[stKey] || { n: 0, hist: [] }; ver = (cur.n || 0) + 1;
+    v[stKey] = { n: ver, at: now, by: me.name, hist: [{ n: ver, at: now, by: me.name, items: texts.slice(0, 40), told: [] }].concat(cur.hist || []).slice(0, 60) };
+    return Object.assign({}, o, { e, v, brk }); });
+  /* tell them once each */
+  const AM = await addrMap(), told = [];
+  const fam = (set.tt || {}).parents === false ? await idsOfFamily(stKey, "student") : await idsOfFamily(stKey);
+  if (fam.length) { await pushSafe(fam, "change", { title: `${txt(b.name, 60) ? txt(b.name, 60).split(" ")[0] + "'s timetable" : "Your timetable"} changed (${texts.length})`, body: texts.map(x => formaliseText(x, AM)).join(" · ").slice(0, 300), url: "/#me/tt" }); told.push("family"); }
+  for (const t of tutors.values()) { const ids = await idsOfTutor(t.name); if (ids.length) { await pushSafe(ids, "change", { title: `${txt(b.name, 60) || "A student"} · timetable changed`, body: t.L.join(" · ").slice(0, 300), url: "/#teach/cal" }); told.push(t.name); } }
+  await writeKv("lhq_tt", old => { const o = Object.assign({}, old), v = Object.assign({}, o.v), cur = v[stKey]; if (cur && cur.hist && cur.hist[0] && cur.hist[0].n === ver) { cur.hist[0] = Object.assign({}, cur.hist[0], { told }); v[stKey] = cur; } return Object.assign(o, { v }); });
+  await act(me, "teaching", "tt.publish", `Published ${txt(b.name, 60) || stKey}'s timetable (version ${ver}): ${texts.join("; ").slice(0, 400)}`, "students", stKey);
+  return json({ ok: true, ver, told });
+}
 const mwToday = () => new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);   // Malawi, UTC+2
 async function clashState() {
   const S = await sched(), cards = (await readAll("doc/")).filter(d => d && d.type === "card");
@@ -683,7 +750,7 @@ async function tutorClashes(me) {
 const NOTICE_WHY = ["Sick", "School event", "Travel", "Other"], LATE_MINS = [10, 15, 30, 45];
 const mwNowMin = () => { const d = new Date(Date.now() + 2 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 async function noticePost(b, me, kids, now) {
-  await import("../../site/schedule.js"); const S = globalThis.SCHED;
+  await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); const S = globalThis.SCHED;
   const t = mwToday(), nowM = mwNowMin(), kid = kids.find(k => k.key === String(b.st || "")) || (kids.length === 1 ? kids[0] : null);
   if (!kid) return fail("Choose the student.", 403);
   if (b.action === "unnotice") {
@@ -746,6 +813,9 @@ async function addrMap() {
   Object.entries(PR).forEach(([k, P]) => { const w = P && P.who; if (k.startsWith("p:") && w && !m.has(k.slice(2)) && (w.addr || (w.sur && TITLES_OK.includes(w.title)))) m.set(k.slice(2), addrOf(k.slice(2), PR)); });
   return m;
 }
+/* names inside a sentence ("English now with Thandi Zulu (was Peter Mvula)"): the longest names first */
+function formaliseText(t, m) { let out = String(t || ""); if (!m || !m.size) return out;
+  [...m.keys()].sort((a, b) => b.length - a.length).forEach(k => { out = out.replace(new RegExp("\\b" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+") + "\\b", "gi"), m.get(k)); }); return out; }
 const ADDR_SKIP = new Set(["name", "st", "student", "key", "k", "id", "sub", "topic", "label"]);
 function formalise(v, m, key) {
   if (!m || !m.size || v == null) return v;
@@ -798,7 +868,7 @@ async function stuView(key, me) {
 async function familyData(me, opt = {}) {
   const kids = opt.kids || await familyOf(me);
   if (!kids.length) return { kids: [] };
-  await import("../../site/schedule.js"); await import("../../site/sra.js"); const S = globalThis.SCHED, SR = globalThis.SRA;
+  await import("../../site/schedule.js"); await import("../../site/sra.js"); const S = globalThis.SCHED, SR = globalThis.SRA, TTD = await ttKv(); S.useTT(TTD);
   const t = mwToday(), docs = (await readAll("doc/")).filter(d => d && !d.del), cards = docs.filter(d => d.type === "card");
   const [logs, conf, done, moves, mus, sreps, nts, set, focus, plan] = await Promise.all(["lhq_logs", "lhq_confirmer", "lhq_sradone", "lhq_moves", "lhq_makeups", "lhq_sreports", "lhq_notices", "lhq_settings", "lhq_focus", "lhq_plan"].map(k => store().get("kv/" + k, { type: "json" })));
   await import("../../site/sreport.js"); const SP = globalThis.SREP;
@@ -826,6 +896,12 @@ async function familyData(me, opt = {}) {
     /* absence and late notices: on each session they cover (only live ones: not undone) */
     const told = Object.values(nts || {}).filter(n => n && !n.x && n.st === kid.key && n.d >= S.addDays(t, -14));
     const toldOf = (d, sb) => { const n = told.find(x => x.d === d && nk(x.sub) === nk(sb)); return n ? { id: n.id, kind: n.kind, why: n.why || "", mins: n.mins || 0, by: n.by, at: n.at } : null; };
+    /* the timetable (Mockup 25): 4 weeks from this Monday with cancelled and moved sessions marked, the usual week, breaks, the changes */
+    const ttMon = S.addDays(t, -((S.parse(t).getDay() + 6) % 7)), tl = x => ({ d: x.date, s: x.s, e: x.e, sub: x.sub, tutor: x.tutor, cx: x.cx ? 1 : 0, was: x.was || null, add: x.add ? 1 : 0, mk: x.mk ? 1 : 0, ch: x.tt ? x.tt.map(c => c.kind) : [] });
+    const ttv = ((TTD.v || {})[kid.key]) || null;
+    const tt = { ver: ttv ? ttv.n : 0, at: ttv ? ttv.at : 0, brk: ((TTD.brk || {})[kid.key]) || [], ses: S.sessions(cards, ttMon, S.addDays(ttMon, 27), { student: kid.name, cancelled: true }).map(tl),
+      usual: S.sessions(cards, ttMon, S.addDays(ttMon, 6), { student: kid.name, tt: { e: {} } }).map(tl),
+      changes: Object.values(TTD.e || {}).filter(x => x && !x.x && !x.quiet && String(x.k || "").split("|")[0] === kid.key && (x.d || x.from || "") >= S.addDays(ttMon, -14)).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40).map(x => ({ kind: x.kind, sub: x.sub || "", text: x.text || "", why: x.why || "", d: x.d || x.from || "", at: x.at, scope: x.scope || "week" })) };
     const week = S.sessions(cards, t, S.addDays(t, 13), { student: kid.name }).map(e => ({ k: kid.key + "|" + nk(e.sub), date: e.date, s: e.s, e: e.e, sub: e.sub, tutor: e.tutor, where: e.where, told: toldOf(e.date, e.sub) }));
     const changes = Object.values(moves || {}).filter(m => m && nk(m.st) === kid.key && Date.now() - m.at < 30 * 864e5).sort((a, b) => b.at - a.at).map(m => ({ sub: m.sub, from: m.from, to: m.to, at: m.at, by: m.by }));
     const makeups = Object.values(mus || {}).filter(m => m && nk(m.st) === kid.key && m.status === "ok" && m.d >= t).map(m => ({ d: m.d, s: m.s, e: m.e, sub: m.sub, tutor: m.tutor }));
@@ -883,14 +959,14 @@ async function familyData(me, opt = {}) {
         n: ent.filter(e => e.ty === "s" && e.n).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 8).map(e => ({ d: e.d, sub: e.sub, n: e.n })) },
       terms: (set && set.terms) || null, payDates: (set && set.payDates) || {}, payInfo: ["bank", "accname", "branch", "accno", "mobile", "phone", "email"].reduce((o, k) => (o[k] = (set && set[k]) || SETTINGS_DEFAULT[k] || "", o), {}) };
     if (extra.hist && me.role === "parent") extra.hist.s = ent.filter(e => e.ty === "s").map(e => [e.d, e.sub, e.a || "attended", e.tp || [], e.cb || ""]);
-    return Object.assign({}, kid, extra, { exam, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, week, changes, makeups, pay, report, marks, coming, lhqPhone: String((set && set.phone) || SETTINGS_DEFAULT.phone).replace(/\D/g, "") });
+    return Object.assign({}, kid, extra, { exam, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, week, tt, changes, makeups, pay, report, marks, coming, lhqPhone: String((set && set.phone) || SETTINGS_DEFAULT.phone).replace(/\D/g, "") });
   })) };
 }
 async function familyGet(me) {
   if (!["student", "parent"].includes(me.role)) return fail("This part is for students and parents.", 403);
   const co = ((await store().get("kv/lhq_calopt", { type: "json" })) || {})[me.id] || {};
-  const fd = formalise(await familyData(me), await addrMap()), PR = (await store().get("kv/lhq_prof", { type: "json" })) || {}, SR = (await store().get("kv/lhq_students", { type: "json" })) || {};
-  (fd.kids || []).forEach(k => { k.prof = Object.assign({}, PR["s:" + k.key] || {}); k.dob = ((SR[k.key] || {}).dob) || ""; });
+  const AMf = await addrMap(), fd = formalise(await familyData(me), AMf), PR = (await store().get("kv/lhq_prof", { type: "json" })) || {}, SR = (await store().get("kv/lhq_students", { type: "json" })) || {};
+  (fd.kids || []).forEach(k => { if (k.tt) k.tt.changes = (k.tt.changes || []).map(x => Object.assign({}, x, { text: formaliseText(x.text, AMf), why: formaliseText(x.why, AMf) })); k.prof = Object.assign({}, PR["s:" + k.key] || {}); k.dob = ((SR[k.key] || {}).dob) || ""; });
   return json(Object.assign({ me: pub(me), mine: (PR["p:" + nk(me.name)] || {}).me || {}, today: mwToday(), now: Date.now(), cal: { link: calPath(me.id, co.v), inc: Object.assign({}, CAL_DEF, co.inc || {}) } }, fd));
 }
 async function familyPost(req, me) {
@@ -1024,7 +1100,7 @@ async function setConfirmer(req, me) {
    kv lhq_kpi: {obs: {id: {tutor, d, st, sub, md, c: {criterion: 1–5}, n, by, at}}, rev: {"tutor|YYYY-MM": {note, focus, until, by, at, seen}},
    left: {"student|subject|periodEnd": {why, by, at}}}. The Director writes; a tutor marks their own review seen.
    A tutor gets their own figures (Week and Month) only when the Director switches it on. */
-async function kpiLib() { await import("../../site/schedule.js"); await import("../../site/sra.js"); await import("../../site/examdata.js"); await import("../../site/exams.js"); await import("../../site/sreport.js"); await import("../../site/kpi.js"); return globalThis.KPI; }
+async function kpiLib() { await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); await import("../../site/sra.js"); await import("../../site/examdata.js"); await import("../../site/exams.js"); await import("../../site/sreport.js"); await import("../../site/kpi.js"); return globalThis.KPI; }
 async function kpiCtx() {
   const [logs, reps, mus, sr, tg, kp, set] = await Promise.all(["lhq_logs", "lhq_treps", "lhq_makeups", "lhq_sreports", "lhq_targets", "lhq_kpi", "lhq_settings"].map(k => store().get("kv/" + k, { type: "json" })));
   const cards = (await readAll("doc/")).filter(d => d.type === "card" && !d.del);
@@ -1043,7 +1119,7 @@ async function kpiGet(req, me) {
   return json({ name: me.name, r, label: K.rangeL(r), F, L, st, c, rev, m });
 }
 /* ---------- tutor pay (site/tpay.js): the payslip is worked out here when it's confirmed, and frozen ---------- */
-async function payLib() { await import("../../site/schedule.js"); await import("../../site/tpay.js"); return globalThis.TPAY; }
+async function payLib() { await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); await import("../../site/tpay.js"); return globalThis.TPAY; }
 async function payCtx() {
   const [logs, cls, pay] = await Promise.all(["lhq_logs", "lhq_classes", "lhq_pay"].map(k => store().get("kv/" + k, { type: "json" })));
   const cards = (await readAll("doc/")).filter(d => d.type === "card" && !d.del);
@@ -1342,7 +1418,7 @@ async function wipe(keepPeople) {
      (session logs, SRA and ARS marks, follow-ups, objectives, school results, plans, focus, reports...). Documents and money stay with the live Hub.
    Adding never deletes: an item in both keeps the newer copy (the file's when it has no date). Phone notifications and calendar links can't move:
    they are tied to each site's own keys. */
-const MOVE_TEACH = ["lhq_logs", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices",
+const MOVE_TEACH = ["lhq_tt", "lhq_logs", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices",
   "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_focus", "lhq_plan", "lhq_sxp"];
 const MOVE_IN = MOVE_TEACH.concat(["lhq_students"]), MOVE_WHOLE = ["lhq_settings", "lhq_templates"];
 const PCOLS = ["id", "name", "role", "username", "email", "phone", "perms", "status", "pw_salt", "pw_hash", "pin_salt", "pin_hash", "pv", "also_tutor", "prefs"];
@@ -1705,7 +1781,7 @@ async function calFeed(path) {
   if (!m || !crypto.timingSafeEqual(Buffer.from(m[2]), Buffer.from(calSig(m[1], opt.v)))) return new Response("Not found", { status: 404 });
   const p = (await getPeople()).find(x => x.id === m[1] && x.active !== false);
   if (!p) return new Response("Not found", { status: 404 });
-  await import("../../site/schedule.js"); const S = globalThis.SCHED, inc = Object.assign({}, CAL_DEF, opt.inc || {});
+  await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); const S = globalThis.SCHED, inc = Object.assign({}, CAL_DEF, opt.inc || {});
   const cards = (await readAll("doc/")).filter(d => d.type === "card");
   const t0 = new Date(Date.now() - 14 * 864e5), t1 = new Date(Date.now() + 84 * 864e5), day = d => d.toISOString().slice(0, 10), A = day(t0), Z = day(t1);
   const esc = v => String(v || "").replace(/[\\;,]/g, x => "\\" + x).replace(/\n/g, "\\n");
@@ -1757,7 +1833,7 @@ async function calFeed(path) {
    (no names), and, when the Director allows it and the student doesn't hide them, weekly focus time and planned study (totals) */
 async function studentTime(stKeys, mySubs, tsee) {
   const [focus, plan, sxp] = await Promise.all(["lhq_focus", "lhq_plan", "lhq_sxp"].map(k => store().get("kv/" + k, { type: "json" })));
-  await import("../../site/schedule.js"); const S = globalThis.SCHED, t = mwToday(), mon = S.addDays(t, -((new Date(t + "T00:00:00Z").getUTCDay() + 6) % 7)), out = {};
+  await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); const S = globalThis.SCHED, t = mwToday(), mon = S.addDays(t, -((new Date(t + "T00:00:00Z").getUTCDay() + 6) % 7)), out = {};
   /* which features each student uses (Lean with some added, or Full), so "0" never stands for "not using" */
   const ppl = await getPeople(), byPid = new Map(ppl.map(p => [p.id, p])), rows = dbMode() ? await q("SELECT name, person_id FROM students WHERE NOT del AND person_id IS NOT NULL", []) : [];
   const use = {}; rows.forEach(r => { const p = byPid.get(r.person_id); if (p) use[nk(r.name)] = p.view === "full" ? { full: 1 } : (p.feat || {}); });
@@ -1841,7 +1917,8 @@ async function tutorExtras(me, d) {
       health: on("health") ? P.health || null : null, learn: on("learn") ? P.learn || null : null, about: on("about") && P.about ? { goals: P.about.goals || "" } : null, collect: on("collect") ? P.collect || null : null, emerg: on("emerg") ? P.emerg || null : null };
     Object.keys(sprof[st]).forEach(k => { if (k !== "age" && (sprof[st][k] === "" || sprof[st][k] == null || !on({ phone: "parent" }[k] || k))) delete sprof[st][k]; }); });
   const prof = PR["p:" + mk] || {};
-  return { prof, sprof, obj: { on: !!((kset.obj || {}).on), subs: ((kset.obj || {}).subs) || [], L: (await store().get("kv/lhq_obj", { type: "json" })) || {} }, fu: Object.values(fuAll).filter(f => f && !f.x && d.keys.has(f.k)), sx, tsee: !!kset.tsee, asks: Object.values(((await store().get("kv/lhq_asks", { type: "json" })) || {})).filter(a => a && nk(a.tutor) === mk && !a.done), avail: (av || {})[mk] || [], acks, gone, ackFrom: ack._from, calLink: calPath(me.id, (((await store().get("kv/lhq_calopt", { type: "json" })) || {})[me.id] || {}).v), makeups, reqs, clashes: await tutorClashes(me), sradone, says, notices, exam, kpiOn: !!((kset.kpi || {}).tutors) };
+  const TTA = await ttKv(), ttMine = { e: Object.fromEntries(Object.entries(TTA.e || {}).filter(([, x]) => x && (d.keys.has(x.k) || nk(x.tutor) === mk))) };
+  return { tt: ttMine, prof, sprof, obj: { on: !!((kset.obj || {}).on), subs: ((kset.obj || {}).subs) || [], L: (await store().get("kv/lhq_obj", { type: "json" })) || {} }, fu: Object.values(fuAll).filter(f => f && !f.x && d.keys.has(f.k)), sx, tsee: !!kset.tsee, asks: Object.values(((await store().get("kv/lhq_asks", { type: "json" })) || {})).filter(a => a && nk(a.tutor) === mk && !a.done), avail: (av || {})[mk] || [], acks, gone, ackFrom: ack._from, calLink: calPath(me.id, (((await store().get("kv/lhq_calopt", { type: "json" })) || {})[me.id] || {}).v), makeups, reqs, clashes: await tutorClashes(me), sradone, says, notices, exam, kpiOn: !!((kset.kpi || {}).tutors) };
 }
 async function tutorPost(req, me) {
   if (!isTutor(me)) return fail("This part is for tutors.", 403);
@@ -2486,6 +2563,7 @@ async function handle(req, context) {
     if (req.method === "POST" && path === "makeup") return await decideMakeup(req, me);
     if (req.method === "POST" && path === "req") return await decideReq(req, me);
     if (req.method === "POST" && path === "clash") return await clashAction(req, me);
+    if (req.method === "POST" && path === "tt") return await ttPost(req, me);
     if (req.method === "POST" && path === "asks") return await asksPost(req, me);
     if (req.method === "POST" && path === "school") return await schoolPost(req, me);
     if (req.method === "GET" && path === "family") return await familyGet(me);
@@ -2639,7 +2717,7 @@ export async function pushTick(context, at = Date.now()) {
   }
   /* the cards are read only on the runs that need them (on the hour, when something is due): reading every document every 15 minutes was the heaviest thing the Hub did */
   let _cards = null; const getCards = async () => _cards || (_cards = (await readAll("doc/")).filter(d => d && !d.del && d.type === "card"));
-  await import("../../site/schedule.js"); const S = globalThis.SCHED;
+  await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); const S = globalThis.SCHED;
   const students = dbMode() ? await q("SELECT name, person_id FROM students WHERE NOT del AND person_id IS NOT NULL", []) : [];
   /* each student's reminder hours (Settings › Reminders): SRA days default 07:00; "off" only where LHQ allows it */
   const remH = (pid, kind, dflt) => { const v = (((all[pid] || {}).prefs || {}).rem || {})[kind]; return v === undefined || v === "" ? dflt : v === "off" ? -1 : +v; };

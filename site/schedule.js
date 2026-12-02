@@ -15,27 +15,64 @@
   /* LHQ's opening hours, for suggesting free times */
   const OPEN = {Mo:['08:00','17:00'], Tu:['08:00','17:00'], We:['08:00','17:00'], Th:['08:00','17:00'], Fr:['08:00','17:00'], Sa:['08:00','17:00'], Su:['14:00','17:00']};
 
+  /* ---------- Timetables (Mockup 25): the card is the usual week; two things change it ----------
+     1. "From now on" from a date inside the period: a subject line keeps its pattern and gains chg: [{from, days, times, tutor}];
+        each date uses the newest change that has started (a change from the period's start is written onto the line itself).
+     2. "This week only": kv lhq_tt.e holds published one-off changes, applied here so every calendar, count and pay sees them:
+        {kind:'cancel'|'move'|'tutor', k (student|subject), d, s (the session it changes), to:{d,s,e}, tutor} and {kind:'add', st, sub, tutor, d, s, e}.
+     On a phone LHQ's copy is read from this device; the server passes its copy with useTT. */
+  function pat(x, d){ const C = (x.chg || []).filter(c => c && c.from && c.from <= d).sort((p, q) => p.from.localeCompare(q.from)), c = C[C.length - 1];
+    return c ? {days: c.days || x.days || [], times: c.times || {}, tutor: c.tutor != null ? c.tutor : x.tutor, start: c.start || x.start, end: c.end || x.end, from: c.from} : x; }
+  const daysOn = (x, d) => pat(x, d).days || [];
+  let TT = null, TTset = false, TTs = null, TTc = null;
+  function useTT(v){ TT = v || null; TTset = true; }
+  function tt(){ if(TTset) return TT; try{ const g = root.localStorage && root.localStorage.getItem('lhq_tt'); if(g !== TTs){ TTs = g; TTc = g ? JSON.parse(g) : null; } return TTc; }catch(e){ return null; } }
+  const ttList = () => Object.values((tt() || {}).e || {}).filter(x => x && !x.x);
+
   /* the cards that count: not deleted, one per student + subject (the newest period wins where two overlap) */
   function current(cards){ return (cards || []).filter(c => c && (c.type || 'card') === 'card' && !c.del && c.periodStart && c.periodEnd); }
 
   /* every session on the cards between two dates (inclusive), optionally for one tutor or one student */
   function sessions(cards, from, to, o = {}){
-    const out = [];
+    const out = [], TTany = (o.tt ? Object.keys(o.tt.e || {}).length : ttList().some(x => x.kind === 'tutor' || x.kind === 'add' || x.kind === 'move'));
     current(cards).forEach(c => {
       if(c.periodEnd < from || c.periodStart > to) return;
       if(o.student && nk(c.student) !== nk(o.student)) return;
       (c.subjects || []).forEach(x => {
         if(!x.name) return;
-        if(o.tutor && nk(x.tutor) !== nk(o.tutor)) return;
-        const days = x.days || [];
+        if(o.tutor && nk(x.tutor) !== nk(o.tutor) && !(x.chg || []).length && !TTany) return;   // a change can give this line to the tutor asked about
         for(let d = c.periodStart < from ? from : c.periodStart; d <= (c.periodEnd > to ? to : c.periodEnd); d = addDays(d, 1)){
-          const dc = dayCode(d); if(!days.includes(dc)) continue;
-          const t = timesOf(x, dc);
-          out.push({date:d, day:dc, s:t.s, e:t.e, a:mins(t.s), b:mins(t.e), tutor:x.tutor || '', student:c.student, sub:x.name, k:nk(c.student) + '|' + nk(x.name), card:c.id, number:c.number, where:c.where || ''});
+          const P = pat(x, d), dc = dayCode(d); if(!(P.days || []).includes(dc)) continue;
+          const t = timesOf(P, dc);
+          out.push({date:d, day:dc, s:t.s, e:t.e, a:mins(t.s), b:mins(t.e), tutor:P.tutor || '', student:c.student, sub:x.name, k:nk(c.student) + '|' + nk(x.name), card:c.id, number:c.number, where:c.where || ''});
         }
       });
     });
-    return out.sort((p, q) => p.date.localeCompare(q.date) || (p.a ?? 9999) - (q.a ?? 9999));
+    return applyTT(out, from, to, o).filter(e => !o.tutor || nk(e.tutor) === nk(o.tutor)).sort((p, q) => p.date.localeCompare(q.date) || (p.a ?? 9999) - (q.a ?? 9999));
+  }
+  /* one-off changes on top of the cards. o.cancelled keeps a cancelled session in the list (marked cx) for the timetable */
+  function applyTT(out, from, to, o){
+    const L = o.tt ? Object.values(o.tt.e || {}).filter(x => x && !x.x) : ttList(); if(!L.length) return out;
+    const res = [];
+    out.forEach(e => {
+      const ch = L.filter(x => x.k === e.k && x.d === e.date && (x.s || '') === (e.s || '') && x.kind !== 'add');
+      if(!ch.length){ res.push(e); return; }
+      let f = Object.assign({}, e, {tt: ch});
+      if(ch.some(x => x.kind === 'cancel')){ if(o.cancelled) res.push(Object.assign(f, {cx: ch.find(x => x.kind === 'cancel')})); return; }
+      const mv = ch.find(x => x.kind === 'move'), tu = ch.find(x => x.kind === 'tutor');
+      if(tu) f.tutor = tu.tutor || f.tutor;
+      if(mv && mv.to){ f = Object.assign(f, {date: mv.to.d, day: dayCode(mv.to.d), s: mv.to.s, e: mv.to.e, a: mins(mv.to.s), b: mins(mv.to.e), was: {date: e.date, s: e.s, e: e.e}});
+        if(f.date < from || f.date > to) return; }
+      res.push(f);
+    });
+    /* a move into this range from a date outside it */
+    if(!o.noMovesIn) L.filter(x => x.kind === 'move' && x.to && x.to.d >= from && x.to.d <= to && (x.d < from || x.d > to)).forEach(x => {
+      const [st] = String(x.k).split('|'); if(o.student && nk(o.student) !== st) return;
+      res.push({date: x.to.d, day: dayCode(x.to.d), s: x.to.s, e: x.to.e, a: mins(x.to.s), b: mins(x.to.e), tutor: x.tutor || '', student: x.stName || st, sub: x.sub, k: x.k, card: x.card || '', number: '', where: '', was: {date: x.d, s: x.s}, tt: [x]}); });
+    L.filter(x => x.kind === 'add' && x.d >= from && x.d <= to).forEach(x => {
+      if(o.student && nk(o.student) !== nk(x.stName || String(x.k).split('|')[0])) return;
+      res.push({date: x.d, day: dayCode(x.d), s: x.s, e: x.e, a: mins(x.s), b: mins(x.e), tutor: x.tutor || '', student: x.stName || '', sub: x.sub, k: x.k, card: x.card || '', number: '', where: '', add: x, mk: !!x.mk, tt: [x]}); });
+    return res;
   }
   const overlap = (a1, b1, a2, b2) => a1 != null && b1 != null && a2 != null && b2 != null && a1 < b2 && a2 < b1;
 
@@ -110,8 +147,8 @@
 
   /* how many sessions a subject line has in its card's period (a set number on the card caps it) */
   function planned(card, x, days){
-    const D = days || x.days || [], a = card.periodStart, b = card.periodEnd; if(!a || !b || !D.length) return 0;
-    let n = 0; for(let d = a; d <= b; d = addDays(d, 1)) if(D.includes(dayCode(d))) n++;
+    const a = card.periodStart, b = card.periodEnd; if(!a || !b || (!days && !(x.days || []).length && !(x.chg || []).length)) return 0;
+    let n = 0; for(let d = a; d <= b; d = addDays(d, 1)) if((days || daysOn(x, d)).includes(dayCode(d))) n++;
     const cap = parseFloat(x.sessions) || 0; return cap ? Math.min(cap, n) : n;
   }
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -125,8 +162,8 @@
   function sessOf(entries, k){ if(!entries) return []; let c = SK.get(entries), m = c && c.n === entries.length ? c.m : null; if(!m){ m = new Map(); entries.forEach(e => { if(e && !e.x && e.ty === 's'){ if(!m.has(e.k)) m.set(e.k, []); m.get(e.k).push(e); } }); SK.set(entries, {n: entries.length, m}); } return m.get(k) || []; }
   function tally(it, entries, t, cf){
     const a = it.pa, b = it.b, D = it.days || [];
-    const count = until => { if(!a || !D.length) return 0; const end = b && b < until ? b : until; if(end < a) return 0;
-      let n = 0; for(let d = a; d <= end; d = addDays(d, 1)) if(D.includes(dayCode(d))) n++; return it.cap ? Math.min(it.cap, n) : n; };
+    const count = until => { if(!a || (!D.length && !(it.x && (it.x.chg || []).length))) return 0; const end = b && b < until ? b : until; if(end < a) return 0;
+      let n = 0; for(let d = a; d <= end; d = addDays(d, 1)) if((it.x && it.x.chg ? daysOn(it.x, d) : D).includes(dayCode(d))) n++; return it.cap ? Math.min(it.cap, n) : n; };
     const plannedN = count(b || addDays(t, 365)), expected = count(t);
     const taught = x => x !== 'absent' && x !== 'cancelled';
     const E = sessOf(entries, it.k).filter(e => (!a || e.d >= a) && (!b || e.d <= b)).sort((p, q) => (p.d + (p.t1 || '')).localeCompare(q.d + (q.t1 || '')));
@@ -188,6 +225,6 @@
     : c.kind === 'tutor' ? `${c.tutor} has ${c.members[0].st} (${c.members[0].sub}) and ${c.members[1].st} (${c.members[1].sub}) at once ${DAYN[c.day]} ${c.members[0].s}`
     : `${c.st} has ${c.members[0].sub} and ${c.members[1].sub} at once ${DAYN[c.day]} ${c.members[0].s}`;
 
-  const api = {DAYC, DAYN, OPEN, nk, mins, hhmm, iso, parse, addDays, dayCode, timesOf, current, sessions, clashes, unavailable, overlap, checkCard, freeTimes, sigFor, linesFor, planned, short, tally, items, weekClashes, together, clashText};
+  const api = {pat, daysOn, useTT, tt, DAYC, DAYN, OPEN, nk, mins, hhmm, iso, parse, addDays, dayCode, timesOf, current, sessions, clashes, unavailable, overlap, checkCard, freeTimes, sigFor, linesFor, planned, short, tally, items, weekClashes, together, clashText};
   if(typeof module !== 'undefined' && module.exports) module.exports = api; else root.SCHED = api;
 })(typeof window !== 'undefined' ? window : globalThis);
