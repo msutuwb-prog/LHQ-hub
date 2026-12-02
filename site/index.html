@@ -310,7 +310,8 @@ html.lean .mc .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-w
 
 /* settings */
 .sw{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:start}
-.snav{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}   /* its own scroll, so the list stays put while the page scrolls (2 Dec) */
+.snav{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:none}.snav::-webkit-scrollbar{width:0;background:transparent}
+.snav:hover{scrollbar-width:thin;scrollbar-color:var(--line) transparent}.snav:hover::-webkit-scrollbar{width:6px}.snav:hover::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}   /* its own scroll, so the list stays put while the page scrolls (2 Dec) */
 .snav .g{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800;margin:14px 12px 4px}
 .snav .g:first-child{margin-top:0}
 .snav a{display:flex;align-items:center;gap:10px;width:100%;border-radius:9px;padding:8px 12px;font-weight:700;color:var(--ink);text-decoration:none}
