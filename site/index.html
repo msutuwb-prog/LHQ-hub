@@ -310,7 +310,7 @@ html.lean .mc .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-w
 
 /* settings */
 .sw{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:start}
-.snav{position:sticky;top:76px}
+.snav{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}   /* its own scroll, so the list stays put while the page scrolls (2 Dec) */
 .snav .g{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800;margin:14px 12px 4px}
 .snav .g:first-child{margin-top:0}
 .snav a{display:flex;align-items:center;gap:10px;width:100%;border-radius:9px;padding:8px 12px;font-weight:700;color:var(--ink);text-decoration:none}
@@ -323,7 +323,7 @@ html.lean .mc .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-w
   .sw{display:block}
   .sw.page .snav{display:none}
   .sw.index .spage{display:none}
-  .snav{position:static;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 6px}
+  .snav{position:static;max-height:none;overflow:visible;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 6px}
   .snav a{padding:12px}
   .snav a::after{content:"›";margin-left:auto;color:var(--muted);font-size:18px;line-height:1}
   .sw .crumb{display:inline-flex}
@@ -598,6 +598,7 @@ function render(){
   /* every row that opens a page ends with › */
   document.querySelectorAll('#main a.it').forEach(el => { if(!el.querySelector('.chev') && !/›\s*$/.test(el.textContent)) el.insertAdjacentHTML('beforeend', '<span class="chev">›</span>'); });
   try{ deskCols(m); }catch(e){}
+  { const sn = m.querySelector('.snav'), on = sn && sn.querySelector('a.on'); if(on && sn.scrollHeight > sn.clientHeight){ const y = on.offsetTop - sn.clientHeight / 2; if(on.offsetTop < sn.scrollTop || on.offsetTop > sn.scrollTop + sn.clientHeight - 40) sn.scrollTop = Math.max(0, y); } }   // the page you're on stays in view in the settings list
   if(window.FX) FX.after();
   if(window.MOTION) MOTION.after();
   if(window.PROF){ PROF.after(); if(route.page === 'set' && route.args[0] === 'bdays') PROF.bindSettings(); if(route.page === 'set' && route.args[0] === 'account') PROF.bindMe(); }
