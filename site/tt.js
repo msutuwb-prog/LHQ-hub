@@ -101,7 +101,8 @@ window.TT = (function(){
     const T = ttAll(), pub = Object.values(T.e || {}).filter(x => x && !x.x && String(x.k || '').split('|')[0] === s.key);
     const pats = pub.filter(x => x.kind === 'pattern').map(x => ({sub: x.sub, from: x.from})).concat(items.filter(x => x.kind === 'pattern').map(x => ({sub: x.sub, from: x.from, draft: 1})));
     items.filter(x => x.kind === 'pattern').forEach(p => ses.forEach(x => { if(nk(x.sub) === nk(p.sub) && x.date >= p.from) x.draft = 1; }));
-    const brk = D.brk && !o.noDraft ? D.brk : ((T.brk || {})[s.key] || []);
+    const cardB = (cardsAll().filter(c => nk(c.student) === nk(s.name) && (c.brk || []).length && c.periodStart <= S().addDays(mon, 6)).sort((a, b) => b.periodStart.localeCompare(a.periodStart))[0] || {}).brk;   // breaks from the quote, until LHQ changes them here
+    const brk = D.brk && !o.noDraft ? D.brk : ((T.brk || {})[s.key] || cardB || []);
     const M = model(ses, brk, mon, {usual: ST.week === 'usual' || o.usual, pats, usualDays: usualSes.map(x => x.day)});
     const inWeek = x => { const d = x.kind === 'pattern' ? x.from : x.kind === 'move' && x.to ? (x.to.d >= mon && x.to.d <= sun ? x.to.d : x.d) : x.d; return x.kind === 'pattern' ? (d <= sun && d >= S().addDays(mon, -13)) : d >= mon && d <= sun; };
     const chg = pub.filter(x => !x.quiet).filter(inWeek).sort((a, b) => (b.at || 0) - (a.at || 0)).concat(items.filter(x => !x.quiet).filter(inWeek).map(x => Object.assign({draft: 1}, x)));
@@ -140,10 +141,21 @@ window.TT = (function(){
   let CX = null;
   const LENS = [30, 40, 45, 50, 60, 75, 90, 120];
   const lenSel = (id, cur) => `<select class="in" id="${id}">${[...new Set(LENS.concat(cur ? [cur] : []))].sort((a, b) => a - b).map(n => `<option value="${n}"${n === cur ? ' selected' : ''}>${n} min</option>`).join('')}</select>`;
-  function openChange(d, s0, sub){
-    const s = stuOf(ST.key), {M} = staffModel(s), x = M.ses.find(y => y.date === d && y.s === s0 && nk(y.sub) === nk(sub)); if(!x) return;
-    CX = {s, x, mode: x.cx ? 'cancel' : 'move', scope: 'week', mk: 'yes'}; drawChange();
+  function openChange(d, s0, sub, pre){
+    const s = stuOf(ST.key), {M} = staffModel(s), x = M.ses.find(y => y.date === d && y.s === s0 && nk(y.sub) === nk(sub)); if(!x) return false;
+    CX = Object.assign({s, x, mode: x.cx ? 'cancel' : 'move', scope: 'week', mk: 'yes'}, pre || {}); drawChange(); return true;
   }
+  /* a tutor asked to move a session (Home › Move a session?): approve publishes their suggestion; change opens it here */
+  const askKey = a => String(a.k || '').split('|')[0];
+  function askCX(a){ const key = askKey(a), s = stuOf(key); if(!s) return null; ST.key = key; ST.week = monOf(a.d);
+    const {M} = staffModel(s), x = M.ses.find(y => y.date === a.d && (!a.s || y.s === a.s) && nk(y.sub) === nk(a.sub)); if(!x) return null;
+    return {s, x, mode: 'move', scope: a.scope === 'from' ? 'from' : 'week', mk: 'yes', toD: (a.to || {}).d || a.d, toS: (a.to || {}).s || x.s, from: a.d, why: a.why || ''}; }
+  async function approveAsk(a){ const c = askCX(a); if(!c) throw new Error('That session isn\'t on the timetable any more.');
+    CX = c; const L = build(); if(typeof L === 'string') throw new Error(L);
+    await hub.api('tt', {method: 'POST', body: JSON.stringify({action: 'publish', st: c.s.key, name: c.s.name, items: L.map(it => Object.assign(it, {stName: c.s.name}))})});
+    return L; }
+  function changeAsk(a){ const c = askCX(a); if(!c){ toast('That session isn\'t on the timetable any more.'); return; } ST.edit = true; ST.dayI = 0; ST.ask = a.id; const go = '#student/' + c.s.key + '/tt';
+    if(location.hash !== go) location.hash = go; setTimeout(() => { if(openChange(c.x.date, c.x.s, c.x.sub, {mode: 'move', scope: c.scope, toD: c.toD, toS: c.toS, from: c.from, why: c.why})) {} }, 350); }
   function drawChange(){
     const {s, x} = CX, len = mins(x.e) - mins(x.s), others = staffModel(s).M.ses.filter(y => !y.cx && !(y.date === x.date && y.s === x.s && y.sub === x.sub));
     const pills = (id, L, cur) => `<div class="seg tt-seg" data-ttpill="${id}">${L.map(([k, l]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-v="${k}">${l}</button>`).join('')}</div>`;
@@ -254,7 +266,7 @@ window.TT = (function(){
       <div class="toggle"><div class="t"><b>Move what follows</b><small>Change a time or length and the slots after it shift</small></div><button type="button" class="sw-t ${T.follow ? 'on' : ''}" id="txF" role="switch" aria-checked="${T.follow}" aria-label="Move what follows"></button></div>
       <label class="f"><span>Sessions change</span></label><div class="tt-reach"><button type="button" class="${T.scope === 'week' ? 'on' : ''}" data-txscope="week"><b>This week only</b><small>${dshort(weekMon())} – ${dshort(S().addDays(weekMon(), 6))}</small></button><button type="button" class="${T.scope === 'from' ? 'on' : ''}" data-txscope="from"><b>From now on</b><small>from <input type="date" id="txFrom" value="${e(T.from)}" aria-label="From"></small></button></div>
       <p class="note">Breaks and lunch apply every week from when you publish. They never count as sessions or pay.</p>
-      <button class="btn n full" id="txGo">Add to draft</button>`);
+      <div class="r2"><button class="btn" id="txPat">Save as a pattern</button><button class="btn n" id="txGo">Add to draft</button></div>`);
     const sh = document.getElementById('sheet');
     sh.querySelector('#txDay').onchange = ev => { T.day = ev.target.value; const w = ST.week; ST.week = 'usual'; const {M} = staffModel(T.s); ST.week = w; T.rows = rowsFor(M, T.day === 'all' ? T.days[0] : T.day); drawTimes(); };
     sh.querySelector('#txF').onclick = () => { T.follow = !T.follow; drawTimes(); };
@@ -267,6 +279,9 @@ window.TT = (function(){
     sh.querySelectorAll('[data-txrm]').forEach(b => b.onclick = () => { const i = +b.dataset.txrm, r = T.rows[i]; T.rows.splice(i, 1); shift(i - 1, -r.len); drawTimes(); });
     sh.querySelectorAll('[data-txadd]').forEach(b => b.onclick = () => { const last = T.rows[T.rows.length - 1], st = last ? hm(mins(last.s) + last.len) : '12:00'; T.rows.push({kind: 'b', label: b.dataset.txadd, s: st, len: b.dataset.txadd === 'Lunch' ? 45 : 15}); drawTimes(); });
     sh.querySelector('#txGo').onclick = saveTimes;
+    sh.querySelector('#txPat').onclick = () => { const nm = (prompt('Name the pattern, e.g. Fast Track day', '') || '').trim(); if(!nm) return;
+      const P = (setting().patterns || []).filter(p => p.name !== nm).concat([{name: nm, days: (T.day === 'all' ? T.days : [T.day]).slice(), rows: T.rows.map(r => ({kind: r.kind, s: r.s, len: r.len, label: r.label || ''}))}]);
+      saveSet({patterns: P}); toast(`Saved "${nm}" · use it on quotes and invoices`); };
   }
   function saveTimes(){
     const T = TX, s = T.s, D = draftOf(s.key), days = T.day === 'all' ? T.days : [T.day], g = 'g' + Date.now().toString(36), items = [], mon = weekMon();
@@ -312,7 +327,7 @@ window.TT = (function(){
     document.querySelectorAll('[data-ttundo]').forEach(b => b.onclick = () => { const g = b.dataset.ttundo, D2 = draftOf(s.key); if(g === 'brk'){ D2.brk = null; D2.brkText = ''; } else D2.items = D2.items.filter(x => x.gid !== g); setDraft(s.key, D2); rerender(); if(D2.items.length || D2.brk) openPublish(); else closeSheet(); });
     document.getElementById('ttGo').onclick = async () => { const btn = document.getElementById('ttGo'); btn.disabled = true; btn.textContent = 'Publishing…';
       try{ const r = await hub.api('tt', {method: 'POST', body: JSON.stringify({action: 'publish', st: s.key, name: s.name, items: D.items, brk: D.brk || undefined, brkText: D.brkText || ''})});
-        setDraft(s.key, null); try{ await hub.pull(); }catch(err){} closeSheet(); ST.edit = false; rerender(); toast(`Published · version ${r.ver}${r.told && r.told.length ? ' · told ' + r.told.length : ''}`); }
+        setDraft(s.key, null); if(ST.ask){ try{ await hub.api('asks', {method: 'POST', body: JSON.stringify({id: ST.ask, how: 'moved'})}); }catch(err){} ST.ask = null; } try{ await hub.pull(); }catch(err){} closeSheet(); ST.edit = false; rerender(); toast(`Published · version ${r.ver}${r.told && r.told.length ? ' · told ' + r.told.length : ''}`); }
       catch(err){ btn.disabled = false; btn.textContent = 'Publish · tell them'; toast(err.message || 'Not published. Try again.'); } };
   }
   function openHistory(){
@@ -408,12 +423,14 @@ window.TT = (function(){
       <div class="card pad">${sw('parents', 'Tell parents', 'About every published change')}</div>
       <div class="card pad"><label class="f"><span>Who can edit and publish</span><select class="in" id="ttWho">${[['admin','Director and admin'],['dir','Director only']].map(([k, l]) => `<option value="${k}"${c.who === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="f"><span>Note on every timetable</span><input class="in" id="ttNote" value="${e(c.note)}"></label><button class="btn n" id="ttSetSave">Save</button></div>
-      <p class="note">Tutors ask LHQ to move a session from their calendar. Rooms, patterns and class timetables come next.</p>`; }
+      <div class="h2">Patterns <em>${(c.patterns || []).length}</em></div><div class="card">${(c.patterns || []).map((p, i) => `<div class="it"><span class="t"><b>${e(p.name)}</b><small>${(p.days || []).map(d => DN[d]).join(', ')} · ${p.rows.filter(r => r.kind === 's').length} sessions${p.rows.some(r => r.kind === 'b') ? ' · ' + p.rows.filter(r => r.kind === 'b').map(r => `${e(r.label)} ${e(r.s)}`).join(', ') : ''}</small></span><button class="btn sm" data-ttpatrm="${i}">Remove</button></div>`).join('') || '<p class="empty">None yet. Make one from a student\'s Timetable › Edit › Times and breaks › Save as a pattern.</p>'}</div>
+      <p class="note">Patterns fill in a quote's or invoice's timetable in one go. Tutors ask LHQ to move a session from their calendar; you approve it under Home › Move a session?</p>`; }
   function saveSet(patch){ const all = Object.assign({}, store().get('lhq_settings', {}) || {}); all.tt = Object.assign({}, setting(), patch); if(typeof saveSettings === 'function') saveSettings({tt: all.tt}); else store().set('lhq_settings', all); }
 
   /* ---------- clicks ---------- */
   document.addEventListener('click', ev => {
-    const t = ev.target.closest('[data-ttses],[data-ttedit],[data-tttimes],[data-ttadd],[data-ttpub],[data-ttdiscard],[data-tthist],[data-ttdl],[data-ttday],[data-ttfdl],[data-ttset],#ttSetSave'); if(!t) return;
+    const t = ev.target.closest('[data-ttpatrm],[data-ttses],[data-ttedit],[data-tttimes],[data-ttadd],[data-ttpub],[data-ttdiscard],[data-tthist],[data-ttdl],[data-ttday],[data-ttfdl],[data-ttset],#ttSetSave'); if(!t) return;
+    if(t.dataset.ttpatrm != null){ const P = (setting().patterns || []).slice(); P.splice(+t.dataset.ttpatrm, 1); saveSet({patterns: P}); rerender(); return; }
     if(t.dataset.ttday != null){ const i = +t.dataset.ttday, box = t.closest('.tt-phone'); if(location.hash.startsWith('#me')) FS.dayI = i; else ST.dayI = i;
       box.querySelectorAll('[data-ttday]').forEach(b => b.classList.toggle('on', b === t)); box.querySelectorAll('[data-ttdl]').forEach(d => { d.hidden = +d.dataset.ttdl !== i; }); return; }
     if(t.dataset.ttses){ if(!ST.edit || !may()) return; const [d, s0, sub] = t.dataset.ttses.split('|'); openChange(d, s0, sub); return; }
@@ -432,5 +449,5 @@ window.TT = (function(){
     if(ev.target.id === 'ttWeek'){ const v = ev.target.value; if(v === 'pick'){ const d = prompt('Any day in the week (YYYY-MM-DD)', today()); if(d && /^\d{4}-\d{2}-\d{2}$/.test(d)) ST.week = monOf(d); } else ST.week = v; ST.dayI = 0; rerender(); }
     if(ev.target.id === 'ttFWeek'){ FS.week = ev.target.value === 'u' ? 'u' : +ev.target.value; FS.dayI = 0; rerender(); }
   });
-  return {page, famPage, settingsPage, may, model, draftOf, staffModel};
+  return {approveAsk, changeAsk, page, famPage, settingsPage, may, model, draftOf, staffModel};
 })();

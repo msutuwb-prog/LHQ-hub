@@ -329,10 +329,10 @@ async function checkSync(me, upserts, deletes, kv) {
     const old = (await s.get("kv/" + k, { type: "json" })) || {};
     if (k === "lhq_settings") {
       const ch = changedKeys(Object.assign({}, SETTINGS_DEFAULT, old), Object.assign({}, SETTINGS_DEFAULT, v));
-      if (ch.some(f => !LIST_FIELDS.includes(f) && f !== "tutorInfo")) return "Only the Director can change bank, contact and payment details.";
+      if (ch.some(f => !LIST_FIELDS.includes(f) && f !== "tutorInfo" && !(f === "tt" && can(me, "tutors")))) return "Only the Director can change bank, contact and payment details.";
       if (ch.includes("tutorInfo") && !(can(me, "tutors") || can(me, "msgs"))) return "You don't have permission to change tutors' contacts.";
       // a new spending category can be added while recording spending; a new district while adding a student
-      const quick = ch.every(f => (f === "spendCats" && can(me, "spend")) || (f === "districts" && (can(me, "students") || can(me, "quotes"))) || (f === "tutorInfo" && can(me, "tutors")) || (f === "tutors" && can(me, "tutors")));
+      const quick = ch.every(f => (f === "spendCats" && can(me, "spend")) || (f === "districts" && (can(me, "students") || can(me, "quotes"))) || (f === "tutorInfo" && can(me, "tutors")) || (f === "tutors" && can(me, "tutors")) || (f === "tt" && can(me, "tutors")));   // timetable patterns and options
       if (ch.length && !can(me, "msgs") && !quick) return "You don't have permission to change the lists.";
     } else if (k === "lhq_templates") {
       if (changedKeys(old, v).length && !can(me, "msgs")) return "You don't have permission to change the messages.";
@@ -899,7 +899,7 @@ async function familyData(me, opt = {}) {
     /* the timetable (Mockup 25): 4 weeks from this Monday with cancelled and moved sessions marked, the usual week, breaks, the changes */
     const ttMon = S.addDays(t, -((S.parse(t).getDay() + 6) % 7)), tl = x => ({ d: x.date, s: x.s, e: x.e, sub: x.sub, tutor: x.tutor, cx: x.cx ? 1 : 0, was: x.was || null, add: x.add ? 1 : 0, mk: x.mk ? 1 : 0, ch: x.tt ? x.tt.map(c => c.kind) : [] });
     const ttv = ((TTD.v || {})[kid.key]) || null;
-    const tt = { ver: ttv ? ttv.n : 0, at: ttv ? ttv.at : 0, brk: ((TTD.brk || {})[kid.key]) || [], ses: S.sessions(cards, ttMon, S.addDays(ttMon, 27), { student: kid.name, cancelled: true }).map(tl),
+    const tt = { ver: ttv ? ttv.n : 0, at: ttv ? ttv.at : 0, brk: ((TTD.brk || {})[kid.key]) || (cards.filter(c => nk(c.student) === kid.key && (c.brk || []).length).sort((a, b) => b.periodStart.localeCompare(a.periodStart))[0] || {}).brk || [], ses: S.sessions(cards, ttMon, S.addDays(ttMon, 27), { student: kid.name, cancelled: true }).map(tl),
       usual: S.sessions(cards, ttMon, S.addDays(ttMon, 6), { student: kid.name, tt: { e: {} } }).map(tl),
       changes: Object.values(TTD.e || {}).filter(x => x && !x.x && !x.quiet && String(x.k || "").split("|")[0] === kid.key && (x.d || x.from || "") >= S.addDays(ttMon, -14)).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40).map(x => ({ kind: x.kind, sub: x.sub || "", text: x.text || "", why: x.why || "", d: x.d || x.from || "", at: x.at, scope: x.scope || "week" })) };
     const week = S.sessions(cards, t, S.addDays(t, 13), { student: kid.name }).map(e => ({ k: kid.key + "|" + nk(e.sub), date: e.date, s: e.s, e: e.e, sub: e.sub, tutor: e.tutor, where: e.where, told: toldOf(e.date, e.sub) }));
@@ -1963,7 +1963,8 @@ async function tutorPost(req, me) {
     const k = String(b.k || ""); if (!d.keys.has(k)) return fail("That student isn't on your cards.", 403);
     const id = "q" + now.toString(36), st = txt0(b.st, 80), sub = txt0(b.sub, 60), dd = /^\d{4}-\d{2}-\d{2}$/.test(String(b.d || "")) ? b.d : "", why = txt0(b.why, 120);
     if (!dd) return fail("Which day?");
-    await writeKv("lhq_asks", old => Object.assign({}, old, { [id]: { id, k, st, sub, d: dd, s: hm0(b.s) || "", why, tutor: me.name, at: now } }));
+    const to = b.to && /^\d{4}-\d{2}-\d{2}$/.test(String(b.to.d || "")) && hm0(b.to.s) ? { d: b.to.d, s: hm0(b.to.s) } : null;   // the tutor's suggestion (Mockup 25)
+    await writeKv("lhq_asks", old => Object.assign({}, old, { [id]: { id, k, st, sub, d: dd, s: hm0(b.s) || "", why, to, scope: b.scope === "from" ? "from" : "week", tutor: me.name, at: now } }));
     await act(me, "sessions", "session.askmove", `Asked LHQ to move ${st}'s ${sub} on ${dayL(dd)}${why ? " · " + why : ""}`, "logs", id);
     pushSafe((await getPeople()).filter(p => p.active !== false && (isDirector(p) || can(p, "tutors"))).map(p => p.id), "dispute", { title: `${st} · move a session?`, body: `${sub} · ${dayL(dd)}${why ? " · " + why : ""} · ${me.name}`, url: "/#home" });
     return json({ ok: true, id });

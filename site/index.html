@@ -1681,9 +1681,10 @@ P.sounds = () => SOUNDS.page('#set/notifications');
 /* tutors' requests to move a session that falls on a student's busy date: LHQ moves it (from Calendar › Clashes or the card) or keeps it */
 P.asks = () => { const L = Object.values(store.get('lhq_asks', {}) || {}).filter(a => a && !a.done).sort((a, b) => a.d.localeCompare(b.d)), D = Object.values(store.get('lhq_asks', {}) || {}).filter(a => a && a.done).sort((a, b) => b.done - a.done).slice(0, 10);
   return `<a class="crumb" href="#home">‹ Home</a><div class="ph"><div class="tt"><h1>Move a session?</h1><p>Asked by tutors</p></div></div>
-    <div class="card">${L.map(a => `<div class="it"><span class="t"><b>${esc(a.st)} · ${esc(a.sub)} · ${nice(a.d)}${a.s ? ' ' + esc(a.s) : ''}</b><small>${esc(a.why || '')} · ${esc(a.tutor)}</small></span><button class="btn sm" data-askd="${a.id}|kept">Keep</button><button class="btn sm n" data-askd="${a.id}|moved">Moved</button></div>`).join('') || '<p class="empty">Nothing waiting.</p>'}</div>
+    <div class="card">${L.map(a => `<div class="it" style="flex-wrap:wrap"><span class="t" style="min-width:200px"><b>${esc(a.st)} · ${esc(a.sub)} · ${nice(a.d)}${a.s ? ' ' + esc(a.s) : ''}</b><small>${a.to ? `Suggests ${nice(a.to.d)} ${esc(a.to.s)} · ${a.scope === 'from' ? 'from now on' : 'this week only'} · ` : ''}${esc(a.why || '')} · ${esc(a.tutor)}</small></span>
+      ${a.to && window.TT ? `<button class="btn sm n" data-askok="${a.id}">Approve</button><button class="btn sm" data-askch="${a.id}">Change</button>` : `<button class="btn sm n" data-askd="${a.id}|moved">Moved</button>`}<button class="btn sm" data-askd="${a.id}|kept">${a.to ? 'Decline' : 'Keep'}</button></div>`).join('') || '<p class="empty">Nothing waiting.</p>'}</div>
     ${D.length ? `<div class="h2">Done</div><div class="card">${D.map(a => `<div class="it"><span class="f-mk ok">✓</span><span class="t"><b>${esc(a.st)} · ${esc(a.sub)} · ${nice(a.d)}</b><small>${a.how === 'moved' ? 'Moved' : 'Kept'} · ${esc(a.by || '')}</small></span></div>`).join('')}</div>` : ''}
-    <p class="note">Move it from the tuition card or Calendar › Clashes, then mark it Moved. The tutor is told.</p>`; };
+    <p class="note">Approve publishes the tutor's suggestion on the student's timetable (they, the parents and the tutor are told). Change opens it on the timetable to pick another time.</p>`; };
 /* the exam timetable (exams.js, examsui.js): everyone; students add subjects to My exams from here */
 P.exams = () => { EXUI.setMine(['student','parent'].includes(me().role) && window.FAM && FAM.mineCtx ? FAM.mineCtx() : null);
   const back = me().role === 'tutor' ? '<a class="crumb" href="#teach">‹ Home</a>' : ['student','parent'].includes(me().role) ? '<a class="crumb" href="#me/exams">‹ My exams</a>' : crumb(null, null, 'exams');
@@ -2208,6 +2209,10 @@ function bind(){
   if(document.querySelector('[data-tsobl]')) document.querySelector('[data-tsobl]').onclick = () => objSheet();
   if($('tsObj')) $('tsObj').onclick = () => { const o = Object.assign({subs: []}, settingsKV().obj); o.on = !o.on; saveSettings({obj: o}); render(); };
   document.querySelectorAll('[data-tsobs]').forEach(b => b.onclick = () => { const o = Object.assign({subs: []}, settingsKV().obj), x = b.dataset.tsobs, has = (o.subs || []).some(y => SCHED.nk(y) === SCHED.nk(x)); o.subs = has ? o.subs.filter(y => SCHED.nk(y) !== SCHED.nk(x)) : (o.subs || []).concat(x); saveSettings({obj: o}); render(); });
+  const askOf = id => (store.get('lhq_asks', {}) || {})[id];
+  document.querySelectorAll('[data-askok]').forEach(b => b.onclick = async () => { const a = askOf(b.dataset.askok); if(!a) return; b.disabled = true;
+    try{ await TT.approveAsk(a); await hub.api('asks', {method: 'POST', body: JSON.stringify({id: a.id, how: 'moved'})}); await hub.pull(); toast('Approved · published · everyone told'); render(); }catch(e){ b.disabled = false; toast(e.message); } });
+  document.querySelectorAll('[data-askch]').forEach(b => b.onclick = () => { const a = askOf(b.dataset.askch); if(a) TT.changeAsk(a); });
   document.querySelectorAll('[data-askd]').forEach(b => b.onclick = async () => { const [id, how] = b.dataset.askd.split('|'); try{ await hub.api('asks', {method: 'POST', body: JSON.stringify({id, how})}); await hub.pull(); toast(how === 'moved' ? 'Marked moved · tutor told' : 'Kept · tutor told'); render(); }catch(e){ toast(e.message); } });
   if($('kAdm')) $('kAdm').onclick = () => { kSaveConf({admin: !KPI.conf(settingsKV()).admin}); render(); };
   if($('kTut')) $('kTut').onclick = () => { kSaveConf({tutors: !KPI.conf(settingsKV()).tutors}); render(); };

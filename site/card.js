@@ -101,7 +101,8 @@ function cardBlankSubject(name, level, perWeek, sessions){
     tier:'', mode:'selected', picks:{}, details:{}, custom:[], grade:'', basis:'', when:'', note:'', openCh:'' };
 }
 function cardSubjectsFromItems(items, level){
-  return (items||[]).filter(it=>it.desc).map(it=>{ const x = cardBlankSubject(it.desc, level, it.days, it.sessions); if(Array.isArray(it.dw) && it.dw.length) x.days = it.dw.slice(); return x; });   // days picked on the quote come across
+  return (items||[]).filter(it=>it.desc).map(it=>{ const x = cardBlankSubject(it.desc, level, it.days, it.sessions); if(Array.isArray(it.dw) && it.dw.length) x.days = it.dw.slice();
+    if(it.tm && it.tm.s){ x.start = it.tm.s; x.end = it.tm.e || ''; } if(it.tutor) x.tutor = it.tutor; return x; });   // days, times and tutors from the quote's timetable come across
 }
 function cardPicked(s){
   return Object.keys(s.picks||{}).filter(k=>{ const v = s.picks[k]; return v===true || v==='all' || (Array.isArray(v) && v.length); }).length + (s.custom||[]).length;
