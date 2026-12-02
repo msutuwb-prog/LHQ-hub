@@ -342,7 +342,7 @@ window.TT = (function(){
     const rows = M.rows.map(r => { if(r.brk && !M.days.some(D => M.at(D.d, r.s, r.e).length)) return `<tr class="br"><td>${e(r.s)}–${e(r.e)}</td><td colspan="${M.days.length}">${e(r.brk.label)}</td></tr>`;
       return `<tr><td>${e(r.s)}–${e(r.e)}</td>${M.days.map(D => { const X = M.at(D.d, r.s, r.e); if(!X.length){ const b = M.brk.find(b => b.s === r.s && b.e === r.e && b.days.includes(D.dc)); return `<td class="${b ? 'bc' : ''}">${b ? e(b.label) : ''}</td>`; }
         return `<td class="${o.colours ? X[0].cls : ''}">${X.map(x => `<b>${e(x.sub)}</b>${o.tutors && x.tutor ? `<span>${e(name(x.tutor))}</span>` : ''}`).join('')}</td>`; }).join('')}</tr>`; }).join('');
-    return `<div class="pp"><div class="lh"><span class="wm">LHQ<i></i></span><small>LHQ Learning Solutions · ${e(st.address || 'Area 47, Sector 4, Lilongwe')}<br>${e(st.phone || '+265 992 525 250')} · ${e(st.email || 'learnhqes@gmail.com')}</small></div>
+    return `<div class="pp${M.days.length >= 4 ? '' : ' port'}"><div class="lh"><span class="wm">LHQ<i></i></span><small>LHQ Learning Solutions · ${e(st.address || 'Area 47, Sector 4, Lilongwe')}<br>${e(st.phone || '+265 992 525 250')} · ${e(st.email || 'learnhqes@gmail.com')}</small></div>
       <h4>${e(o.title)}</h4><div class="meta">${e(o.meta || '')}</div><span class="tent">${e(o.note)}</span>
       <table><tr><th>Time</th>${M.days.map(D => `<th>${M.usual ? DL[D.dc] : DN[D.dc] + ' ' + (+D.d.slice(8))}</th>`).join('')}</tr>${rows}</table>
       ${o.colours && !M.usual ? `<div class="pk"><span><i style="background:#f4b223"></i>Moved or changed</span><span><i style="background:#1f7a4d"></i>Added or make-up</span><span><i style="background:#b42318"></i>Cancelled</span></div>` : ''}
@@ -358,7 +358,9 @@ window.TT = (function(){
     td.bc,tr.br td{background:#fafbfc;color:#6b7585;font-size:11px;font-weight:700}tr.br td:not(:first-child){text-align:center}
     .pk{display:flex;gap:14px;font-size:11px;color:#6b7585;margin-top:8px}.pk i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
     .ft{margin-top:10px;font-size:11.5px;border-top:1px solid #e4e7ec;padding-top:6px}.ft b{color:#073763}.ft div{margin-top:2px}
-    @page{size:A4 landscape;margin:10mm}@media print{.pp{width:auto;padding:0}}`;
+    .pp.port{width:760px}@media print{.pp,.pp.port{width:auto;padding:0}}`;
+  /* four or more days: landscape; up to three days: portrait (2 Dec) */
+  const pageCSS = M => `@page{size:A4 ${M.days.length >= 4 ? 'landscape' : 'portrait'};margin:12mm}`;
   function downloadSheet(get){
     const F = {which: 'dated', tutors: true, colours: true, as: 'pdf'};
     const draw = () => { const sw = (k, t, sub) => `<div class="toggle"><div class="t"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><button type="button" class="sw-t ${F[k] ? 'on' : ''}" data-ddsw="${k}" role="switch" aria-checked="${F[k]}" aria-label="${t}"></button></div>`;
@@ -372,13 +374,13 @@ window.TT = (function(){
       sh.querySelectorAll('[data-dd] button').forEach(b => b.onclick = () => { F[b.parentElement.dataset.dd] = b.dataset.v; draw(); });
       sh.querySelectorAll('[data-ddsw]').forEach(b => b.onclick = () => { F[b.dataset.ddsw] = !F[b.dataset.ddsw]; draw(); });
       sh.querySelector('#ddGo').onclick = () => { const P = get(F.which === 'usual'), html = paperHTML(P.M, Object.assign({tutors: F.tutors, colours: F.colours}, P));
-        if(F.as === 'pdf') printHTML(html, P.title); else saveImage(html, P.file); closeSheet(); };
+        if(F.as === 'pdf') printHTML(html, P.title, pageCSS(P.M)); else saveImage(html, P.file); closeSheet(); };
     };
     draw();
   }
-  function printHTML(inner, title){
+  function printHTML(inner, title, page){
     const w = window.open('', '_blank'); if(!w){ toast('Allow pop-ups to download the PDF.'); return; }
-    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${e(title)}</title><style>${PAPER_CSS}</style></head><body>${inner}<script>setTimeout(function(){ print(); }, 300);<\/script></body></html>`); w.document.close();
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${e(title)}</title><style>${PAPER_CSS}${page || ''}</style></head><body>${inner}<script>setTimeout(function(){ print(); }, 300);<\/script></body></html>`); w.document.close();
   }
   function saveImage(inner, file){
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-99999px;top:0'; host.innerHTML = `<style>${PAPER_CSS}</style>${inner}`; document.body.appendChild(host);
