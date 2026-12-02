@@ -18,7 +18,7 @@ window.TT = (function(){
   const toast = m => (window.toast || (() => {}))(m);
   const rerender = () => { if(typeof render === 'function') render(); };
   const store = () => HD.store;
-  const setting = () => Object.assign({parents: true, who: 'admin', note: 'Tentative · times can change; you\'ll be told in the app'}, ((store().get('lhq_settings', {}) || {}).tt) || {});
+  const setting = () => Object.assign({parents: true, pause: true, tnames: false, who: 'admin', note: 'Tentative · times can change; you\'ll be told in the app'}, ((store().get('lhq_settings', {}) || {}).tt) || {});
   const may = () => window.HD && (HD.isDir() || (setting().who !== 'dir' && HD.can('tutors')));
 
   /* ---------- the data ---------- */
@@ -422,7 +422,7 @@ window.TT = (function(){
   /* ---------- Settings › Timetables ---------- */
   function settingsPage(){ const c = setting(), sw = (k, t, sub) => `<div class="toggle"><div class="t"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><button type="button" class="sw-t ${c[k] ? 'on' : ''}" data-ttset="${k}" role="switch" aria-checked="${!!c[k]}" aria-label="${t}"></button></div>`;
     return `<h2 class="sec-h">Timetables</h2><p class="sec-p">Every timetable is tentative. Changes are drafted, then published: the student, parents and each tutor involved get one message.</p>
-      <div class="card pad">${sw('parents', 'Tell parents', 'About every published change')}</div>
+      <div class="card pad">${sw('parents', 'Tell parents', 'About every published change')}${sw('pause', 'Term-to-term pauses in holidays', 'Holidays are the gaps between terms in Settings › School terms. Fast Track and holiday cards carry on')}${sw('tnames', "Tutors see other tutors' students' names", 'On the master timetable. Off: they see "A student"')}</div>
       <div class="card pad"><label class="f"><span>Who can edit and publish</span><select class="in" id="ttWho">${[['admin','Director and admin'],['dir','Director only']].map(([k, l]) => `<option value="${k}"${c.who === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="f"><span>Note on every timetable</span><input class="in" id="ttNote" value="${e(c.note)}"></label><button class="btn n" id="ttSetSave">Save</button></div>
       <div class="h2">Patterns <em>${(c.patterns || []).length}</em></div><div class="card">${(c.patterns || []).map((p, i) => `<div class="it"><span class="t"><b>${e(p.name)}</b><small>${(p.days || []).map(d => DN[d]).join(', ')} · ${p.rows.filter(r => r.kind === 's').length} sessions${p.rows.some(r => r.kind === 'b') ? ' · ' + p.rows.filter(r => r.kind === 'b').map(r => `${e(r.label)} ${e(r.s)}`).join(', ') : ''}</small></span><button class="btn sm" data-ttpatrm="${i}">Remove</button></div>`).join('') || '<p class="empty">None yet. Make one from a student\'s Timetable › Edit › Times and breaks › Save as a pattern.</p>'}</div>
@@ -451,5 +451,8 @@ window.TT = (function(){
     if(ev.target.id === 'ttWeek'){ const v = ev.target.value; if(v === 'pick'){ const d = prompt('Any day in the week (YYYY-MM-DD)', today()); if(d && /^\d{4}-\d{2}-\d{2}$/.test(d)) ST.week = monOf(d); } else ST.week = v; ST.dayI = 0; rerender(); }
     if(ev.target.id === 'ttFWeek'){ FS.week = ev.target.value === 'u' ? 'u' : +ev.target.value; FS.dayI = 0; rerender(); }
   });
-  return {approveAsk, changeAsk, page, famPage, settingsPage, may, model, draftOf, staffModel};
+  /* the master timetable drafts changes for several students at once and publishes each student's draft */
+  async function publishKey(key){ const s = stuOf(key), D = draftOf(key); if(!s || (!D.items.length && !D.brk)) return null;
+    const r = await hub.api('tt', {method: 'POST', body: JSON.stringify({action: 'publish', st: s.key, name: s.name, items: D.items, brk: D.brk || undefined, brkText: D.brkText || ''})}); setDraft(key, null); return r; }
+  return {publishKey, setDraft, previewCards, overlay, tutorList, subjectsOf, clashes, monOf, dl, dshort, approveAsk, changeAsk, page, famPage, settingsPage, may, model, draftOf, staffModel};
 })();

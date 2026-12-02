@@ -28,6 +28,24 @@
   function useTT(v){ TT = v || null; TTset = true; }
   function tt(){ if(TTset) return TT; try{ const g = root.localStorage && root.localStorage.getItem('lhq_tt'); if(g !== TTs){ TTs = g; TTc = g ? JSON.parse(g) : null; } return TTc; }catch(e){ return null; } }
   const ttList = () => Object.values((tt() || {}).e || {}).filter(x => x && !x.x);
+  /* ---------- the LHQ calendar (Settings › School terms; agreed 2 Dec) ----------
+     Holidays are the gaps between terms. In a holiday, term-to-term cards pause (not shown, counted or paid); Fast Track and
+     Holiday cards carry on. Before a holiday LHQ ends each term card at the holiday or moves its end date after it. */
+  const DEFAULT_TERMS = [['Term 1','2024-09-02','2024-12-13'],['Term 2','2025-01-13','2025-04-04'],['Term 3','2025-04-22','2025-07-04'],
+    ['Term 1','2025-09-01','2025-12-12'],['Term 2','2026-01-12','2026-04-03'],['Term 3','2026-04-20','2026-07-03'],['Term 1','2026-09-01','2026-12-11'],['Term 2','2027-01-11','2027-04-02'],['Term 3','2027-04-19','2027-07-02']];
+  const holName = s => { const m = +s.slice(5, 7); return m === 12 || m === 1 ? 'Christmas holiday' : m >= 3 && m <= 5 ? 'Easter holiday' : m >= 6 && m <= 8 ? 'Summer holiday' : 'Holiday'; };
+  function calOf(set){ const T0 = Array.isArray((set || {}).terms) && set.terms.length ? set.terms : DEFAULT_TERMS;
+    const L = T0.filter(t => t && t[1] && t[2] && t[1] <= t[2]).slice().sort((a, b) => a[1].localeCompare(b[1])), out = [];
+    L.forEach((t, i) => { out.push({kind: 'term', name: t[0], from: t[1], to: t[2]}); const n = L[i + 1];
+      if(n && n[1] > addDays(t[2], 1)) out.push({kind: 'holiday', name: holName(addDays(t[2], 1)), from: addDays(t[2], 1), to: addDays(n[1], -1)});
+      else if(!n && +t[2].slice(5, 7) >= 6 && +t[2].slice(5, 7) <= 8){ const e = t[2].slice(0, 4) + '-08-31'; if(e > t[2]) out.push({kind: 'holiday', name: holName(addDays(t[2], 1)), from: addDays(t[2], 1), to: e}); } });
+    return {cal: out, pause: ((set || {}).tt || {}).pause !== false}; }
+  let SET = null, SETset = false, SETs = {}, SETc = null;   // SETs starts as nothing localStorage can return, so the first read always builds
+  function useSet(v){ SET = calOf(v || {}); SETset = true; }
+  function cal(){ if(SETset) return SET; try{ const g = root.localStorage && root.localStorage.getItem('lhq_settings'); if(g !== SETs){ SETs = g; SETc = calOf(g ? JSON.parse(g) : {}); } return SETc; }catch(e){ return calOf({}); } }
+  const termCard = c => !c.tt || c.tt === 'term';
+  /* is this date in a holiday when this card pauses? */
+  function paused(c, d){ const C = cal(); if(!C.pause || !termCard(c)) return false; return C.cal.some(h => h.kind === 'holiday' && d >= h.from && d <= h.to); }
 
   /* the cards that count: not deleted, one per student + subject (the newest period wins where two overlap) */
   function current(cards){ return (cards || []).filter(c => c && (c.type || 'card') === 'card' && !c.del && c.periodStart && c.periodEnd); }
@@ -42,7 +60,7 @@
         if(!x.name) return;
         if(o.tutor && nk(x.tutor) !== nk(o.tutor) && !(x.chg || []).length && !TTany) return;   // a change can give this line to the tutor asked about
         for(let d = c.periodStart < from ? from : c.periodStart; d <= (c.periodEnd > to ? to : c.periodEnd); d = addDays(d, 1)){
-          const P = pat(x, d), dc = dayCode(d); if(!(P.days || []).includes(dc)) continue;
+          const P = pat(x, d), dc = dayCode(d); if(!(P.days || []).includes(dc) || paused(c, d)) continue;
           const t = timesOf(P, dc);
           out.push({date:d, day:dc, s:t.s, e:t.e, a:mins(t.s), b:mins(t.e), tutor:P.tutor || '', student:c.student, sub:x.name, k:nk(c.student) + '|' + nk(x.name), card:c.id, number:c.number, where:c.where || ''});
         }
@@ -148,7 +166,7 @@
   /* how many sessions a subject line has in its card's period (a set number on the card caps it) */
   function planned(card, x, days){
     const a = card.periodStart, b = card.periodEnd; if(!a || !b || (!days && !(x.days || []).length && !(x.chg || []).length)) return 0;
-    let n = 0; for(let d = a; d <= b; d = addDays(d, 1)) if((days || daysOn(x, d)).includes(dayCode(d))) n++;
+    let n = 0; for(let d = a; d <= b; d = addDays(d, 1)) if((days || daysOn(x, d)).includes(dayCode(d)) && !paused(card, d)) n++;
     const cap = parseFloat(x.sessions) || 0; return cap ? Math.min(cap, n) : n;
   }
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -163,7 +181,7 @@
   function tally(it, entries, t, cf){
     const a = it.pa, b = it.b, D = it.days || [];
     const count = until => { if(!a || (!D.length && !(it.x && (it.x.chg || []).length))) return 0; const end = b && b < until ? b : until; if(end < a) return 0;
-      let n = 0; for(let d = a; d <= end; d = addDays(d, 1)) if((it.x && it.x.chg ? daysOn(it.x, d) : D).includes(dayCode(d))) n++; return it.cap ? Math.min(it.cap, n) : n; };
+      let n = 0; for(let d = a; d <= end; d = addDays(d, 1)) if((it.x && it.x.chg ? daysOn(it.x, d) : D).includes(dayCode(d)) && !paused({tt: it.ct}, d)) n++; return it.cap ? Math.min(it.cap, n) : n; };
     const plannedN = count(b || addDays(t, 365)), expected = count(t);
     const taught = x => x !== 'absent' && x !== 'cancelled';
     const E = sessOf(entries, it.k).filter(e => (!a || e.d >= a) && (!b || e.d <= b)).sort((p, q) => (p.d + (p.t1 || '')).localeCompare(q.d + (q.t1 || '')));
@@ -183,7 +201,7 @@
     C.forEach(c => (c.subjects || []).forEach(x => { if(!x.name) return; const k = nk(c.student) + '|' + nk(x.name); if(!per.has(k)) per.set(k, []); per.get(k).push({a: c.periodStart, b: c.periodEnd, days: x.days || []}); }));
     C.filter(c => c.periodEnd >= addDays(t, -keep)).forEach(c => (c.subjects || []).forEach(x => {
       if(!x.name) return; const k = nk(c.student) + '|' + nk(x.name);
-      by.set(k, {k, st: c.student, sub: x.name, tutor: x.tutor || '', days: x.days || [], pa: c.periodStart, b: c.periodEnd, cap: parseFloat(x.sessions) || 0, card: c.id, number: c.number, x, periods: per.get(k)});
+      by.set(k, {k, st: c.student, sub: x.name, tutor: x.tutor || '', days: x.days || [], pa: c.periodStart, b: c.periodEnd, cap: parseFloat(x.sessions) || 0, card: c.id, ct: c.tt || '', number: c.number, x, periods: per.get(k)});
     }));
     return [...by.values()];
   }
@@ -225,6 +243,6 @@
     : c.kind === 'tutor' ? `${c.tutor} has ${c.members[0].st} (${c.members[0].sub}) and ${c.members[1].st} (${c.members[1].sub}) at once ${DAYN[c.day]} ${c.members[0].s}`
     : `${c.st} has ${c.members[0].sub} and ${c.members[1].sub} at once ${DAYN[c.day]} ${c.members[0].s}`;
 
-  const api = {pat, daysOn, useTT, tt, DAYC, DAYN, OPEN, nk, mins, hhmm, iso, parse, addDays, dayCode, timesOf, current, sessions, clashes, unavailable, overlap, checkCard, freeTimes, sigFor, linesFor, planned, short, tally, items, weekClashes, together, clashText};
+  const api = {cal, calOf, useSet, paused, DEFAULT_TERMS, pat, daysOn, useTT, tt, DAYC, DAYN, OPEN, nk, mins, hhmm, iso, parse, addDays, dayCode, timesOf, current, sessions, clashes, unavailable, overlap, checkCard, freeTimes, sigFor, linesFor, planned, short, tally, items, weekClashes, together, clashText};
   if(typeof module !== 'undefined' && module.exports) module.exports = api; else root.SCHED = api;
 })(typeof window !== 'undefined' ? window : globalThis);

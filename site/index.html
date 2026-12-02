@@ -70,6 +70,7 @@ if(/^#import=/.test(location.hash)) location.replace('doc.html' + location.hash)
 <script src="family.js"></script>
 <script src="profiles.js"></script>
 <script src="tt.js"></script>
+<script src="master.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
@@ -457,6 +458,20 @@ a.ins-row:hover b{text-decoration:underline;text-underline-offset:2px}
 .tt-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tt-wk{width:auto;max-width:100%;padding:8px 10px}
 .tt-stamp{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--surface2,#f2f4f7);border:1px solid var(--line);color:var(--muted)}.tt-stamp.ed{background:var(--am-bg,#fdf3d9);color:var(--am,#7a5400);border-color:transparent}
 .tt-edbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.mt-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px}.mt-f select.in{width:auto;flex:1 1 170px;max-width:280px}.mt-f .seg{flex:0 0 auto}@media (max-width:640px){.mt-f select.in{max-width:none;flex-basis:100%}}
+.mt-g{display:grid;gap:4px;min-width:min-content}.mt-h{font-size:11.5px;font-weight:800;text-transform:uppercase;color:var(--muted);padding:4px 2px;border-bottom:2px solid var(--brand)}.mt-h small{font-weight:700}
+.mt-tm{font-size:11.5px;font-weight:800;color:var(--muted);padding:8px 4px 0 0}
+.mt-cell{min-height:46px;border-radius:10px;display:flex;flex-direction:column;gap:3px;padding:2px}.mt-cell.free{border:1.5px dashed var(--line);color:var(--muted);font-size:11.5px;font-weight:700;background:transparent;cursor:default;align-items:center;justify-content:center}
+button.mt-cell.free{cursor:pointer}button.mt-cell.free:hover{border-color:var(--brand);color:var(--brand)}.mt-cell.target{outline:2px solid var(--brand);outline-offset:-2px;background:var(--surface2,#f2f4f7)}
+.mt-chip{all:unset;box-sizing:border-box;display:block;cursor:pointer;border-left:4px solid var(--brand);background:var(--surface2,#f2f4f7);border-radius:8px;padding:5px 7px;font-size:12px;line-height:1.25;min-width:0}
+.mt-chip b{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-chip small{display:block;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-chip.ft{border-left-color:#7c3aed}.mt-chip.hol{border-left-color:#0e7490}.mt-chip.ch{background:var(--am-bg,#fdf3d9)}.mt-chip.ad{background:var(--ok-bg,#e6f4ec)}.mt-chip.cx{background:var(--rd-bg,#fdecea);opacity:.75}.mt-chip.cx b{text-decoration:line-through}
+.mt-chip.dr{box-shadow:inset 0 0 0 1.5px var(--gold,#f4b223)}.mt-chip.sel{box-shadow:inset 0 0 0 2px var(--brand);background:var(--surface,#fff)}.mt-chip:focus-visible{outline:2px solid var(--brand)}
+.mt-chip[draggable=true]{cursor:grab}.mt-chip.mine{box-shadow:inset 0 0 0 1.5px var(--gold,#f4b223)}div.mt-chip{cursor:default}
+.mt-pr{display:grid;grid-template-columns:78px 1fr;gap:6px;margin-bottom:6px}
+.mt-ban{border-radius:14px;padding:11px 13px;font-size:13px;margin:0 0 12px;background:var(--surface2,#f2f4f7);border:1px solid var(--line)}.mt-ban b{display:block;margin-bottom:2px}.mt-ban.hol{background:#e3f3f6;border-color:#b6dde4;color:#0b4f5c}
+[data-theme=dark] .mt-ban.hol{background:#0f2e34;border-color:#1d4d56;color:#bfe6ee}
+.mt-reach{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}.mt-reach button{all:unset;box-sizing:border-box;cursor:pointer;border:1.5px solid var(--line);border-radius:11px;padding:8px 10px;font-size:13px}.mt-reach button small{display:block;color:var(--muted);font-size:11.5px}.mt-reach button.on{border-color:var(--brand);background:var(--surface2,#f2f4f7)}
 .tt-card{overflow:hidden}.tt-wide{overflow-x:auto}.tt-phone{display:none}
 @media (max-width:640px){.tt-wide{display:none}.tt-phone{display:block}}
 .tt-g{display:grid;gap:4px;font-size:12.5px}.tt-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:4px 6px}.tt-h small{text-transform:none;letter-spacing:0}
@@ -578,7 +593,7 @@ function render(){
   if(render.lastH !== location.hash){ document.documentElement.classList.remove('lean-open'); render.lastH = location.hash; }
   if(me().role === 'tutor' && !['teach','settings','set','exams','annview'].includes(route.page)){ location.replace('#teach'); route = {page:'teach', args:[]}; }
   if(['student','parent'].includes(me().role) && !['me','settings','set','exams','annview'].includes(route.page)){ location.replace('#me'); route = {page:'me', args:[]}; }
-  const sec = route.page === 'me' ? ({practice:'mprac', calendar:'mcal', progress:'mprog', sessions:'mprog', subject:'mprog', payments:'mpay', more:'more', habits: me().role === 'parent' ? 'more' : 'mprog', day:'mcal', week:'mcal', year:'mcal', blk:'mcal', review:'mprog', school:'mprog', reflect:'mprog', sounds:'more', sharing:'more', callink:'more', focus:'mfocus', report:'mrep', reminders:'more', bar:'more'}[route.args[0]] || 'me') : route.page === 'teach' && me().role === 'tutor' ? ({sra:'tsra', fu:'tsra', report:'trep', cal:'tcal', avail:'tcal'}[route.args[0]] || 'teach') : {student:'students', set:'settings', person:'settings', new:'home', edithome:'home', biz:'business', perf:'reports', rep:'reports', srafig:'reports', fu:'reports', teach:'teach', tutors:'tutors', bookings:'tutors', reqs:'tutors', sessions:'tutors', confirm:'tutors', clashes:'tutors', calendar:'calendar', says:'tutors', more:'more'}[route.page] || route.page;
+  const sec = route.page === 'me' ? ({practice:'mprac', calendar:'mcal', progress:'mprog', sessions:'mprog', subject:'mprog', payments:'mpay', more:'more', habits: me().role === 'parent' ? 'more' : 'mprog', day:'mcal', week:'mcal', year:'mcal', blk:'mcal', review:'mprog', school:'mprog', reflect:'mprog', sounds:'more', sharing:'more', callink:'more', focus:'mfocus', report:'mrep', reminders:'more', bar:'more'}[route.args[0]] || 'me') : route.page === 'teach' && me().role === 'tutor' ? ({sra:'tsra', fu:'tsra', report:'trep', cal:'tcal', avail:'tcal', master:'tcal'}[route.args[0]] || 'teach') : {student:'students', set:'settings', person:'settings', new:'home', edithome:'home', biz:'business', perf:'reports', rep:'reports', srafig:'reports', fu:'reports', teach:'teach', tutors:'tutors', bookings:'tutors', reqs:'tutors', sessions:'tutors', confirm:'tutors', clashes:'tutors', master:'tutors', groups:'tutors', schoolcal:'tutors', calendar:'calendar', says:'tutors', more:'more'}[route.page] || route.page;
   LHQNav.section(sec);
   const m = $('main');
   m.className = 'main' + (['edithome','new','tutors','teach'].includes(route.page) ? ' narrow' : '');
@@ -612,7 +627,7 @@ function render(){
    A section is a heading (.h2) and the cards under it. Page headers, tabs, filters and wide grids keep the full width. */
 function deskCols(m){
   if(m.classList.contains('narrow') || m.clientWidth < 1000 || m.querySelector(':scope > .dcol')) return;
-  const FULL = el => el.matches('.ph,.crumb,.seg,.tabs,.actf,.filters,.cal-nav,.cal-m,.h3c,.hero,.mcs,.rp-grid,.sw,.tt-top,.tt-edbar,.tt-card,.tt-pub,.tt-key,.sec-h,.sec-p,.bz-per,[data-full],script,style') || !!el.querySelector('.tt-g,.cal-m,.h3c,.tt-card');
+  const FULL = el => el.matches('.ph,.crumb,.seg,.tabs,.actf,.filters,.cal-nav,.cal-m,.h3c,.hero,.mcs,.rp-grid,.sw,.tt-top,.tt-edbar,.tt-card,.tt-pub,.tt-key,.mt-f,.mt-ban,.sec-h,.sec-p,.bz-per,[data-full],script,style') || !!el.querySelector('.tt-g,.cal-m,.h3c,.tt-card');
   /* items: a heading with what follows it, or a card on its own; notes stay with the item above */
   const runs = []; let run = null, item = null;
   [...m.children].forEach(el => {
@@ -831,6 +846,8 @@ const CARDS = {
     html:m => `${L('#students/ending', `${m.ending}`, 'v')}${L('#students/ending', `period${m.ending === 1 ? '' : 's'} end in the next 7 days`)}<div class="s">${m.renewed} renewed already</div>${m.endingNext ? `<div class="tr fl">Next: ${esc(m.endingNext.name)}, ${nice(m.endingNext.cur.inv.periodEnd)}</div>` : ''}`},
   tutors:{s:'Tutors', t:'Tutors', ic:'user', d:'Tutors teaching now, and subjects with no tutor', href:'#tutors',
     html:m => `${L('#tutors', `${m.tutors} <small>teaching</small>`, 'v')}<div class="s">${m.perTutor ? `About ${m.perTutor} students each` : 'From the current tuition cards'}</div>${m.noTutor ? L('#tutors/none', `${m.noTutor} subject${m.noTutor === 1 ? ' has' : 's have'} no tutor yet`, 's warn') : '<div class="s">Every subject has a tutor</div>'}`},
+  schools:{s:'Schools', t:'Coming up from the schools', ic:'clock', need:'tutors', d:"Schools' holidays, term starts and exams in the next 10 weeks, with what to do", href:'#schoolcal',
+    html:() => { const C = window.MASTER ? MASTER.coming() : [], x = C[0]; return `${L('#schoolcal', `${C.length} <small>coming up</small>`, 'v')}${x ? L('#schoolcal', esc(x.text)) + `<div class="s">${esc(x.job)}</div>` : `<div class="s">Add each school's dates to see what's coming</div>`}`; }},
   sessions:{s:'Sessions', t:'Sessions this week', ic:'clock', d:'Sessions this week from the tuition cards: done and still to come', href:'#calendar',
     html:() => { const w = weekSess(); return `${L('#calendar', `${w.all} <small>this week</small>`, 'v')}${L('#calendar', `${w.done} done · ${w.left} to come`)}${w.today ? `<div class="s">${w.today} today</div>` : ''}`; }},
   /* the BDO's cards (25 Nov): were a fixed block on Home; now cards like the rest, added and removed in Edit Home */
@@ -1304,6 +1321,9 @@ P.confirm = (id = '') => { if(id) setTimeout(() => confirmSheet(decodeURICompone
 function openClashes(){ const R = store.get('lhq_clashes', {}) || {}; return SCHED.weekClashes(saved.filter(x => typeOf(x) === 'card'), today()).filter(c => !(R[c.key] && R[c.key].s === 'together')); }
 const KINDL = {group:'Together?', tutor:'Double-booked', student:'Double-booked'};
 const tellMsg = m => `Hello, a small change to ${first(m.st)}'s timetable: ${m.sub} moves from ${SCHED.DAYN[m.from.day]}s ${m.from.s}–${m.from.e} to ${SCHED.DAYN[m.to.day]}s ${m.to.s}–${m.to.e}, from this week. The number of sessions stays the same. Thank you, LHQ`;
+P.master = () => MASTER.page();
+P.groups = () => MASTER.groupsPage();
+P.schoolcal = () => MASTER.schoolPage();
 P.clashes = () => {
   if(!can('tutors')) return `${crumb('#home', 'Home')}<p class="empty">You don't have permission to sort clashes.</p>`;
   const R = store.get('lhq_clashes', {}) || {}, W = SCHED.weekClashes(saved.filter(x => typeOf(x) === 'card'), today());
@@ -1622,11 +1642,11 @@ P.tutors = (show = '') => {
   const ppl = HD.people(), pid = n => (ppl.find(p => p.name.toLowerCase() === n.toLowerCase()) || {}).id;
   const row = ({s, card, x}) => `<a class="it" href="${openLink(card)}"><span class="t"><b>${esc(s.name)}</b><small>${esc([x.name, (x.days || []).join(' '), x.start ? x.start + '–' + (x.end || '') : ''].filter(Boolean).join(' · '))}</small></span><span class="chev">${ic('chev',16,2)}</span></a>`;
   return `${crumb('#home', 'Home', 'tutors')}
-  <div class="ph"><div class="tt"><h1>Tutors</h1><p>${list.length} teaching${none.length ? ` · ${none.length} without a tutor` : ''}</p></div>${can('tutors') && !LEAN() ? `<div class="acts"><a class="btn" href="#calendar">${ic('clock',15)} Calendar</a><a class="btn" href="#bookings">Make-ups</a>${store.get('lhq_sreports', null) ? '<a class="btn" href="#says">What students say</a>' : ''}<a class="btn" href="#reqs">Requisitions</a><a class="btn" href="#sessions">${ic('clock',15)} Sessions</a><a class="btn" href="#clashes">Clashes</a>${window.KPIUI && KPIUI.may() ? '<a class="btn" href="#kpi">KPIs</a>' : ''}</div>` : ''}</div>
+  <div class="ph"><div class="tt"><h1>Tutors</h1><p>${list.length} teaching${none.length ? ` · ${none.length} without a tutor` : ''}</p></div>${can('tutors') && !LEAN() ? `<div class="acts"><a class="btn" href="#master">Master timetable</a><a class="btn" href="#calendar">${ic('clock',15)} Calendar</a><a class="btn" href="#bookings">Make-ups</a>${store.get('lhq_sreports', null) ? '<a class="btn" href="#says">What students say</a>' : ''}<a class="btn" href="#reqs">Requisitions</a><a class="btn" href="#sessions">${ic('clock',15)} Sessions</a><a class="btn" href="#clashes">Clashes</a>${window.KPIUI && KPIUI.may() ? '<a class="btn" href="#kpi">KPIs</a>' : ''}</div>` : ''}</div>
   ${can('tutors') ? (() => { const dsp = HD.sessionsToConfirm().filter(e => HD.cfState(e) === 'disputed').length, beh = sessionRows().filter(r => r.T.behind >= 2).length, cl = openClashes().length,
       mu = Object.values(store.get('lhq_makeups', {}) || {}).filter(m => m && m.status === 'asked').length, rq = reqList().filter(r => !r.dec.s || r.dec.s === 'approved').length;
       const r = (h, t, s) => `<a class="it" href="${h}"><span class="t"><b>${t}</b><small>${s}</small></span><span class="chev">›</span></a>`;
-      return LEAN() ? `<div class="card">${window.KPIUI && KPIUI.may() ? r('#kpi', 'KPIs', 'Last 4 weeks') : ''}${window.TPAYUI && TPAYUI.may() ? r('#pay', 'Pay', 'This month') : ''}${store.get('lhq_sreports', null) ? r('#says', 'What students say', 'Last 4 weeks') : ''}${r('#sessions', 'Sessions', [beh ? beh + ' behind' : 'On track', dsp ? dsp + ' disputed' : ''].filter(Boolean).join(' · '))}${r('#clashes', 'Clashes', cl ? String(cl) : 'None')}${r('#bookings', 'Make-ups', mu ? mu + ' to confirm' : 'None waiting')}${r('#reqs', 'Requisitions', rq ? rq + ' open' : 'None open')}</div><div class="h2">Teaching</div>` : ''; })() : ''}
+      return LEAN() ? `<div class="card">${r('#master', 'Master timetable', 'Every session, one place')}${window.KPIUI && KPIUI.may() ? r('#kpi', 'KPIs', 'Last 4 weeks') : ''}${window.TPAYUI && TPAYUI.may() ? r('#pay', 'Pay', 'This month') : ''}${store.get('lhq_sreports', null) ? r('#says', 'What students say', 'Last 4 weeks') : ''}${r('#sessions', 'Sessions', [beh ? beh + ' behind' : 'On track', dsp ? dsp + ' disputed' : ''].filter(Boolean).join(' · '))}${r('#clashes', 'Clashes', cl ? String(cl) : 'None')}${r('#bookings', 'Make-ups', mu ? mu + ' to confirm' : 'None waiting')}${r('#reqs', 'Requisitions', rq ? rq + ' open' : 'None open')}</div><div class="h2">Teaching</div>` : ''; })() : ''}
   ${window.PC ? PC.block('tutors', {}, 'At a glance') : ''}
   ${none.length ? `<div class="h2" id="none">No tutor yet <em>${none.length}</em></div><div class="card" style="border-color:var(--gold)">${none.map(row).join('')}</div>` : ''}
   ${list.map(([n, items]) => { const st = new Set(items.map(i => i.s.key)).size, open = show === encodeURIComponent(n) || show === n;
@@ -1661,7 +1681,7 @@ LHQSearch.provider = () => {
   const ppl = (HD.people ? HD.people() : []).filter(p => p.role !== 'student' && p.role !== 'parent');
   if(ppl.length) G.push({g:'People', items: ppl.map(p => ({t:p.name, s:({director:'Director', admin:'Admin', tutor:'Tutor', bdo:'BDO'})[p.role] || p.role, k:p.username || '', href: p.role === 'tutor' || p.tutor ? '#tutors/' + encodeURIComponent(p.name) : allowed('people') ? '#set/people' : '#tutors', ic:`<b style="font-size:11px">${esc(inits(p.name))}</b>`}))});
   const pages = LHQNav.pool().map(([k, l, h]) => ({t:l, href:h.replace('index.html', ''), ic:I({students:'users', docs:'quote', business:'cash', reports:'rep', calendar:'clock', tutors:'users', activity:'list', teach:'list', settings:'layout'}[k] || 'layout')}));
-  pages.push({t:'Sessions', k:'confirm dispute settle attendance', href:'#sessions', ic:I('clock')}, {t:'Make-ups', k:'bookings', href:'#bookings', ic:I('clock')}, {t:'Clashes', k:'double booked', href:'#clashes', ic:I('alert')});
+  pages.push({t:'Sessions', k:'confirm dispute settle attendance', href:'#sessions', ic:I('clock')}, {t:'Make-ups', k:'bookings', href:'#bookings', ic:I('clock')}, {t:'Clashes', k:'double booked', href:'#clashes', ic:I('alert')}, {t:'Master timetable', k:'timetable all classes groups holiday', href:'#master', ic:I('clock')}, {t:'Schools\' calendars', k:'school holidays terms exams', href:'#schoolcal', ic:I('clock')}, {t:'Groups', k:'class intake', href:'#groups', ic:I('users')});
   if(can('pl') && window.MIN){ const t = today(), q = MIN.periodOf('term', t);
     pages.push({t:'Money in · today', k:'received payments day', href:'#biz/money/d' + t, ic:I('cash')}, {t:'Money in · this week', k:'received payments week', href:'#biz/money/' + MIN.key(MIN.periodOf('week', t)), ic:I('cash')},
       {t:'Money in · this term', k:'received payments school term holiday', href:'#biz/money/' + MIN.key(q), ic:I('cash')}, {t:'Money in · this year', k:'received payments financial year half', href:'#biz/money/' + MIN.key(MIN.periodOf('year', t)), ic:I('cash')}); }

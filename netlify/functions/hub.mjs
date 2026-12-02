@@ -83,7 +83,7 @@ async function usesDbStore0() {
 /* compare two values whatever order their keys come in (the database keeps keys in its own order) */
 const canon = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x);
 
-const KV_KEYS = ["lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt"];
+const KV_KEYS = ["lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt", "lhq_groups", "lhq_schcal"];
 
 /* ---------- roles and permissions ---------- */
 const PERMS = ["acct", "bdo", "ann", "quotes", "receipts", "cards", "delete", "restore", "students", "money", "tpay", "tutors", "msgs", "numbering", "backup", "classes", "moveclass", "spend", "pl"];
@@ -351,6 +351,10 @@ async function checkSync(me, upserts, deletes, kv) {
       if (canon((v || {}).ref) !== canon(old.ref) && old.ref) return "Only the Director sets referral discounts.";
     } else if (k === "lhq_away") {
       if (changedKeys(old, v).length && !isDirector(me)) return "Only the Director marks someone away.";
+    } else if (k === "lhq_groups") {
+      if (changedKeys(old, v).length && !can(me, "tutors")) return "You don't have permission to change groups.";
+    } else if (k === "lhq_schcal") {
+      if (changedKeys(old, v).length && !(can(me, "tutors") || can(me, "students") || can(me, "bdo"))) return "You don't have permission to change schools' calendars.";
     } else if (k === "lhq_avail" || k === "lhq_cardack") {
       if (changedKeys(old, v).length && !can(me, "tutors")) return "You don't have permission to change tutors' times.";
     } else if (k === "lhq_budget") {
@@ -608,7 +612,9 @@ async function decideReq(req, me) {
 /* Clashes on the tuition cards, week by week. The tutor has the final say: they teach the students together, move one of
    their own sessions to a free time (only if the number of sessions stays the same, because the invoice was based on it),
    or send it to LHQ. Admin and the Director can do the same, and may change the number. A move tells Admin to tell the family. */
-async function sched() { await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); return globalThis.SCHED; }
+async function sched() { await import("../../site/schedule.js"); await schedSet(); return globalThis.SCHED; }
+/* every schedule question on the server sees the published timetable changes and the LHQ calendar (term-to-term pauses in holidays) */
+async function schedSet() { await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); globalThis.SCHED.useSet((await store().get("kv/lhq_settings", { type: "json" })) || {}); }
 /* ---------- Timetables (Mockup 25, agreed 1-2 Dec) ----------
    kv lhq_tt: {e: {id: one-off change or a record of a "from now on" change}, v: {student key: {n, at, by, hist: [{n, at, by, items, told}]}},
    brk: {student key: [{days, s, e, label}]}}. A timetable is tentative: LHQ edits a draft on its own device and publishes it;
@@ -616,9 +622,31 @@ async function sched() { await import("../../site/schedule.js"); globalThis.SCHE
    (Settings) and each tutor involved once, with only their own lines. */
 async function ttKv() { return (await store().get("kv/lhq_tt", { type: "json" })) || {}; }
 const ttMay = (me, set) => { const w = ((set || {}).tt || {}).who || "admin"; return isDirector(me) || (w !== "dir" && can(me, "tutors")) || (w === "coord" && /coord/i.test(me.role || "")); };
+/* a term card that runs into a holiday: it ends the day before, or it continues after (its end moves later by the holiday's length).
+   Parents don't always renew straight after a holiday, so ending is a real choice, made per card. */
+async function ttHolCard(b, me) {
+  const S = await sched(), dd = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "", from = dd(b.from), to = dd(b.to);
+  if (!from || !to || to < from) return fail("Which holiday?");
+  const card = (await readAll("doc/")).find(d => d && d.type === "card" && !d.del && d.id === b.id);
+  if (!card) return fail("That card isn't there any more.", 404);
+  if (card.tt && card.tt !== "term") return fail("Only term-to-term cards pause for the holiday.");
+  if (!(card.periodStart < from && card.periodEnd >= from)) return fail("This card doesn't run into the holiday.");
+  const len = Math.round((S.parse(to) - S.parse(from)) / 864e5) + 1, doc = JSON.parse(JSON.stringify(card)), was = card.periodEnd;
+  if (b.how === "end") doc.periodEnd = S.addDays(from, -1);
+  else if (b.how === "cont") doc.periodEnd = S.addDays(was, len);
+  else return fail("End or continue?");
+  doc.holDone = { how: b.how, from, to, was, by: me.name, at: Date.now() }; delete doc.log;
+  const w = await writeDocs(me, [{ doc }]); if (w && w.error) return fail(w.error, 409);
+  const text = b.how === "end" ? `${card.student}'s card ${card.number || ""} ends ${S.short(doc.periodEnd)}, before the holiday` : `${card.student}'s card ${card.number || ""} continues after the holiday · now ends ${S.short(doc.periodEnd)}`;
+  const fam = await idsOfFamily(nk(card.student));
+  if (fam.length) await pushSafe(fam, "change", { title: "Tuition over the holiday", body: b.how === "end" ? `Term-to-term sessions stop for the holiday on ${S.short(from)}. The current card ends ${S.short(doc.periodEnd)}.` : `Term-to-term sessions pause ${S.short(from)} – ${S.short(to)} and resume after. The card now ends ${S.short(doc.periodEnd)}.`, url: "/#me/tt" });
+  await act(me, "teaching", "tt.holcard", text, "students", nk(card.student));
+  return json({ ok: true, text: text.replace(/\s+/g, " ") });
+}
 async function ttPost(req, me) {
   const b = await req.json().catch(() => ({})), now = Date.now(), set = (await store().get("kv/lhq_settings", { type: "json" })) || {};
   if (!staff(me) || !ttMay(me, set)) return fail("Only LHQ changes timetables. Tutors ask LHQ to move a session.", 403);
+  if (b.action === "holcard") return await ttHolCard(b, me);
   if (b.action !== "publish") return fail("Unknown action.");
   const S = await sched(), stKey = nk(b.st), items = Array.isArray(b.items) ? b.items.slice(0, 60) : [];
   if (!stKey) return fail("Which student?");
@@ -750,7 +778,7 @@ async function tutorClashes(me) {
 const NOTICE_WHY = ["Sick", "School event", "Travel", "Other"], LATE_MINS = [10, 15, 30, 45];
 const mwNowMin = () => { const d = new Date(Date.now() + 2 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 async function noticePost(b, me, kids, now) {
-  await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); const S = globalThis.SCHED;
+  await import("../../site/schedule.js"); await schedSet(); const S = globalThis.SCHED;
   const t = mwToday(), nowM = mwNowMin(), kid = kids.find(k => k.key === String(b.st || "")) || (kids.length === 1 ? kids[0] : null);
   if (!kid) return fail("Choose the student.", 403);
   if (b.action === "unnotice") {
@@ -868,7 +896,7 @@ async function stuView(key, me) {
 async function familyData(me, opt = {}) {
   const kids = opt.kids || await familyOf(me);
   if (!kids.length) return { kids: [] };
-  await import("../../site/schedule.js"); await import("../../site/sra.js"); const S = globalThis.SCHED, SR = globalThis.SRA, TTD = await ttKv(); S.useTT(TTD);
+  await import("../../site/schedule.js"); await import("../../site/sra.js"); const S = globalThis.SCHED, SR = globalThis.SRA, TTD = await ttKv(); S.useTT(TTD); S.useSet((await store().get("kv/lhq_settings", { type: "json" })) || {});
   const t = mwToday(), docs = (await readAll("doc/")).filter(d => d && !d.del), cards = docs.filter(d => d.type === "card");
   const [logs, conf, done, moves, mus, sreps, nts, set, focus, plan] = await Promise.all(["lhq_logs", "lhq_confirmer", "lhq_sradone", "lhq_moves", "lhq_makeups", "lhq_sreports", "lhq_notices", "lhq_settings", "lhq_focus", "lhq_plan"].map(k => store().get("kv/" + k, { type: "json" })));
   await import("../../site/sreport.js"); const SP = globalThis.SREP;
@@ -1100,7 +1128,7 @@ async function setConfirmer(req, me) {
    kv lhq_kpi: {obs: {id: {tutor, d, st, sub, md, c: {criterion: 1–5}, n, by, at}}, rev: {"tutor|YYYY-MM": {note, focus, until, by, at, seen}},
    left: {"student|subject|periodEnd": {why, by, at}}}. The Director writes; a tutor marks their own review seen.
    A tutor gets their own figures (Week and Month) only when the Director switches it on. */
-async function kpiLib() { await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); await import("../../site/sra.js"); await import("../../site/examdata.js"); await import("../../site/exams.js"); await import("../../site/sreport.js"); await import("../../site/kpi.js"); return globalThis.KPI; }
+async function kpiLib() { await import("../../site/schedule.js"); await schedSet(); await import("../../site/sra.js"); await import("../../site/examdata.js"); await import("../../site/exams.js"); await import("../../site/sreport.js"); await import("../../site/kpi.js"); return globalThis.KPI; }
 async function kpiCtx() {
   const [logs, reps, mus, sr, tg, kp, set] = await Promise.all(["lhq_logs", "lhq_treps", "lhq_makeups", "lhq_sreports", "lhq_targets", "lhq_kpi", "lhq_settings"].map(k => store().get("kv/" + k, { type: "json" })));
   const cards = (await readAll("doc/")).filter(d => d.type === "card" && !d.del);
@@ -1119,7 +1147,7 @@ async function kpiGet(req, me) {
   return json({ name: me.name, r, label: K.rangeL(r), F, L, st, c, rev, m });
 }
 /* ---------- tutor pay (site/tpay.js): the payslip is worked out here when it's confirmed, and frozen ---------- */
-async function payLib() { await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); await import("../../site/tpay.js"); return globalThis.TPAY; }
+async function payLib() { await import("../../site/schedule.js"); await schedSet(); await import("../../site/tpay.js"); return globalThis.TPAY; }
 async function payCtx() {
   const [logs, cls, pay] = await Promise.all(["lhq_logs", "lhq_classes", "lhq_pay"].map(k => store().get("kv/" + k, { type: "json" })));
   const cards = (await readAll("doc/")).filter(d => d.type === "card" && !d.del);
@@ -1418,7 +1446,7 @@ async function wipe(keepPeople) {
      (session logs, SRA and ARS marks, follow-ups, objectives, school results, plans, focus, reports...). Documents and money stay with the live Hub.
    Adding never deletes: an item in both keeps the newer copy (the file's when it has no date). Phone notifications and calendar links can't move:
    they are tied to each site's own keys. */
-const MOVE_TEACH = ["lhq_tt", "lhq_logs", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices",
+const MOVE_TEACH = ["lhq_tt", "lhq_groups", "lhq_schcal", "lhq_logs", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices",
   "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_focus", "lhq_plan", "lhq_sxp"];
 const MOVE_IN = MOVE_TEACH.concat(["lhq_students"]), MOVE_WHOLE = ["lhq_settings", "lhq_templates"];
 const PCOLS = ["id", "name", "role", "username", "email", "phone", "perms", "status", "pw_salt", "pw_hash", "pin_salt", "pin_hash", "pv", "also_tutor", "prefs"];
@@ -1763,6 +1791,22 @@ async function writeKv(k, change) {
   }
   throw new Error("Too many saves at once. Try again.");
 }
+/* the master timetable for a tutor, read only: every session that week, one box per tutor, subject and time.
+   Other tutors' students show as a count unless Settings › Timetables says tutors see names (tt.tnames). */
+async function masterGet(req, me) {
+  if (!isTutor(me) && !staff(me)) return fail("This part is for LHQ staff.", 403);
+  const S = await sched(), w = Math.max(0, Math.min(3, +new URL(req.url).searchParams.get("w") || 0)), t = mwToday();
+  const mon = S.addDays(t, -((S.parse(t).getDay() + 6) % 7) + 7 * w), sun = S.addDays(mon, 6);
+  const set = (await store().get("kv/lhq_settings", { type: "json" })) || {}, names = !!(set.tt || {}).tnames || staff(me);
+  const cards = (await readAll("doc/")).filter(d => d && d.type === "card" && !d.del), byId = new Map(cards.map(c => [c.id, c]));
+  const m = new Map(), mine = n => nk(n) === nk(me.name);
+  S.sessions(cards, mon, sun, { cancelled: true }).forEach(x => { const c = byId.get(x.card) || {}, k = [x.date, x.s, x.e, nk(x.tutor), nk(x.sub)].join("|");
+    if (!m.has(k)) m.set(k, { date: x.date, s: x.s, e: x.e, a: x.a, b: x.b, tutor: x.tutor, sub: x.sub, prog: c.tt === "fast" ? "ft" : c.tt === "hol" ? "hol" : "term", st: [], cx: 0, mine: mine(x.tutor) ? 1 : 0 });
+    const g = m.get(k); g.st.push(x.student); if (x.cx) g.cx = 1; });
+  const slots = [...m.values()].map(g => (g.mine || names) ? g : Object.assign(g, { st: g.st.map(() => "A student") }));
+  const hol = S.cal().cal.find(h => h.kind === "holiday" && h.from <= sun && h.to >= mon) || null;
+  return json({ w, mon, slots, hol, hidden: !names });
+}
 async function tutorGet(me) {
   if (!isTutor(me)) return fail("This part is for tutors.", 403);
   const d = await tutorData(me), x = await tutorExtras(me, d);
@@ -1781,7 +1825,7 @@ async function calFeed(path) {
   if (!m || !crypto.timingSafeEqual(Buffer.from(m[2]), Buffer.from(calSig(m[1], opt.v)))) return new Response("Not found", { status: 404 });
   const p = (await getPeople()).find(x => x.id === m[1] && x.active !== false);
   if (!p) return new Response("Not found", { status: 404 });
-  await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); const S = globalThis.SCHED, inc = Object.assign({}, CAL_DEF, opt.inc || {});
+  await import("../../site/schedule.js"); await schedSet(); const S = globalThis.SCHED, inc = Object.assign({}, CAL_DEF, opt.inc || {});
   const cards = (await readAll("doc/")).filter(d => d.type === "card");
   const t0 = new Date(Date.now() - 14 * 864e5), t1 = new Date(Date.now() + 84 * 864e5), day = d => d.toISOString().slice(0, 10), A = day(t0), Z = day(t1);
   const esc = v => String(v || "").replace(/[\\;,]/g, x => "\\" + x).replace(/\n/g, "\\n");
@@ -1833,7 +1877,7 @@ async function calFeed(path) {
    (no names), and, when the Director allows it and the student doesn't hide them, weekly focus time and planned study (totals) */
 async function studentTime(stKeys, mySubs, tsee) {
   const [focus, plan, sxp] = await Promise.all(["lhq_focus", "lhq_plan", "lhq_sxp"].map(k => store().get("kv/" + k, { type: "json" })));
-  await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); const S = globalThis.SCHED, t = mwToday(), mon = S.addDays(t, -((new Date(t + "T00:00:00Z").getUTCDay() + 6) % 7)), out = {};
+  await import("../../site/schedule.js"); await schedSet(); const S = globalThis.SCHED, t = mwToday(), mon = S.addDays(t, -((new Date(t + "T00:00:00Z").getUTCDay() + 6) % 7)), out = {};
   /* which features each student uses (Lean with some added, or Full), so "0" never stands for "not using" */
   const ppl = await getPeople(), byPid = new Map(ppl.map(p => [p.id, p])), rows = dbMode() ? await q("SELECT name, person_id FROM students WHERE NOT del AND person_id IS NOT NULL", []) : [];
   const use = {}; rows.forEach(r => { const p = byPid.get(r.person_id); if (p) use[nk(r.name)] = p.view === "full" ? { full: 1 } : (p.feat || {}); });
@@ -2549,6 +2593,7 @@ async function handle(req, context) {
     if (req.method === "GET" && path === "fullbackup") return await fullBackup(me);
     if (req.method === "GET" && path === "rev") return await rev(req, me);
     if (req.method === "GET" && path === "tutor") return await tutorGet(me);
+    if (req.method === "GET" && path === "master") return await masterGet(req, me);
     if (req.method === "POST" && path === "tutor") return await tutorPost(req, me);
     if (req.method === "POST" && path === "sync") return await sync(req, me);
     if (req.method === "POST" && path === "people") return await managePeople(req, me);
@@ -2718,7 +2763,7 @@ export async function pushTick(context, at = Date.now()) {
   }
   /* the cards are read only on the runs that need them (on the hour, when something is due): reading every document every 15 minutes was the heaviest thing the Hub did */
   let _cards = null; const getCards = async () => _cards || (_cards = (await readAll("doc/")).filter(d => d && !d.del && d.type === "card"));
-  await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); const S = globalThis.SCHED;
+  await import("../../site/schedule.js"); await schedSet(); const S = globalThis.SCHED;
   const students = dbMode() ? await q("SELECT name, person_id FROM students WHERE NOT del AND person_id IS NOT NULL", []) : [];
   /* each student's reminder hours (Settings › Reminders): SRA days default 07:00; "off" only where LHQ allows it */
   const remH = (pid, kind, dflt) => { const v = (((all[pid] || {}).prefs || {}).rem || {})[kind]; return v === undefined || v === "" ? dflt : v === "off" ? -1 : +v; };
