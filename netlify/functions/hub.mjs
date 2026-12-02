@@ -612,6 +612,12 @@ async function decideReq(req, me) {
 /* Clashes on the tuition cards, week by week. The tutor has the final say: they teach the students together, move one of
    their own sessions to a free time (only if the number of sessions stays the same, because the invoice was based on it),
    or send it to LHQ. Admin and the Director can do the same, and may change the number. A move tells Admin to tell the family. */
+/* Features (Mockup 30): which person may use which feature; the same rules as the browser (site/gate.js) */
+async function gate() { await import("../../site/gate.js"); globalThis.GATE.useSet((await store().get("kv/lhq_settings", { type: "json" })) || {}); return globalThis.GATE; }
+async function gOn(k, me) { return (await gate()).on(k, me); }
+const NOT_ON = () => fail("That part of the Hub isn't switched on for your account yet.", 403);
+/* only the people a feature is on for get its messages */
+async function gIds(ids, k) { const G = await gate(); if (G.stage(k) === "on") return ids; const P = await getPeople(), by = new Map(P.map(p => [p.id, p])); return ids.filter(id => { const p = by.get(id); return p && G.on(k, p); }); }
 async function sched() { await import("../../site/schedule.js"); await schedSet(); return globalThis.SCHED; }
 /* every schedule question on the server sees the published timetable changes and the LHQ calendar (term-to-term pauses in holidays) */
 async function schedSet() { await import("../../site/schedule.js"); globalThis.SCHED.useTT(await ttKv()); globalThis.SCHED.useSet((await store().get("kv/lhq_settings", { type: "json" })) || {}); }
@@ -646,6 +652,7 @@ async function ttHolCard(b, me) {
 async function ttPost(req, me) {
   const b = await req.json().catch(() => ({})), now = Date.now(), set = (await store().get("kv/lhq_settings", { type: "json" })) || {};
   if (!staff(me) || !ttMay(me, set)) return fail("Only LHQ changes timetables. Tutors ask LHQ to move a session.", 403);
+  if (!(await gOn(b.action === "holcard" ? "master" : "tt", me))) return NOT_ON();
   if (b.action === "holcard") return await ttHolCard(b, me);
   if (b.action !== "publish") return fail("Unknown action.");
   const S = await sched(), stKey = nk(b.st), items = Array.isArray(b.items) ? b.items.slice(0, 60) : [];
@@ -697,9 +704,9 @@ async function ttPost(req, me) {
     return Object.assign({}, o, { e, v, brk }); });
   /* tell them once each */
   const AM = await addrMap(), told = [];
-  const fam = (set.tt || {}).parents === false ? await idsOfFamily(stKey, "student") : await idsOfFamily(stKey);
+  const fam = await gIds((set.tt || {}).parents === false ? await idsOfFamily(stKey, "student") : await idsOfFamily(stKey), "tt");
   if (fam.length) { await pushSafe(fam, "change", { title: `${txt(b.name, 60) ? txt(b.name, 60).split(" ")[0] + "'s timetable" : "Your timetable"} changed (${texts.length})`, body: texts.map(x => formaliseText(x, AM)).join(" · ").slice(0, 300), url: "/#me/tt" }); told.push("family"); }
-  for (const t of tutors.values()) { const ids = await idsOfTutor(t.name); if (ids.length) { await pushSafe(ids, "change", { title: `${txt(b.name, 60) || "A student"} · timetable changed`, body: t.L.join(" · ").slice(0, 300), url: "/#teach/cal" }); told.push(t.name); } }
+  for (const t of tutors.values()) { const ids = await gIds(await idsOfTutor(t.name), "tt"); if (ids.length) { await pushSafe(ids, "change", { title: `${txt(b.name, 60) || "A student"} · timetable changed`, body: t.L.join(" · ").slice(0, 300), url: "/#teach/cal" }); told.push(t.name); } }
   await writeKv("lhq_tt", old => { const o = Object.assign({}, old), v = Object.assign({}, o.v), cur = v[stKey]; if (cur && cur.hist && cur.hist[0] && cur.hist[0].n === ver) { cur.hist[0] = Object.assign({}, cur.hist[0], { told }); v[stKey] = cur; } return Object.assign(o, { v }); });
   await act(me, "teaching", "tt.publish", `Published ${txt(b.name, 60) || stKey}'s timetable (version ${ver}): ${texts.join("; ").slice(0, 400)}`, "students", stKey);
   return json({ ok: true, ver, told });
@@ -897,7 +904,7 @@ async function familyData(me, opt = {}) {
   const kids = opt.kids || await familyOf(me);
   if (!kids.length) return { kids: [] };
   await import("../../site/schedule.js"); await import("../../site/sra.js"); const S = globalThis.SCHED, SR = globalThis.SRA, TTD = await ttKv(); S.useTT(TTD); S.useSet((await store().get("kv/lhq_settings", { type: "json" })) || {});
-  const t = mwToday(), docs = (await readAll("doc/")).filter(d => d && !d.del), cards = docs.filter(d => d.type === "card");
+  const t = mwToday(), docs = (await readAll("doc/")).filter(d => d && !d.del), cards = docs.filter(d => d.type === "card"), ttOnF = opt.staff || await gOn("tt", me);
   const [logs, conf, done, moves, mus, sreps, nts, set, focus, plan] = await Promise.all(["lhq_logs", "lhq_confirmer", "lhq_sradone", "lhq_moves", "lhq_makeups", "lhq_sreports", "lhq_notices", "lhq_settings", "lhq_focus", "lhq_plan"].map(k => store().get("kv/" + k, { type: "json" })));
   await import("../../site/sreport.js"); const SP = globalThis.SREP;
   const E = Object.values((logs && logs.e) || {}).filter(e => e && !e.x);
@@ -927,7 +934,7 @@ async function familyData(me, opt = {}) {
     /* the timetable (Mockup 25): 4 weeks from this Monday with cancelled and moved sessions marked, the usual week, breaks, the changes */
     const ttMon = S.addDays(t, -((S.parse(t).getDay() + 6) % 7)), tl = x => ({ d: x.date, s: x.s, e: x.e, sub: x.sub, tutor: x.tutor, cx: x.cx ? 1 : 0, was: x.was || null, add: x.add ? 1 : 0, mk: x.mk ? 1 : 0, ch: x.tt ? x.tt.map(c => c.kind) : [] });
     const ttv = ((TTD.v || {})[kid.key]) || null;
-    const tt = { ver: ttv ? ttv.n : 0, at: ttv ? ttv.at : 0, brk: ((TTD.brk || {})[kid.key]) || (cards.filter(c => nk(c.student) === kid.key && (c.brk || []).length).sort((a, b) => b.periodStart.localeCompare(a.periodStart))[0] || {}).brk || [], ses: S.sessions(cards, ttMon, S.addDays(ttMon, 27), { student: kid.name, cancelled: true }).map(tl),
+    const tt = !ttOnF ? null : { ver: ttv ? ttv.n : 0, at: ttv ? ttv.at : 0, brk: ((TTD.brk || {})[kid.key]) || (cards.filter(c => nk(c.student) === kid.key && (c.brk || []).length).sort((a, b) => b.periodStart.localeCompare(a.periodStart))[0] || {}).brk || [], ses: S.sessions(cards, ttMon, S.addDays(ttMon, 27), { student: kid.name, cancelled: true }).map(tl),
       usual: S.sessions(cards, ttMon, S.addDays(ttMon, 6), { student: kid.name, tt: { e: {} } }).map(tl),
       changes: Object.values(TTD.e || {}).filter(x => x && !x.x && !x.quiet && String(x.k || "").split("|")[0] === kid.key && (x.d || x.from || "") >= S.addDays(ttMon, -14)).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40).map(x => ({ kind: x.kind, sub: x.sub || "", text: x.text || "", why: x.why || "", d: x.d || x.from || "", at: x.at, scope: x.scope || "week" })) };
     const week = S.sessions(cards, t, S.addDays(t, 13), { student: kid.name }).map(e => ({ k: kid.key + "|" + nk(e.sub), date: e.date, s: e.s, e: e.e, sub: e.sub, tutor: e.tutor, where: e.where, told: toldOf(e.date, e.sub) }));
@@ -1136,6 +1143,7 @@ async function kpiCtx() {
 }
 async function kpiGet(req, me) {
   if (!isTutor(me)) return fail("This part is for tutors.", 403);
+  if (!(await gOn("kpi", me))) return NOT_ON();
   const K = await kpiLib(), ctx = await kpiCtx(), c = K.conf(ctx.set);
   if (!c.tutors) return json({ off: true });
   const u = new URL(req.url), type = u.searchParams.get("per") === "month" ? "month" : "week", off = Math.max(0, Math.min(52, +u.searchParams.get("off") || 0));
@@ -1155,6 +1163,7 @@ async function payCtx() {
 }
 async function payGet(req, me) {
   if (!isTutor(me)) return fail("This part is for tutors.", 403);
+  if (!(await gOn("pay", me))) return NOT_ON();
   const P = await payLib(), ctx = await payCtx(), tn = P.nk(me.name), m = ctx.t.slice(0, 7);
   const slips = Object.entries(ctx.pay.slips || {}).filter(([k, v]) => k.startsWith(tn + "|") && v.st !== "prepared").map(([k, v]) => Object.assign({ m: k.split("|")[1] }, v)).sort((a, b) => b.m.localeCompare(a.m));
   const cur = P.month(ctx, me.name, m);
@@ -1795,6 +1804,7 @@ async function writeKv(k, change) {
    Other tutors' students show as a count unless Settings › Timetables says tutors see names (tt.tnames). */
 async function masterGet(req, me) {
   if (!isTutor(me) && !staff(me)) return fail("This part is for LHQ staff.", 403);
+  if (!(await gOn("master", me))) return NOT_ON();
   const S = await sched(), w = Math.max(0, Math.min(3, +new URL(req.url).searchParams.get("w") || 0)), t = mwToday();
   const mon = S.addDays(t, -((S.parse(t).getDay() + 6) % 7) + 7 * w), sun = S.addDays(mon, 6);
   const set = (await store().get("kv/lhq_settings", { type: "json" })) || {}, names = !!(set.tt || {}).tnames || staff(me);
@@ -2323,7 +2333,7 @@ async function fbPost(req, me) {
   if (b.action === "add") {
     const ty = FB_TY.includes(b.ty) ? b.ty : "broke", note = String(b.note || "").trim().slice(0, 1000); if (!note) return fail("Say what happened.");
     const id = "f" + crypto.randomBytes(6).toString("hex");
-    const v = { id, by: me.id, byN: me.name, role: me.tutor && !staff(me) ? "tutor" : me.role, ty, note, where: String(b.where || "").slice(0, 60), way: ["little", "lot", "cant"].includes(b.way) ? b.way : "", from: b.from === "report" ? "report" : "more",
+    const v = { id, by: me.id, byN: me.name, role: me.tutor && !staff(me) ? "tutor" : me.role, ty, note, where: String(b.where || "").slice(0, 60), way: ["little", "lot", "cant"].includes(b.way) ? b.way : "", from: b.from === "report" ? "report" : b.from === "feat" ? "feat" : "more", feat: /^[a-z]{2,12}$/.test(String(b.feat || "")) ? String(b.feat) : "",
       dev: String(b.dev || "").slice(0, 120), ver: String(b.ver || "").slice(0, 20), page: String(b.page || "").slice(0, 80), at: now, st: "new" };
     await writeKv("lhq_fb", old => Object.assign({}, old, { [id]: v }));
     if (v.way === "cant") await pushSafe(await idsOfStaff("director"), "fb", { title: `Can't use the Hub · ${me.name}`, body: note.slice(0, 100), url: "/#feedback" });

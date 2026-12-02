@@ -1,0 +1,61 @@
+/* LHQ Hub › Features: switch on when tested (Mockup 30, approved 2 Dec 2026).
+   Everything is built; the Director decides who sees each feature. Four stages:
+     off   nobody
+     dir   the Director only (testing)
+     pilot the Director and the people picked
+     on    everyone the feature is for (their permissions still apply)
+   Off hides it everywhere (menus, Home cards, search, links, reminders, messages) and the server refuses it.
+   Switching off deletes nothing. A feature is never more open than what it needs. The core (sign-in, students,
+   tuition cards, quotes, invoices, receipts, Settings) is always on and not listed.
+   Stored in lhq_settings.gate = {key: {st, who: [person ids]}}. Used by the browser and the server (same file). */
+(function(root){
+  const ORDER = ['off', 'dir', 'pilot', 'on'], SN = {off: 'Off', dir: 'Director', pilot: 'Pilot', on: 'On'};
+  /* key, name, area, what it is, needs, default stage, the routes it owns, Settings pages, Home cards */
+  const F = [
+    {k: 'logging', n: 'Session logging', a: 'Teaching', d: 'Tutors log; families confirm', def: 'on', r: [/^#teach\/log/, /^#confirm/, /^#sessions/]},
+    {k: 'tt', n: 'Timetables', a: 'Teaching', d: 'Student timetables, changes, publish', def: 'dir', r: [/^#student\/[^/]+\/tt/, /^#me\/tt/], set: ['timetables']},
+    {k: 'master', n: 'Master timetable', a: 'Teaching', d: "Groups, schools' calendars, holiday cards", needs: ['tt'], def: 'dir', r: [/^#master/, /^#groups/, /^#schoolcal/, /^#teach\/master/], cards: ['schcal']},
+    {k: 'sra', n: 'SRA tracker', a: 'Teaching', d: 'Give, collect, print', def: 'on', r: [/^#teach\/sra/, /^#teach\/fu/, /^#srafig/, /^#fu/]},
+    {k: 'dreport', n: 'Daily reports', a: 'Teaching', d: "Tutors' and admin's end-of-day report", def: 'on', r: [/^#teach\/report/, /^#areport/]},
+    {k: 'prep', n: 'Reports to parents', a: 'Teaching', d: 'Progress reports families see', def: 'on', r: [/^#me\/report/]},
+    {k: 'counts', n: 'Session counts and losses', a: 'Pay and performance', d: 'Behind pace, missed-session reasons', needs: ['logging'], def: 'dir', r: [/^#losses/]},
+    {k: 'kpi', n: 'Tutor KPIs', a: 'Pay and performance', d: 'Scores, weeks and months', needs: ['logging'], def: 'on', r: [/^#kpi/, /^#teach\/perf/], set: ['kpi']},
+    {k: 'pay', n: 'Payslips', a: 'Pay and performance', d: 'Tutor and staff pay, check and sign', def: 'on', r: [/^#pay\b/, /^#teach\/pay/, /^#mypay/, /^#spay/], set: ['tpay'], cards: ['tpay']},
+    {k: 'kpipay', n: 'KPI bonuses in pay', a: 'Pay and performance', d: 'KPI money on payslips', needs: ['kpi', 'pay'], def: 'off', r: []},
+    {k: 'settle', n: 'End-of-period settlement', a: 'Pay and performance', d: 'Credits and refunds for sessions not had', needs: ['counts'], def: 'off', r: [/^#settle/]},
+    {k: 'famacc', n: 'Student and parent accounts', a: 'Families', d: 'Calendar, sessions, payments', def: 'on', r: []},
+    {k: 'practice', n: 'Practice and progress', a: 'Families', d: "Students' practice, SRA results", needs: ['famacc'], def: 'on', r: [/^#me\/practice/, /^#me\/progress/, /^#me\/review/, /^#me\/subject/]},
+    {k: 'fams', n: 'Families and referrals', a: 'Families', d: 'Family pages, referral discounts', def: 'on', r: [/^#fams/], set: ['referrals']},
+    {k: 'spend', n: 'Spending and budgets', a: 'Business', d: '', def: 'on', r: [/^#biz\/spending/, /^#biz\/budgets/, /^#biz\/cat/, /^#biz\/allocations/], cards: ['spend']},
+    {k: 'bal', n: 'Daily balances', a: 'Business', d: 'Accountant enters, Director sees', def: 'on', r: [/^#biz\/balances/], cards: ['bal']},
+    {k: 'bdo', n: 'BDO planner', a: 'Business', d: 'Enquiries, partners, schools', def: 'on', r: [/^#enq/, /^#biz\/pipeline/, /^#biz\/marketing/, /^#plan\/partner/, /^#plan\/schools/], cards: ['enqs', 'partners', 'schools']},
+    {k: 'plan', n: 'Plan and five years', a: 'Business', d: 'Year planner, streams, board report', def: 'on', r: [/^#plan/, /^#board/], cards: ['score']},
+    {k: 'content', n: 'Content Coordinator', a: 'Business', d: 'Content map, reviews', def: 'off', r: [/^#content/]},
+  ];
+  const BY = Object.fromEntries(F.map(x => [x.k, x]));
+  /* the launch set (Mockup 30, frame 8); the Director can change it */
+  const LAUNCH = {logging: 'on', sra: 'on', famacc: 'on', practice: 'on', spend: 'on', bal: 'on', plan: 'on', dreport: 'pilot', tt: 'pilot', kpi: 'pilot', fams: 'pilot', bdo: 'pilot',
+    master: 'dir', counts: 'dir', pay: 'dir', prep: 'off', kpipay: 'off', settle: 'off', content: 'off'};
+
+  let SET = null;
+  const setOf = s => (s || SET || readSet() || {}).gate || {};
+  function readSet(){ try{ return root.localStorage ? JSON.parse(root.localStorage.getItem('lhq_settings') || 'null') : null; }catch(e){ return null; } }
+  function useSet(s){ SET = s || {}; }
+  const own = (k, s) => { const g = setOf(s)[k], f = BY[k]; return (g && ORDER.includes(g.st)) ? g.st : f ? f.def : 'on'; };
+  /* the stage a feature is effectively at: never more open than what it needs */
+  function stage(k, s){ const f = BY[k]; if(!f) return 'on'; let i = ORDER.indexOf(own(k, s)); (f.needs || []).forEach(n => { i = Math.min(i, ORDER.indexOf(stage(n, s))); }); return ORDER[i]; }
+  const whoOf = (k, s) => ((setOf(s)[k] || {}).who || []);
+  const isDir = me => !!me && me.role === 'director';
+  /* can this person see it? */
+  function on(k, me, s){ const f = BY[k]; if(!f) return true; if(!me) return stage(k, s) === 'on';
+    const ok = kk => { const st = own(kk, s); if(st === 'off') return false; if(st === 'on' || isDir(me)) return true; if(st === 'dir') return false; return whoOf(kk, s).includes(me.id); };
+    const all = kk => ok(kk) && (BY[kk].needs || []).every(all); return all(k); }
+  const ofRoute = h => { h = String(h || ''); const x = F.find(f => (f.r || []).some(re => re.test(h))); return x ? x.k : null; };
+  const ofSet = id => { const x = F.find(f => (f.set || []).includes(id)); return x ? x.k : null; };
+  const ofCard = id => { const x = F.find(f => (f.cards || []).includes(id)); return x ? x.k : null; };
+  /* what depends on a feature (to warn when it goes down) */
+  const dependents = k => F.filter(f => (f.needs || []).includes(k)).map(f => f.k);
+
+  const api = {F, BY, ORDER, SN, LAUNCH, useSet, own, stage, whoOf, on, ofRoute, ofSet, ofCard, dependents};
+  if(typeof module !== 'undefined' && module.exports) module.exports = api; else root.GATE = api;
+})(typeof window !== 'undefined' ? window : globalThis);

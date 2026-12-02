@@ -11,7 +11,9 @@
   function bizOK(){ try{ const m = (JSON.parse(localStorage.getItem('lhq_session') || 'null') || {}).me || {}; return m.role === 'director' || (m.role === 'admin' && (m.perms || []).some(k => k === 'spend' || k === 'pl')); }catch(e){ return false; } }
   const who = () => { try{ return (JSON.parse(localStorage.getItem('lhq_session') || 'null') || {}).me || {}; }catch(e){ return {}; } };
   /* tutors see Teaching and Settings; staff who also teach get Teaching beside Home */
-  const items = () => { const m = who();
+  const gate = L => L.filter(x => !window.GATEUI || GATEUI.okHref('#' + String(x[2]).split('#')[1]));
+  const items = () => gate(items0());
+  const items0 = () => { const m = who();
     if(m.role === 'student'){ const C = window.SX ? SX.CHOICE : [['mcal','Calendar','index.html#me/calendar'],['mprog','Progress','index.html#me/progress']], P = window.SX ? SX.barPicks() : ['mcal','mprog'];
       return [['me','Home','index.html#me'],['mprac','Practice','index.html#me/practice']].concat(P.map(k => C.find(c => c[0] === k)).filter(Boolean), [['more','More','index.html#me/more']]); }
     if(m.role === 'parent') return [['me','Home','index.html#me'],['mprog','Sessions','index.html#me/sessions'],['mpay','Payments','index.html#me/payments'],['mcal','Calendar','index.html#me/calendar'],['more','More','index.html#me/more']];
