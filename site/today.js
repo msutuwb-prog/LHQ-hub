@@ -85,11 +85,11 @@
   }
 
   /* ---------- add or change a job ---------- */
-  function jobSheet(id){
+  function jobSheet(id, to0){
     const j = id ? ((J && (J.mine || []).concat(J.gave || [])) || []).find(x => x.id === id) : null;
     if(id && !j) return;
     const d = tday(), mine = !j || j.by === me().id, P = (J && J.people || []).filter(p => p.id !== me().id);
-    const st = {to: j ? j.to : me().id, day: j ? j.d : d, tm: j ? j.tm || '' : '', rep: j ? j.rep || '' : ''};
+    const st = {to: j ? j.to : (to0 || me().id), day: j ? j.d : d, tm: j ? j.tm || '' : '', rep: j ? j.rep || '' : ''};
     const who = id2 => id2 === me().id ? 'Me' : first((P.find(p => p.id === id2) || {}).name || (j && j.toN) || '');
     if(j && !mine){   // a job someone gave you: tick it, that's all
       return openSheet(`<div class="hx"><h3>${esc(j.what)}</h3><button class="ib" data-close>✕</button></div><p class="sp">From ${esc(j.byN)} · ${j.d === d ? 'today' : nice(j.d)}${j.tm ? ' · by ' + j.tm : ''}${j.rep ? ' · ' + REPL[j.rep] : ''}</p>

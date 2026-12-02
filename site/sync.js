@@ -25,6 +25,7 @@
   function schedulePush(ms){ clearTimeout(pushTimer); pushTimer = setTimeout(push, ms == null ? 700 : ms); }
 
   async function api(path, opts){
+    if(window.VIEWAS && opts && opts.method && opts.method !== 'GET') throw new Error('View only · Exit to act as yourself');
     const s = session(), headers = {'content-type':'application/json'};
     if(s && s.token) headers.authorization = 'Bearer ' + s.token;
     if(window.lhqSandbox && lhqSandbox()){ headers['x-lhq-sbx'] = '1'; try{ const as = JSON.parse(localStorage.getItem('lhq_sbxas') || 'null'); if(as && as.id) headers['x-lhq-as'] = as.id; }catch(e){} }

@@ -30,6 +30,7 @@
     {k: 'bal', n: 'Daily balances', a: 'Business', d: 'Accountant enters, Director sees', def: 'on', r: [/^#biz\/balances/], cards: ['bal']},
     {k: 'bdo', n: 'BDO planner', a: 'Business', d: 'Enquiries, partners, schools', def: 'on', r: [/^#enq/, /^#biz\/pipeline/, /^#biz\/marketing/, /^#plan\/partner/, /^#plan\/schools/], cards: ['enqs', 'partners', 'schools']},
     {k: 'plan', n: 'Plan and five years', a: 'Business', d: 'Year planner, streams, board report', def: 'on', r: [/^#plan/, /^#board/], cards: ['score']},
+    {k: 'team', n: 'Team page', a: 'Business', d: "Key staff's duties, Today lists and figures (Director)", def: 'dir', r: [/^#team/], set: ['teamduties']},
     {k: 'content', n: 'Content', a: 'Teaching', d: 'Content map, assigning, reviews, tutors writing', def: 'dir', r: [/^#content/, /^#teach\/content/], set: ['content']},
   ];
   const BY = Object.fromEntries(F.map(x => [x.k, x]));

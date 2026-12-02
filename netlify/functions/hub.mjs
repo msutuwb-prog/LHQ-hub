@@ -1898,6 +1898,71 @@ async function contentPost(req, me) {
   if (b.action === "remind") { const ids = await idsOfTutor(x.tutor); if (ids.length) await pushSafe(ids, "change", { title: `Reminder · ${x.tk}`, body: `${x.type} · due ${x.due}`, url: "/#teach/content/" + x.id }); return json({ ok: true, told: ids.length }); }
   return fail("Unknown action.");
 }
+/* ---------- The Director's Team page (Mockup 26): key staff, their Today, duties checked by the Hub, figures ---------- */
+async function teamData(me, a0, b0) {
+  await import("../../site/team.js"); const TD = globalThis.TEAMD, t = mwToday(), now = Date.now();
+  const [set, bal, reqs, mus, pay, cont, enq, areps, jobs, cal] = await Promise.all(["lhq_settings", "lhq_bal", "lhq_reqs", "lhq_makeups", "lhq_pay", "lhq_content", "lhq_enq", "lhq_areps", "lhq_jobs", "lhq_cal"].map(k => store().get("kv/" + k, { type: "json" })));
+  const docs = (await readAll("doc/")).filter(d => d && !d.del), P = (await getPeople()).filter(p => p && p.active !== false && p.role === "admin");
+  const J = Object.values(((jobs || {}).items) || {}).filter(j => j && !j.del), C = Object.values(((cal || {}).items) || {}).filter(Boolean), AR = Object.values(areps || {}).filter(Boolean), E = Object.values(enq || {}).filter(x => x && !x.del && x.stage);
+  const mins = v => { const m = /^(\d{1,2}):(\d{2})/.exec(String(v || "")); return m ? +m[1] * 60 + +m[2] : 17 * 60; }, nowMin = (() => { const d = new Date(now + 2 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); })();
+  const dow = d => new Date(d + "T12:00:00Z").getUTCDay(), mon = addDaysIso(t, -((dow(t) + 6) % 7)), WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const daysIn = (a, b) => { const L = []; for (let d = a; d <= b; d = addDaysIso(d, 1)) L.push(d); return L; };
+  const daily = (has, v) => { const wk = daysIn(mon, addDaysIso(mon, 6)).map((d, i) => ({ l: WD[i], st: dow(d) === 0 ? "no" : d > t ? "no" : has(d) ? "ok" : d === t ? (nowMin < mins(v) ? "wait" : "bad") : "bad" })); return wk; };
+  const fmtMk = n => "MWK " + (n >= 1e6 ? (n / 1e6).toFixed(1) + "m" : n >= 1e3 ? Math.round(n / 1e3) + "k" : Math.round(n));
+  const range = daysIn(a0 || t, b0 || t);
+  return P.map(p => {
+    const role = TD.roleOf(p), L = TD.conf(set || {}, role).filter(d => d.on), duties = [], figs = [], give = [];
+    const lv = C.find(x => x.by === p.id && x.kind === "leave" && x.d <= t && (x.d2 || x.d) >= t && !(x.leave && x.leave.st === "no"));
+    const myJ = J.filter(j => j.to === p.id && jobDue(j, t)), today = { n: myJ.length, done: myJ.filter(j => jobDone(j, t)).length, late: myJ.filter(j => !j.rep && j.d < t && !j.doneD).length };
+    const counts = { ok: 0, miss: 0 }, put = (d, st, sub, wk, rule, okN, missN) => duties.push({ id: d.id, n: d.n, st, sub, wk, rule, ok: okN != null ? okN : st === "ok" ? 1 : 0, miss: missN != null ? missN : st === "bad" ? 1 : 0 });
+    for (const d of L) {
+      if (d.id === "bal") { const has = x => Object.keys(((bal || {}).d || {})[x] || {}).length > 0, wk = daily(has, d.v), st = wk.find(x => x.l === WD[(dow(t) + 6) % 7]).st, y = addDaysIso(t, -1), ym = dow(y) !== 0 && !has(y);
+        const R = range.filter(x => dow(x) !== 0 && x <= t); put(d, st, `due ${d.v}${ym ? " · missed yesterday too" : ""}`, wk, `by ${d.v}`, R.filter(has).length, R.filter(x => !has(x) && (x < t || nowMin >= mins(d.v))).length); }
+      if (d.id === "reqs") { const R = Object.values(reqs || {}).filter(x => x && x.s === "approved"), late = R.filter(x => now - (x.at || now) > (+d.v || 2) * 864e5); put(d, late.length ? "bad" : "ok", late.length ? `${late.length} approved over ${d.v} days ago` : `${R.length} waiting · none late`, null, `within ${d.v} days`); }
+      if (d.id === "slips") { const m = t.slice(0, 7), S = Object.entries((pay || {}).slips || {}).filter(([k, v]) => k.endsWith("|" + m) && v && v.st), due = +t.slice(8) >= (+d.v || 28); put(d, S.length ? "ok" : due ? "bad" : "wait", `${S.length} prepared · due the ${d.v}th`, null, `by the ${d.v}th`); }
+      if (d.id === "mku") { const R = Object.values(mus || {}).filter(x => x && (!x.status || x.status === "asked")), late = R.filter(x => now - (x.at || now) > (+d.v || 2) * 864e5); put(d, late.length ? "bad" : "ok", late.length ? `${late.length} waiting over ${d.v} days` : `${R.length} to confirm · none late`, null, `within ${d.v} days`); }
+      if (d.id === "arep") { const has = x => AR.some(r => r.by === p.id && r.d === x && !r.bdo), wk = daily(has, d.v), st = wk.find(x => x.l === WD[(dow(t) + 6) % 7]).st; const R = range.filter(x => dow(x) !== 0 && x <= t);
+        put(d, st, st === "ok" ? "sent today" : `due ${d.v}`, wk, `by ${d.v}`, R.filter(has).length, R.filter(x => !has(x) && (x < t || nowMin >= mins(d.v))).length); }
+      if (d.id === "ren") { const soon = docs.filter(c => c.type === "card" && c.periodEnd >= t && c.periodEnd <= addDaysIso(t, +d.v || 7) && (!c.tt || c.tt === "term"));
+        const chased = c => docs.some(q => (q.type === "quote" || q.type === "invoice") && nk(q.student || q.name) === nk(c.student) && (q.date || "") >= addDaysIso(c.periodEnd, -30) && q.id !== c.id && (q.date || "") > (c.periodStart || ""));
+        const not = soon.filter(c => !chased(c)); put(d, not.length ? "bad" : "ok", not.length ? `${not.length} ending without a quote` : `${soon.length} ending · all quoted`, null, `${d.v} days before`); if (lv) not.forEach(c => give.push(`Renewal quote: ${c.student}`)); }
+      if (d.id === "fu") { const late = E.filter(x => !["enrolled", "lost"].includes(x.stage) && ((x.follow && x.follow < addDaysIso(t, -(+d.v || 0))) || (!x.follow && x.stage === "new" && x.d && x.d <= addDaysIso(t, -3)))), dueT = E.filter(x => !["enrolled", "lost"].includes(x.stage) && x.follow === t);
+        put(d, late.length ? "bad" : "ok", late.length ? `${late.length} late${dueT.length ? " · " + dueT.length + " due today" : ""}` : `${dueT.length} due today`, null, "on time"); if (lv) late.concat(dueT).forEach(x => give.push(`Follow up: ${x.who || "enquiry"}`)); }
+      if (d.id === "wrep") { const sent = AR.some(r => r.by === p.id && r.bdo && r.d >= mon && r.d <= addDaysIso(mon, 6)), dl = dow(t) === 5 ? nowMin >= mins(d.v) : [6, 0].includes(dow(t));
+        put(d, sent ? "ok" : dl ? "bad" : "wait", sent ? "sent this week" : `due Friday ${d.v}`, null, `by Friday ${d.v}`); }
+      if (d.id === "rev") { const R = Object.values(((cont || {}).p) || {}).filter(x => x && !x.del && x.st === "submitted"), old = R.map(x => (now - ((x.sub || []).slice(-1)[0] || now)) / 864e5), late = old.filter(x => x > (+d.v || 3)).length;
+        put(d, late ? "bad" : "ok", R.length ? `${R.length} waiting · oldest ${Math.floor(Math.max(...old))} days` : "none waiting", null, `within ${d.v} days`); }
+      if (d.id === "asg") { const nm = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7), 1)).toISOString().slice(0, 7), has = Object.values(((cont || {}).p) || {}).some(x => x && !x.del && String(x.due || "").startsWith(nm)), dl = +t.slice(8) >= (+d.v || 25);
+        put(d, has ? "ok" : dl ? "bad" : "wait", has ? "done" : `due the ${d.v}th`, null, `by the ${d.v}th`); }
+    }
+    /* figures for the role */
+    const sumT = (ty, F) => docs.filter(x => x.type === ty && F(x)), amt = x => +x.amount || +x.paid || +x.total || 0;
+    if (role === "acct") { const rin = sumT("receipt", x => x.date === t).reduce((s, x) => s + amt(x), 0); figs.push({ l: "In today", v: fmtMk(rin) }, { l: "Requisitions open", v: String(Object.values(reqs || {}).filter(x => x && ["priced", "approved", "asked"].includes(x.s)).length) }, { l: "Balances today", v: Object.keys(((bal || {}).d || {})[t] || {}).length ? "entered" : "not yet", bad: !Object.keys(((bal || {}).d || {})[t] || {}).length }); }
+    if (role === "admin") figs.push({ l: "Quotes today", v: String(sumT("quote", x => x.date === t).length) }, { l: "Make-ups to confirm", v: String(Object.values(mus || {}).filter(x => x && (!x.status || x.status === "asked")).length) }, { l: "Cards ending this week", v: String(docs.filter(c => c.type === "card" && c.periodEnd >= t && c.periodEnd <= addDaysIso(t, 7)).length) });
+    if (role === "bdo") { const wk = E.filter(x => (x.d || "") >= mon), fu = E.filter(x => !["enrolled", "lost"].includes(x.stage) && x.follow && x.follow <= t); figs.push({ l: "Enquiries", v: String(wk.length) }, { l: "Enrolled", v: String(E.filter(x => x.stage === "enrolled" && (x.d || "").slice(0, 7) === t.slice(0, 7)).length) }, { l: "Follow-ups", v: String(fu.length), bad: fu.length > 0 }); }
+    if (role === "content") { const V = Object.values(((cont || {}).p) || {}).filter(x => x && !x.del); figs.push({ l: "To review", v: String(V.filter(x => x.st === "submitted").length) }, { l: "Overdue", v: String(V.filter(x => !["approved", "submitted"].includes(x.st) && x.due < t).length) }, { l: "Open", v: String(V.filter(x => x.st !== "approved").length) }); }
+    const jobsL = myJ.map(j => ({ what: j.what, from: j.by === p.id ? "theirs" : "from " + (j.byN || "LHQ"), done: jobDone(j, t), late: !j.rep && j.d < t && !j.doneD }));
+    const days = range.map(d => { const L2 = J.filter(j => j.to === p.id && jobDue(j, d)); return { d, n: L2.length, done: L2.filter(j => jobDone(j, d)).length, late: L2.filter(j => !j.rep && j.d < d && !(j.doneD && j.doneD <= d)).length, rep: AR.some(r => r.by === p.id && r.d === d) }; });
+    return { id: p.id, name: p.name, sex: p.sex || "", role, seen: p.seen || 0, away: lv ? `on leave until ${lv.d2 || lv.d}` : "", today, duties, figs, give: lv ? give.slice(0, 20) : [], jobs: jobsL, days };
+  });
+}
+async function teamGet(req, me) {
+  if (!isDirector(me)) return fail("The Team page is for the Director.", 403);
+  const u = new URL(req.url), rep = u.searchParams.get("rep"), t = mwToday();
+  if (!rep) return json({ people: await teamData(me) });
+  const per = u.searchParams.get("per"), dd = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : "";
+  const a = per === "today" ? t : per === "week" ? addDaysIso(t, -((new Date(t + "T12:00:00Z").getUTCDay() + 6) % 7)) : per === "month" ? t.slice(0, 8) + "01" : dd(u.searchParams.get("a")) || t, b = per === "dates" ? (dd(u.searchParams.get("b")) || t) : t;
+  if (b < a || (Date.parse(b) - Date.parse(a)) / 864e5 > 370) return fail("Choose dates up to a year apart.");
+  const L = (await teamData(me, a, b)).filter(p => rep === "all" || p.id === rep);
+  return json({ a, b, people: L });
+}
+async function teamPost(req, me) {
+  if (!isDirector(me)) return fail("The Team page is for the Director.", 403);
+  const b = await req.json().catch(() => ({}));
+  if (b.action === "remind") { const p = (await teamData(me)).find(x => x.id === b.id); if (!p) return fail("Not found.", 404);
+    const miss = p.duties.filter(d => d.st === "bad").map(d => d.n); await pushSafe([p.id], "change", { title: "From the Director · duties", body: miss.length ? miss.join(" · ") : "Please check your Today list", url: "/#home" }); return json({ ok: true, told: 1 }); }
+  return fail("Unknown action.");
+}
 async function tutorGet(me) {
   if (!isTutor(me)) return fail("This part is for tutors.", 403);
   const d = await tutorData(me), x = await tutorExtras(me, d);
@@ -2686,6 +2751,8 @@ async function handle(req, context) {
     if (req.method === "GET" && path === "tutor") return await tutorGet(me);
     if (req.method === "GET" && path === "master") return await masterGet(req, me);
     if (req.method === "GET" && path === "content") return await contentGet(me);
+    if (req.method === "GET" && path === "team") return await teamGet(req, me);
+    if (req.method === "POST" && path === "team") return await teamPost(req, me);
     if (req.method === "GET" && path === "gates") { const G = await gate(); return json({ g: Object.fromEntries(G.F.map(f => [f.k, { on: G.on(f.k, me), st: G.stage(f.k) }])) }); }
     if (req.method === "POST" && path === "content") return await contentPost(req, me);
     if (req.method === "POST" && path === "tutor") return await tutorPost(req, me);

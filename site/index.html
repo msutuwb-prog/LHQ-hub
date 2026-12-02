@@ -78,6 +78,7 @@ if(/^#import=/.test(location.hash)) location.replace('doc.html' + location.hash)
 <script src="kpix.js"></script>
 <script src="content.js"></script>
 <script src="contentui.js"></script>
+<script src="team.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
@@ -465,6 +466,19 @@ a.ins-row:hover b{text-decoration:underline;text-underline-offset:2px}
 .tt-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tt-wk{width:auto;max-width:100%;padding:8px 10px}
 .tt-stamp{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--surface2,#f2f4f7);border:1px solid var(--line);color:var(--muted)}.tt-stamp.ed{background:var(--am-bg,#fdf3d9);color:var(--am,#7a5400);border-color:transparent}
 .tt-edbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-bottom:12px}
+.tm-c{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}.tm-c.bad{border-color:#e9a39b}
+.tm-hd{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}.tm-hd .t{flex:1;min-width:0}.tm-hd b{display:block;font-size:15px}.tm-hd small{color:var(--muted);font-size:12px}
+.tm-av{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;position:relative}.tm-av i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;border:2px solid var(--surface);background:#9aa3af}.tm-av i.on{background:var(--ok)}.tm-av i.away{background:#e0a106}
+.tm-bar{display:flex;height:8px;border-radius:6px;overflow:hidden;background:var(--line2)}.tm-bar i{display:block}.tm-bar .d{background:var(--ok)}.tm-bar .o{background:#c9d2de}.tm-bar .ov{background:var(--rd)}
+.tm-tl{display:flex;gap:14px;font-size:12px;color:var(--muted);font-weight:700;margin-top:-4px}.tm-tl b{color:var(--ink)}.tm-tl .rd,.tm-tl .rd b{color:var(--rd)}
+.tm-dus{display:flex;flex-direction:column;gap:10px}.tm-du{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:10px;row-gap:1px;align-items:start;font-size:13.5px;line-height:1.35}.tm-du small{grid-column:2;color:var(--muted);font-size:12px}
+.tm-m{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900;color:#fff;margin-top:1px}.tm-m.ok{background:var(--ok)}.tm-m.bad{background:var(--rd)}.tm-m.wait{background:#c9d2de;color:var(--ink)}
+.tm-fg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid var(--line2);padding-top:12px}.tm-fg div{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.3}.tm-fg b{display:block;font-size:16px;color:var(--ink);margin-top:3px;white-space:nowrap}.tm-fg b.rd{color:var(--rd)}
+.tm-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.tm-wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11px;color:var(--muted);font-weight:700}.tm-wk span{display:block;height:22px;border-radius:6px;margin-top:3px;line-height:22px;color:#fff;font-size:12px}.tm-wk .ok{background:var(--ok)}.tm-wk .bad{background:var(--rd)}.tm-wk .wait{background:#c9d2de;color:var(--ink)}.tm-wk .no{background:var(--line2);color:var(--muted)}
+.tm-view{display:flex;align-items:center;gap:10px;background:var(--am-bg,#fdf3d9);color:var(--am,#7a5400);border-radius:12px;padding:9px 12px;font-size:13px;font-weight:700;margin-bottom:12px;position:sticky;top:0;z-index:4}.tm-view button{margin-left:auto;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+.tm-dr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line2)}.card>.tm-dr:first-child{border-top:0}.tm-dr small{display:block;color:var(--muted);font-size:12px}.tm-dr .in{width:90px;text-align:right}
 .co-t{width:100%;border-collapse:collapse;font-size:13px}.co-t th{font-size:11px;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 4px;border-bottom:2px solid var(--brand)}.co-t td{padding:4px;border-bottom:1px solid var(--line2);vertical-align:middle}.co-t td small{display:block;color:var(--muted);font-size:11px}.co-t tr.g td{background:var(--surface2,#f2f4f7)}
 .co-c{all:unset;box-sizing:border-box;cursor:pointer;display:block;min-width:56px;text-align:center;font-weight:800;border-radius:8px;padding:5px 4px;background:linear-gradient(90deg,var(--ok-bg,#e6f4ec) var(--p),transparent var(--p));border:1px solid var(--line)}.co-c small{display:block;font-weight:600;color:var(--muted);font-size:10.5px}
 .co-st button{all:unset;cursor:pointer;font-size:28px;color:var(--line);padding:0 2px}.co-st button.on{color:var(--gold,#f4b223)}
@@ -646,6 +660,7 @@ function render(){
   if(window.PROF){ PROF.after(); if(route.page === 'set' && route.args[0] === 'bdays') PROF.bindSettings(); if(route.page === 'set' && route.args[0] === 'account') PROF.bindMe(); }
   if(window.COMMS) COMMS.after();
   if(window.GATEUI) GATEUI.after(m);
+  if(window.TEAM) TEAM.strip(m);
   if(route.page === 'new') newSheet(route.args[0]);
   if(route.page === 'makeups') makeupSheet(route.args[0]);
   if(route.page === 'tutors' && route.args[0] === 'none' && $('none')) $('none').scrollIntoView();
@@ -654,7 +669,7 @@ function render(){
    A section is a heading (.h2) and the cards under it. Page headers, tabs, filters and wide grids keep the full width. */
 function deskCols(m){
   if(m.classList.contains('narrow') || m.clientWidth < 1000 || m.querySelector(':scope > .dcol')) return;
-  const FULL = el => el.matches('.ph,.crumb,.seg,.tabs,.actf,.filters,.cal-nav,.cal-m,.h3c,.hero,.mcs,.rp-grid,.sw,.tt-top,.tt-edbar,.tt-card,.tt-pub,.tt-key,.mt-f,.mt-ban,.gt-bar,.sec-h,.sec-p,.bz-per,[data-full],script,style') || !!el.querySelector('.tt-g,.cal-m,.h3c,.tt-card');
+  const FULL = el => el.matches('.ph,.crumb,.seg,.tabs,.actf,.filters,.cal-nav,.cal-m,.h3c,.hero,.mcs,.rp-grid,.sw,.tt-top,.tt-edbar,.tt-card,.tt-pub,.tt-key,.mt-f,.mt-ban,.gt-bar,.tm-g,.tm-view,.sec-h,.sec-p,.bz-per,[data-full],script,style') || !!el.querySelector('.tt-g,.cal-m,.h3c,.tt-card');
   /* items: a heading with what follows it, or a card on its own; notes stay with the item above */
   const runs = []; let run = null, item = null;
   [...m.children].forEach(el => {
@@ -827,6 +842,7 @@ function attention(list){
   }
   if(window.BDO){ if(isDir()) BDO.loadSp(); BDO.bdoAttention().concat(BDO.probAttention()).forEach(x => out.push({w:-1, s:{name:x.t}, href:x.href, ico:'clock', col:'--am', sub:x.sub})); }
   if(window.TODAY) TODAY.leaveWaiting().forEach(x => out.push({w:-2, job:'leave' + x.id, s:{name:`Leave to approve · ${x.byN}`}, href:'#everyone/' + x.d, ico:'clock', col:'--am', sub:`${nice(x.d)}${x.d2 && x.d2 !== x.d ? ' – ' + nice(x.d2) : ''}${x.t && x.t !== 'Away' ? ' · ' + x.t : ''}`, btn:['Decide', '#everyone/' + x.d]}));
+  if(window.TEAM && isDir() && (!window.GATE || GATE.on('team', me()))) TEAM.needs().forEach(({p, d}) => out.push({w:-2, s:{name:`${d.n} · ${first(p.name)}`}, href:'#team/' + p.id, ico:'clock', col:'--rd', sub:d.sub, btn: p.away && p.give.length ? ['Reassign', '#team'] : ['Open', '#team/' + p.id]}));
   return out.sort((a, b) => a.w - b.w);
 }
 function cardLink(s){ const c = s.cur; return D('conv=card:' + c.inv.id + (s.lastCard && s.lastCard !== c.card ? '&from=' + s.lastCard.id : '')); }
@@ -957,7 +973,7 @@ P.home = () => {
   const recent = shownDocs(saved).slice().sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)).slice(0, 6);
   const draft = store.get('lhq_draft', null);
   const draftRow = draft && !draft.id && (draft.student || draft.name) ? `<div class="card"><a class="it" href="doc.html#draft"><span class="ico">${ic('edit')}</span><span class="t"><b>Unsaved ${esc(WORD[draft.type || 'quote'].toLowerCase())} · ${esc(draft.student || draft.name)}</b><small>Not saved yet</small></span><span class="tag am">Draft</span></a></div>` : '';
-  return `<div class="ph"><div class="tt"><h1>${greet}${me().name ? '<span class="x-ph">, ' + esc(window.PROF ? PROF.myName() : first(me().name)) + '</span>' : ''}</h1><p>${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]} ${d.getDate()} ${MONTHL[d.getMonth()]}</p></div>
+  return `<div class="ph"><div class="tt"><h1>${greet}${me().name ? '<span class="x-ph">, ' + esc(window.PROF && !window.VIEWAS ? PROF.myName() : first(me().name)) + '</span>' : ''}</h1><p>${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]} ${d.getDate()} ${MONTHL[d.getMonth()]}</p></div>
     <div class="acts"><a class="btn" href="#edithome" title="Edit Home" aria-label="Edit Home">${ic('edit',16)}</a>${can('quotes') || can('receipts') || can('cards') || can('spend') ? `<a class="btn n hnew" href="#new">${ic('plus',16,2.4)} New</a>` : ''}</div></div>
   ${heroHTML(big, m)}
   ${rest.length ? `<div class="mcs chips" data-n="${rest.length}">${rest.map(k => { const c = CARDS[k]; return `<div class="mc" data-go="${typeof c.href === 'function' ? c.href() : c.href}" role="link" tabindex="0" aria-label="${esc(c.t)}"><span class="l">${ic(c.ic,15,2)}${LEAN() && c.s ? c.s : c.t}</span>${c.html(m)}</div>`; }).join('')}</div>` : ''}
@@ -1353,6 +1369,7 @@ P.settle = () => LOSSUI.settlePage();
 P.tmoney = () => LOSSUI.moneyPage();
 P.kpib = (sub) => KPIX.bonusPage(sub);
 P.content = (a, b) => CONTENTUI.route(a, b);
+P.team = (id) => TEAM.page(id);
 P.master = () => MASTER.page();
 P.groups = () => MASTER.groupsPage();
 P.schoolcal = () => MASTER.schoolPage();
@@ -1714,6 +1731,7 @@ LHQSearch.provider = () => {
   if(ppl.length) G.push({g:'People', items: ppl.map(p => ({t:p.name, s:({director:'Director', admin:'Admin', tutor:'Tutor', bdo:'BDO'})[p.role] || p.role, k:p.username || '', href: p.role === 'tutor' || p.tutor ? '#tutors/' + encodeURIComponent(p.name) : allowed('people') ? '#set/people' : '#tutors', ic:`<b style="font-size:11px">${esc(inits(p.name))}</b>`}))});
   const pages = LHQNav.pool().map(([k, l, h]) => ({t:l, href:h.replace('index.html', ''), ic:I({students:'users', docs:'quote', business:'cash', reports:'rep', calendar:'clock', tutors:'users', activity:'list', teach:'list', settings:'layout'}[k] || 'layout')}));
   pages.push({t:'Sessions', k:'confirm dispute settle attendance', href:'#sessions', ic:I('clock')}, {t:'Make-ups', k:'bookings', href:'#bookings', ic:I('clock')}, {t:'Clashes', k:'double booked', href:'#clashes', ic:I('alert')}, {t:'Master timetable', k:'timetable all classes groups holiday', href:'#master', ic:I('clock')}, {t:'Schools\' calendars', k:'school holidays terms exams', href:'#schoolcal', ic:I('clock')}, {t:'Groups', k:'class intake', href:'#groups', ic:I('users')}, {t:'Sessions and losses', k:'behind pace missed owed absent make up', href:'#losses', ic:I('clock')}, {t:'Settle periods', k:'credit refund carry write off owed', href:'#settle', ic:I('cash')}, {t:'Tutors · money', k:'brought in margin net cost', href:'#tmoney', ic:I('cash')}, {t:'KPI bonuses', k:'bonus approve', href:'#kpib', ic:I('cash')}, {t:'Content', k:'content coordinator guide sra ars flashcards map review', href:'#content', ic:I('list')}, {t:'Content reviews', k:'review content approve', href:'#content/reviews', ic:I('list')});
+  if(isDir()) pages.push({t:'Team', k:'staff duties accountant admin bdo coordinator', href:'#team', ic:I('users')});
   if(can('pl') && window.MIN){ const t = today(), q = MIN.periodOf('term', t);
     pages.push({t:'Money in · today', k:'received payments day', href:'#biz/money/d' + t, ic:I('cash')}, {t:'Money in · this week', k:'received payments week', href:'#biz/money/' + MIN.key(MIN.periodOf('week', t)), ic:I('cash')},
       {t:'Money in · this term', k:'received payments school term holiday', href:'#biz/money/' + MIN.key(q), ic:I('cash')}, {t:'Money in · this year', k:'received payments financial year half', href:'#biz/money/' + MIN.key(MIN.periodOf('year', t)), ic:I('cash')}); }
@@ -1773,13 +1791,13 @@ P.rep = (kind, arg) => PERF.page(kind, arg);
 /* ================= settings ================= */
 const SETS = [
   ['Account', [['account','user','My account'],['appearance','layout','Appearance'],['notifications','bell','Notifications'],['bdays','user','Birthdays', () => staffRole()],['problem','alert','Report a problem']]],
-  ['LHQ', [['people','users','People & access', () => isDir() || can('tutors')],['company','bank','Company & bank details', isDir],['payments','cash','Payments & due dates', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['kpi','users','Tutor KPIs', isDir],['teachset','list','Teaching', isDir],['progs','list','Programmes', isDir],['years','list','Years we teach', isDir],['referrals','users','Referrals', isDir],['tsees','user','What tutors see', isDir],['tpay','cash','Tutor pay', isDir],['timetables','clock','Timetables', isDir],['features','key','Features', isDir],['losses','clock','Sessions and losses', isDir],['content','list','Content', () => isDir() || can('content')],['exams','list','Exams', isDir],['tutorinfo','users','Tutors\' contacts', () => isDir() || can('tutors') || can('msgs')]]],
+  ['LHQ', [['people','users','People & access', () => isDir() || can('tutors')],['company','bank','Company & bank details', isDir],['payments','cash','Payments & due dates', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['kpi','users','Tutor KPIs', isDir],['teachset','list','Teaching', isDir],['progs','list','Programmes', isDir],['years','list','Years we teach', isDir],['referrals','users','Referrals', isDir],['tsees','user','What tutors see', isDir],['tpay','cash','Tutor pay', isDir],['timetables','clock','Timetables', isDir],['features','key','Features', isDir],['losses','clock','Sessions and losses', isDir],['content','list','Content', () => isDir() || can('content')],['teamduties','users','Team duties', isDir],['exams','list','Exams', isDir],['tutorinfo','users','Tutors\' contacts', () => isDir() || can('tutors') || can('msgs')]]],
   ['Documents', [['numbering','hash','Numbering', () => can('numbering')],['messages','msg','Messages', () => can('msgs')],['lists','list','Lists', () => can('msgs')]]],
   ['Enrolment & sending', [['enrol','link','Student checklist', () => staffRole()],['sending','wa','Email & WhatsApp', () => staffRole()]]],
   ['Data', [['sandbox','box','Sandbox', () => isDir() || (window.lhqSandbox && lhqSandbox())],['records.html','layout','Shared records', () => isDir()],['backup','box','Backup & restore', () => can('backup')],['move','box','Move pilot data', () => isDir()],['deleted','bin','Recently deleted', () => can('restore')],['demo','restore','Demo data (preview)', () => isDir() && PREVIEW]]],
 ];
 const setVis = ids => SETS.flatMap(([, items]) => items).filter(x => ids.includes(x[0]) && (!x[3] || x[3]()) && (!window.GATE || !GATE.ofSet(x[0]) || GATE.on(GATE.ofSet(x[0]), me())));
-const DETAILS = ['company','payments','hours','terms','bands','exams','kpi','teachset','tsees','progs','years','referrals','tpay','numbering','messages','sending','tutorinfo','enrol','timetables','features','losses','content'], DATA = ['sandbox','records.html','backup','move','deleted','demo'];
+const DETAILS = ['company','payments','hours','terms','bands','exams','kpi','teachset','tsees','progs','years','referrals','tpay','numbering','messages','sending','tutorinfo','enrol','timetables','features','losses','content','teamduties'], DATA = ['sandbox','records.html','backup','move','deleted','demo'];
 /* Lean: 5 places. Things set once sit inside LHQ details; shared records, backups and the bin inside Data */
 const LEAN_SETS = () => [['Account', [['account','user','My account'],['appearance','layout','Appearance'],['notifications','bell','Notifications']].concat(setVis(['bdays']), [['problem','alert','Report a problem']])],
   ['LHQ', setVis(['people']).concat(setVis(DETAILS).length ? [['details','bank','LHQ details']] : [], setVis(['lists']))],
@@ -1835,6 +1853,7 @@ let bandSc = 'al', exTab = 'series', topDraft = null;
 S.tpay = () => TPAYUI.settings();
 S.timetables = () => window.TT ? TT.settingsPage() : '';
 S.losses = () => window.LOSSUI ? LOSSUI.settingsPage() : '';
+S.teamduties = () => window.TEAM ? TEAM.settingsPage() : '';
 S.content = () => window.CONTENTUI ? CONTENTUI.settingsPage() : '';
 S.features = () => window.GATEUI ? GATEUI.settingsPage() : '';
 /* Programmes and Years (Mockup 20b, agreed 22 Nov): one list each for the whole Hub: quotes, cards, Tutor pay, the Plan, enquiries, reports, the Sandbox */

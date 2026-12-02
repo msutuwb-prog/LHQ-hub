@@ -29,7 +29,7 @@
   const typeOf = d => d.type || 'quote';
 
   /* who is signed in, and what they may do */
-  function me(){ const s = store.get('lhq_session', null); return s && s.me || {}; }
+  function me(){ if(window.VIEWAS) return window.VIEWAS; const s = store.get('lhq_session', null); return s && s.me || {}; }   // VIEWAS: the Director seeing someone's view (Team page)
   const isDir = () => me().role === 'director';
   const can = k => isDir() || (me().role === 'admin' && (me().perms || []).includes(k));
   const ROLE = {director:'Director', admin:'Admin', tutor:'Tutor', student:'Student', parent:'Parent', bdo:'BDO'};
