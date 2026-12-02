@@ -11,10 +11,10 @@ window.GATEUI = (function(){
 
   /* after each page: drop links to what this person can't use; tag what's being tested; the "being tested" bar */
   function after(m){
-    if(!G() || !m) return; const me = ME();
+    if(!G() || !m) return; const me = ME(), here = keyOf(location.hash);
     m.querySelectorAll('a[href^="#"]').forEach(a => { const k = keyOf(a.getAttribute('href')); if(!k) return;
       if(!G().on(k, me)){ const row = a.closest('.mcl') || a; row.remove(); return; }
-      const st = G().stage(k); if((st === 'pilot' || st === 'dir') && a.classList.contains('it') && !a.querySelector('.ptag')){ const c = a.querySelector('.chev'); const tag = `<span class="ptag">${st === 'dir' ? 'Testing' : 'Pilot'}</span>`; if(c) c.insertAdjacentHTML('beforebegin', tag); else a.insertAdjacentHTML('beforeend', tag); } });
+      const st = G().stage(k); if(k !== here && (st === 'pilot' || st === 'dir') && a.classList.contains('it') && !a.querySelector('.ptag')){ const c = a.querySelector('.chev'); const tag = `<span class="ptag">${st === 'dir' ? 'Testing' : 'Pilot'}</span>`; if(c) c.insertAdjacentHTML('beforebegin', tag); else a.insertAdjacentHTML('beforeend', tag); } });
     const k = keyOf(location.hash), st = k && G().stage(k);
     if(k && (st === 'pilot' || st === 'dir') && !m.querySelector('.gt-bar')) m.insertAdjacentHTML('beforeend', `<div class="gt-bar" data-full><span class="t"><b>${e(G().BY[k].n)} is being tested</b>Something wrong? Tell LHQ.</span><button class="btn sm" data-gtrep="${k}">Report a problem</button></div>`);
   }
