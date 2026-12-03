@@ -6,7 +6,7 @@ window.TPAYUI = (function(){
   const n = v => Math.round(v || 0).toLocaleString('en-US');
   const mk = n => window.FX && FX.active() ? FX.usd(n || 0) : (n < 0 ? '− ' : '') + 'MWK ' + Math.abs(Math.round(n || 0)).toLocaleString('en-US');
   const ctx = () => ({cards: saved.filter(d => typeOf(d) === 'card'), entries: Object.values(((store.get('lhq_logs', {e: {}}) || {}).e) || {}),
-    classes: (v => Array.isArray(v) ? v : Object.values(v || {}))(store.get('lhq_classes', [])), pay: store.get('lhq_pay', {}) || {}, set: HD.settings || {}, settle: store.get('lhq_settle', {}) || {}, docs: saved, t: HD.today()});
+    classes: (v => Array.isArray(v) ? v : Object.values(v || {}))(store.get('lhq_classes', [])), pay: store.get('lhq_pay', {}) || {}, set: HD.settings || {}, settle: store.get('lhq_settle', {}) || {}, mara: store.get('lhq_mara', {}) || {}, mbk: store.get('lhq_mbk', {}) || {}, docs: saved, t: HD.today()});
   const ym = d => d.slice(0, 7), addM = (m, n) => { const d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
   const enc = encodeURIComponent, dec = s => { try{ return decodeURIComponent(s); }catch(e){ return s; } };
   let last = {};   // what the sheets show

@@ -83,7 +83,7 @@ async function usesDbStore0() {
 /* compare two values whatever order their keys come in (the database keeps keys in its own order) */
 const canon = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x);
 
-const KV_KEYS = ["lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt", "lhq_groups", "lhq_schcal", "lhq_settle", "lhq_content"];
+const KV_KEYS = ["lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt", "lhq_groups", "lhq_schcal", "lhq_settle", "lhq_content", "lhq_mara", "lhq_mbk"];
 
 /* ---------- roles and permissions ---------- */
 const PERMS = ["acct", "content", "bdo", "ann", "quotes", "receipts", "cards", "delete", "restore", "students", "money", "tpay", "tutors", "msgs", "numbering", "backup", "classes", "moveclass", "spend", "pl"];
@@ -98,7 +98,7 @@ const KV_READ = { lhq_fam: p => isDirector(p) || can(p, "students") || can(p, "b
   lhq_sreports: p => isDirector(p) || can(p, "tutors"),
   lhq_prof: p => isDirector(p) || can(p, "students") || can(p, "tutors"),   // profiles hold health notes and pay: LHQ only
   lhq_kpi: p => isDirector(p) || can(p, "tutors"),
-  lhq_pay: p => isDirector(p) || can(p, "tpay"), lhq_content: p => isDirector(p) || can(p, "content") || can(p, "tutors"), lhq_settle: p => isDirector(p) || can(p, "acct") || can(p, "money") || can(p, "tutors"), lhq_asks: p => isDirector(p) || can(p, "tutors"), lhq_school: p => isDirector(p) || can(p, "students") || can(p, "tutors"), lhq_fu: p => isDirector(p) || can(p, "tutors"), lhq_fx: p => isDirector(p) || can(p, "money") || can(p, "money") };   // tutor pay: rules, placements, items, payslips (tutors get their own payslips through /api/hub/pay)   // tutor KPIs: observations, reviews (admin sees them only when the Director switches it on)   // students' daily reports: never tutors (they get averages only)
+  lhq_pay: p => isDirector(p) || can(p, "tpay"), lhq_mara: p => staff(p), lhq_mbk: p => isDirector(p) || can(p, "students") || can(p, "tutors") || can(p, "money"), lhq_content: p => isDirector(p) || can(p, "content") || can(p, "tutors"), lhq_settle: p => isDirector(p) || can(p, "acct") || can(p, "money") || can(p, "tutors"), lhq_asks: p => isDirector(p) || can(p, "tutors"), lhq_school: p => isDirector(p) || can(p, "students") || can(p, "tutors"), lhq_fu: p => isDirector(p) || can(p, "tutors"), lhq_fx: p => isDirector(p) || can(p, "money") || can(p, "money") };   // tutor pay: rules, placements, items, payslips (tutors get their own payslips through /api/hub/pay)   // tutor KPIs: observations, reviews (admin sees them only when the Director switches it on)   // students' daily reports: never tutors (they get averages only)
 const MERGED = ["lhq_spend", "lhq_income"];   // recorded on several devices at once: merged entry by entry
 /* Spending is recorded on several devices at once, so entries are merged one by one (newest wins) instead of the whole list being replaced.
    Deleting marks an entry del:true, so a device that hasn't heard about it yet can't bring it back. */
@@ -351,6 +351,10 @@ async function checkSync(me, upserts, deletes, kv) {
       if (canon((v || {}).ref) !== canon(old.ref) && old.ref) return "Only the Director sets referral discounts.";
     } else if (k === "lhq_away") {
       if (changedKeys(old, v).length && !isDirector(me)) return "Only the Director marks someone away.";
+    } else if (k === "lhq_mara") {
+      if (changedKeys(old, v).length && !(isDirector(me) || can(me, "tutors"))) return "Only the Director or admin with Tutors sets up Marathons.";
+    } else if (k === "lhq_mbk") {
+      if (changedKeys(old, v).length && !(isDirector(me) || can(me, "students") || can(me, "money"))) return "Only the Director or admin changes Marathon bookings.";
     } else if (k === "lhq_settle") {
       if (changedKeys(old, v).length && !(isDirector(me) || can(me, "acct") || can(me, "money"))) return "Only the Director or the accountant settles a period.";
     } else if (k === "lhq_groups") {
@@ -1159,11 +1163,11 @@ async function kpiGet(req, me) {
   return json({ name: me.name, r, label: K.rangeL(r), F, L, st, c: { tg: c.tg, run: c.run, many: c.many }, rev, m, bonus, act: K.active(ctx.set) });
 }
 /* ---------- tutor pay (site/tpay.js): the payslip is worked out here when it's confirmed, and frozen ---------- */
-async function payLib() { await import("../../site/schedule.js"); await schedSet(); await import("../../site/loss.js"); await import("../../site/tpay.js"); return globalThis.TPAY; }
+async function payLib() { await import("../../site/schedule.js"); await schedSet(); await import("../../site/loss.js"); await import("../../site/marathon.js"); await import("../../site/tpay.js"); return globalThis.TPAY; }
 async function payCtx() {
-  const [logs, cls, pay, set, settle, nts] = await Promise.all(["lhq_logs", "lhq_classes", "lhq_pay", "lhq_settings", "lhq_settle", "lhq_notices"].map(k => store().get("kv/" + k, { type: "json" })));
+  const [logs, cls, pay, set, settle, nts, mara, mbk] = await Promise.all(["lhq_logs", "lhq_classes", "lhq_pay", "lhq_settings", "lhq_settle", "lhq_notices", "lhq_mara", "lhq_mbk"].map(k => store().get("kv/" + k, { type: "json" })));
   const docs = (await readAll("doc/")).filter(d => d && !d.del), cards = docs.filter(d => d.type === "card");
-  return { cards, docs, entries: Object.values((logs && logs.e) || {}), classes: Array.isArray(cls) ? cls : Object.values(cls || {}), pay: pay || {}, set: set || {}, settle: settle || {}, notices: nts || {}, t: mwToday() };
+  return { cards, docs, entries: Object.values((logs && logs.e) || {}), classes: Array.isArray(cls) ? cls : Object.values(cls || {}), pay: pay || {}, set: set || {}, settle: settle || {}, notices: nts || {}, mara: mara || {}, mbk: mbk || {}, t: mwToday() };
 }
 async function payGet(req, me) {
   if (!isTutor(me)) return fail("This part is for tutors.", 403);
@@ -1963,6 +1967,65 @@ async function teamPost(req, me) {
     const miss = p.duties.filter(d => d.st === "bad").map(d => d.n); await pushSafe([p.id], "change", { title: "From the Director · duties", body: miss.length ? miss.join(" · ") : "Please check your Today list", url: "/#home" }); return json({ ok: true, told: 1 }); }
   return fail("Unknown action.");
 }
+/* ---------- Marathon (Mockup 29): the public booking page and the tutors' and families' sessions ---------- */
+async function maraLib() { await import("../../site/topics.js").catch(() => {}); await import("../../site/marathon.js"); return globalThis.MARA; }
+async function maraOpen() { const G = await gate(); return G.stage("mara") !== "off"; }
+/* public: the published runs, or one run's timetable with places left (no names of who's booked) */
+async function mpubGet(req) {
+  if (!(await maraOpen())) return fail("Marathon bookings aren't open.", 404);
+  const M = await maraLib(), id = new URL(req.url).searchParams.get("run") || "", [kv, bk] = await Promise.all(["lhq_mara", "lhq_mbk"].map(k => store().get("kv/" + k, { type: "json" })));
+  const R = Object.values(((kv || {}).runs) || {}).filter(r => r && !r.del && r.st === "pub" && (r.sats || []).length && M.addD(r.sats[r.sats.length - 1], 1) >= mwToday());
+  if (!id) return json({ runs: R.map(r => ({ id: r.id, name: r.name, lv: r.lv, from: r.sats[0], to: M.addD(r.sats[r.sats.length - 1], 1), subs: (r.subs || []).map(x => x.sub) })) });
+  const r = R.find(x => x.id === id); if (!r) return fail("That Marathon isn't open for booking.", 404);
+  const docs = (await readAll("doc/")).filter(d => d && !d.del), P = M.places(r, Object.values(bk || {}), docs), A = await addrMap(), t = mwToday();
+  const ses = M.sessions(r).filter(x => x.topic && x.d >= t).map(x => ({ k: x.k, d: x.d, s: x.s, e: x.e, sub: x.sub, topic: x.topic, tip: formalise(x.tip, A, "t"), ton: formalise(x.ton, A, "t"),
+    left: { ip: Math.max(0, M.capOf(r, "ip") - ((P[x.k + "|ip"] || {}).paid || []).length), on: Math.max(0, M.capOf(r, "on") - ((P[x.k + "|on"] || {}).paid || []).length) } }));
+  return json({ run: { id: r.id, name: r.name, lv: r.lv, sats: r.sats, price: r.price || M.DEF.price, len: r.len, pams: (r.pams || []).map(x => ({ id: x.id, name: x.name, kind: x.kind, sub: x.sub, ch: x.ch, tks: x.tks || [], price: +x.price || M.DEF.pamPrice })) }, ses });
+}
+/* public: a booking makes an invoice straight away; paying holds the places */
+async function mpubPost(req, ip) {
+  if (!(await maraOpen())) return fail("Marathon bookings aren't open.", 404);
+  const M = await maraLib(), b = await req.json().catch(() => ({})), txt = (v, n = 120) => String(v || "").trim().slice(0, n), now = Date.now();
+  if (b.action !== "book") return fail("Unknown action.");
+  const rl = (await store().get("kv/lhq_mrl", { type: "json" })) || {}, ipk = crypto.createHash("sha256").update(String(ip || "?")).digest("hex").slice(0, 16), recent = (rl[ipk] || []).filter(x => now - x < 3600e3);
+  if (recent.length >= 6) return fail("Too many bookings from here in the last hour. Please call LHQ on +265 992 525 250.", 429);
+  const kv = (await store().get("kv/lhq_mara", { type: "json" })) || {}, r = (kv.runs || {})[txt(b.run, 40)];
+  if (!r || r.del || r.st !== "pub") return fail("That Marathon isn't open for booking.", 404);
+  const student = txt(b.student, 80), phone = txt(b.phone, 40), email = txt(b.email, 120), par = { name: txt(b.par?.name, 80), phone: txt(b.par?.phone, 40), email: txt(b.par?.email, 120) };
+  if (student.split(/\s+/).length < 2) return fail("Write the student's first name and surname.");
+  if (!phone && !par.phone) return fail("Add a phone number for the student or the parent.");
+  const S = new Map(M.sessions(r).filter(x => x.topic && x.d >= mwToday()).map(x => [x.k, x]));
+  const items = (Array.isArray(b.items) ? b.items : []).slice(0, 60).map(i => ({ k: txt(i.k, 80), mode: i.mode === "on" ? "on" : "ip" })).filter(i => S.has(i.k));
+  const seen = new Set(), its = items.filter(i => { const k = i.k + "|" + i.mode; if (seen.has(k)) return false; seen.add(k); return true; });
+  const pams = (Array.isArray(b.pams) ? b.pams : []).slice(0, 20).map(x => txt(x, 40)).filter(id => (r.pams || []).some(p => p.id === id));
+  if (!its.length && !pams.length) return fail("Pick at least one session.");
+  const docs = (await readAll("doc/")).filter(d => d && !d.del), max = docs.filter(d => d.type === "invoice").reduce((m, d) => Math.max(m, +(String(d.number || "").match(/(\d+)$/) || [0, 0])[1] || 0), 0);
+  const d0 = mwToday(), fmt = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const lines = its.sort((a, c) => a.k.localeCompare(c.k)).map(i => { const x = S.get(i.k); return { desc: `Marathon · ${x.sub} · ${x.topic} · ${fmt(x.d)} ${x.s} · ${M.MODE[i.mode]}`, days: "", sessions: "1", cost: String(M.priceOf(r, i.mode)), prog: "Marathon" }; })
+    .concat(pams.map(id => { const p = r.pams.find(y => y.id === id); return { desc: `Pamphlet · ${p.name} · ${p.sub} · Chapter: ${p.ch}`, days: "", sessions: "1", cost: String(+p.price || M.DEF.pamPrice), prog: "Marathon" }; }));
+  const inv = { id: "d" + crypto.randomBytes(8).toString("hex"), type: "invoice", number: "INV-" + String(max + 1).padStart(4, "0"), date: d0, dueDate: d0, name: par.name || student, student, level: r.lv || "IGCSE", school: txt(b.school, 80),
+    phone: par.phone || phone, email: par.email || email, forWhat: r.name, items: lines, discType: "pct", discValue: "", method: "Bank transfer", plan: "Marathon", tt: "mara", maraRun: r.id };
+  const sys = { id: "web", name: "Marathon booking page", role: "director", perms: [] };
+  const w = await writeDocs(sys, [{ doc: inv }]); if (w && w.error) return fail("Couldn't make the invoice. Please try again.", 409);
+  const num = ((w && w.saved && w.saved[0]) || {}).number || inv.number, id = "b" + crypto.randomBytes(6).toString("hex");
+  await writeKv("lhq_mbk", old => Object.assign({}, old, { [id]: { id, run: r.id, student, yr: txt(b.yr, 20), school: txt(b.school, 80), phone, email, par, items: its, pams, inv: num, invId: inv.id, at: now, ipk } }));
+  await writeKv("lhq_mrl", old => Object.assign({}, old, { [ipk]: recent.concat([now]) }));
+  const tot = lines.reduce((x, l) => x + +l.cost, 0), ids = [...new Set((await idsOfStaff("students")).concat(await idsOfStaff("director")))];
+  if (ids.length) await pushSafe(ids, "change", { title: `Marathon booking · ${student}`, body: `${its.length} session${its.length === 1 ? "" : "s"}${pams.length ? " + " + pams.length + " pamphlet" + (pams.length === 1 ? "" : "s") : ""} · MWK ${tot.toLocaleString("en-US")} · ${num}`, url: "/#mara/" + r.id + "/book" });
+  return json({ ok: true, inv: num, total: tot, items: its.length, pams: pams.length, pay: "Pay by bank, Airtel Money or at the centre, quoting " + num + ". Your places are held once it's paid." });
+}
+/* a tutor's or a family's Marathon sessions (held ones only for families) */
+async function maraFor(name, as) {
+  const M = await maraLib(), [kv, bk] = await Promise.all(["lhq_mara", "lhq_mbk"].map(k => store().get("kv/" + k, { type: "json" }))), out = [], t = addDaysIso(mwToday(), -1);
+  const runs = Object.values(((kv || {}).runs) || {}).filter(r => r && !r.del && r.st === "pub"); if (!runs.length) return out;
+  const docs = as === "family" ? (await readAll("doc/")).filter(d => d && !d.del) : [];
+  for (const r of runs) {
+    const S = new Map(M.sessions(r).map(x => [x.k, x]));
+    if (as === "tutor") { const P = M.places(r, Object.values(bk || {}), (await readAll("doc/")).filter(d => d && !d.del)); S.forEach(x => ["ip", "on"].forEach(m => { if (nk(m === "ip" ? x.tip : x.ton) === nk(name) && x.d >= t && x.topic) out.push({ d: x.d, s: x.s, e: x.e, sub: x.sub, topic: x.topic, mode: m, n: ((P[x.k + "|" + m] || {}).paid || []).length, run: r.name, link: (r.links || {})[x.d + "|" + nk(x.sub)] || "" }); })); }
+    else Object.values(bk || {}).filter(b => b && b.run === r.id && nk(b.student) === nk(name)).forEach(b => { const H = M.held(r, b, docs); (b.items || []).forEach(i => { const x = S.get(i.k); if (x && x.d >= t) out.push({ d: x.d, s: x.s, e: x.e, sub: x.sub, topic: x.topic, mode: i.mode, paid: H.has(i.k + "|" + i.mode), inv: b.inv, run: r.name, link: H.has(i.k + "|" + i.mode) && i.mode === "on" ? (r.links || {})[x.d + "|" + nk(x.sub)] || "" : "" }); }); });
+  }
+  return out.sort((a, b) => (a.d + a.s).localeCompare(b.d + b.s));
+}
 async function tutorGet(me) {
   if (!isTutor(me)) return fail("This part is for tutors.", 403);
   const d = await tutorData(me), x = await tutorExtras(me, d);
@@ -2719,6 +2782,8 @@ async function handle(req, context) {
     if (req.method === "POST" && path === "login") return await login(req);
     if (req.method === "POST" && path === "recover") return await recover(req);
     if (req.method === "GET" && /^cal\//.test(path)) return await calFeed(path);
+    if (req.method === "GET" && path === "mpub") return await mpubGet(req);
+    if (req.method === "POST" && path === "mpub") return await mpubPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "");
     /* the timed reminders from an outside scheduler (a preview has no Netlify timer): /api/hub/tick?key=… at 07:00 and 16:00 */
     if (path === "tick") {
       const k = new URL(req.url).searchParams.get("key") || "";
@@ -2752,6 +2817,7 @@ async function handle(req, context) {
     if (req.method === "GET" && path === "master") return await masterGet(req, me);
     if (req.method === "GET" && path === "content") return await contentGet(me);
     if (req.method === "GET" && path === "team") return await teamGet(req, me);
+    if (req.method === "GET" && path === "mara") { if (!(await gOn("mara", me))) return NOT_ON(); return json({ ses: await maraFor(me.name, isTutor(me) ? "tutor" : "family") }); }
     if (req.method === "POST" && path === "team") return await teamPost(req, me);
     if (req.method === "GET" && path === "gates") { const G = await gate(); return json({ g: Object.fromEntries(G.F.map(f => [f.k, { on: G.on(f.k, me), st: G.stage(f.k) }])) }); }
     if (req.method === "POST" && path === "content") return await contentPost(req, me);

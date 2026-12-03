@@ -26,7 +26,7 @@
 
   /* the syllabuses and their topics (from the topic lists), and the objectives for a topic */
   function syllabi(){ const T = G.TOPICS || {}, out = []; Object.entries(T).forEach(([lv, subs]) => Object.entries(subs || {}).forEach(([sub, x]) => { if(Array.isArray(x)) return;
-    const L = (x.topics || []); let ch = ''; const tks = []; L.forEach(t => { if(t && typeof t === 'object' && t.group){ ch = t.group; return; } if(typeof t === 'string') tks.push({tk: t, ch}); });
+    const L = (x.topics || []); let ch = ''; const tks = []; L.forEach(t => { if(t && typeof t === 'object' && t.group){ ch = t.group; return; } if(t && typeof t === 'object' && t.t){ (t.sub || []).length ? t.sub.forEach(y => tks.push({tk: y.t || String(y), ch: t.t})) : tks.push({tk: t.t, ch: t.t}); return; } if(typeof t === 'string') tks.push({tk: t, ch}); });
     if(tks.length) out.push({id: lv + '|' + sub, lv, sub, code: x.code || '', tks, chs: [...new Set(tks.map(t => t.ch).filter(Boolean))]}); })); return out; }
   const objOf = (obj, sub, tk) => { const o = (obj || {})[nk(sub) + '|' + nk(tk)]; return o && Array.isArray(o.l) ? o.l : []; };
   /* the units a type is made for in a syllabus: each topic, each chapter, or once */

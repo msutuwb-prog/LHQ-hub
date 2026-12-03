@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LHQ Marathon · book your sessions</title>
+<link rel="icon" href="icon-32.png">
+<style>
+:root{--t:#0f766e;--tb:#e6f4f2;--ink:#14213d;--mu:#5b6577;--ln:#e1e6ea;--bg:#f6f8f9}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+.w{max-width:760px;margin:0 auto;padding:18px 16px 120px}header{display:flex;align-items:center;gap:10px;margin-bottom:6px}header b{font-size:22px;letter-spacing:.5px;color:#073763}header b i{color:#f4b223;font-style:normal}
+h1{font-size:24px;margin:8px 0 2px}.sub{color:var(--mu);margin:0 0 14px;font-size:14px}
+select,input{width:100%;padding:11px 12px;border:1px solid #d6dde3;border-radius:11px;background:#fff;font:inherit;color:var(--ink)}label{display:block;font-size:12.5px;font-weight:800;color:var(--mu);margin:10px 0 4px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #d6dde3;border-radius:11px;overflow:hidden;margin:10px 0}.tabs button{border:0;background:#fff;padding:9px 0;font:inherit;font-weight:700;color:var(--mu);cursor:pointer}.tabs button.on{background:var(--t);color:#fff}
+.wk{display:flex;gap:6px;overflow:auto;margin:0 0 10px;padding-bottom:2px}.wk button{border:1px solid #d6dde3;background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer}.wk button.on{border-color:var(--t);color:var(--t)}
+.day{font-weight:800;color:var(--t);margin:14px 2px 6px;font-size:14px}
+.s{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--ln);border-radius:13px;padding:10px 12px;margin-bottom:7px;cursor:pointer}.s .ck{width:21px;height:21px;border-radius:6px;border:2px solid #c3ccd4;flex:none;margin-top:2px;display:grid;place-items:center;color:#fff;font-weight:900}
+.s.on{border-color:var(--t);background:var(--tb)}.s.on .ck{background:var(--t);border-color:var(--t)}.s .t{flex:1;min-width:0}.s b{display:block}.s small{display:block;color:var(--mu);font-size:12.5px}.s .p{font-size:12.5px;font-weight:800;text-align:right;white-space:nowrap}.s .p em{display:block;font-style:normal;color:var(--mu);font-weight:600}.s.full{opacity:.55;cursor:default}
+.warn{background:#fdecea;color:#a1261b;border-radius:11px;padding:9px 11px;font-size:13px;margin:8px 0}
+.box{background:#fff;border:1px solid var(--ln);border-radius:13px;padding:12px 14px;margin:10px 0;font-size:13.5px}.box h3{margin:0 0 6px;font-size:15px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:12px 16px;display:flex;justify-content:center}.bar .in{max-width:760px;width:100%;display:flex;align-items:center;gap:12px}.bar .t{flex:1}.bar small{display:block;color:#b9c3d3;font-size:12.5px}.bar b{font-size:18px}
+.btn{border:0;border-radius:11px;padding:11px 16px;font:inherit;font-weight:800;cursor:pointer;background:var(--t);color:#fff}.btn.g{background:#fff;color:var(--ink);border:1px solid #d6dde3}
+.ok{background:var(--tb);border:1px solid #b9e0db;border-radius:14px;padding:16px;text-align:center}.ok b{display:block;font-size:19px;color:var(--t);margin-bottom:6px}
+.empty{color:var(--mu);text-align:center;padding:24px 10px}.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:520px){.r2{grid-template-columns:1fr}}
+@media print{.bar,.tabs,.wk,select,.noprint{display:none!important}body{background:#fff}}
+</style></head><body><div class="w" id="app"><p class="empty">Loading…</p></div><div class="bar" id="bar" hidden></div>
+<script>
+/* LHQ Marathon booking page (Mockup 29): pick a subject, in person or online, sessions and pamphlets; then details.
+   A booking makes an invoice; paying holds the places (no hold before that). Served by /api/hub/mpub. */
+(function(){
+  const $ = id => document.getElementById(id), e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const mk = n => 'MWK ' + Math.round(n || 0).toLocaleString('en-US'), dl = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'}), ds = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
+  const api = async (q, body) => { const r = await fetch('/api/hub/mpub' + q, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {}); const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.'); return j; };
+  const S = {runs: [], run: null, ses: [], sub: '', mode: 'ip', wk: 0, pick: new Map(), pams: new Set(), step: 1, done: null};
+  const head = '<header><b>LHQ<i>.</i></b><span style="color:#5b6577;font-size:13px">Learning Solutions · Lilongwe</span></header>';
+  async function start(){ try{ const j = await api(''); S.runs = j.runs || []; if(S.runs.length === 1) return open(S.runs[0].id); draw(); }catch(err){ $('app').innerHTML = head + `<p class="empty">${e(err.message)}</p>`; } }
+  async function open(id){ $('app').innerHTML = head + '<p class="empty">Loading the timetable…</p>'; try{ const j = await api('?run=' + encodeURIComponent(id)); S.run = j.run; S.ses = j.ses || []; S.sub = S.sub || [...new Set(S.ses.map(x => x.sub))][0] || ''; draw(); }catch(err){ $('app').innerHTML = head + `<p class="empty">${e(err.message)}</p>`; } }
+  const price = m => +(S.run.price || {})[m] || 0, tot = () => [...S.pick.values()].reduce((s, m) => s + price(m), 0) + [...S.pams].reduce((s, id) => s + ((S.run.pams.find(p => p.id === id) || {}).price || 0), 0);
+  function draw(){ const A = $('app');
+    if(!S.run){ A.innerHTML = head + '<h1>Marathon sessions</h1><p class="sub">Weekend sessions by topic · IGCSE</p>' + (S.runs.map(r => `<div class="s" data-run="${r.id}"><span class="t"><b>${e(r.name)}</b><small>${ds(r.from)} – ${ds(r.to)} · ${r.subs.map(e).join(', ')}</small></span><span class="p">Book ›</span></div>`).join('') || '<p class="empty">No Marathon is open for booking right now. Call LHQ on +265 992 525 250.</p>'); $('bar').hidden = true; return; }
+    if(S.done) return doneView();
+    if(S.step === 2) return details();
+    const subs = [...new Set(S.ses.map(x => x.sub))], weeks = (S.run.sats || []).filter(s => S.ses.some(x => x.d === s || x.d === add(s, 1))), wk = weeks[Math.min(S.wk, weeks.length - 1)];
+    const modes = S.mode === 'both' ? ['ip', 'on'] : [S.mode], L = S.ses.filter(x => x.sub === S.sub && (x.d === wk || x.d === add(wk, 1)));
+    const row = (x, m) => { const k = x.k + '|' + m, on = S.pick.get(x.k) === m, full = x.left[m] <= 0;
+      return `<div class="s${on ? ' on' : ''}${full && !on ? ' full' : ''}" data-k="${e(x.k)}" data-m="${m}"><span class="ck">${on ? '✓' : ''}</span><span class="t"><b>${e(x.topic)}</b><small>${x.s}–${x.e} · ${e(m === 'ip' ? x.tip : x.ton)}</small></span><span class="p">${m === 'ip' ? 'In person' : 'Online'}<em>${full ? 'Full' : x.left[m] + ' place' + (x.left[m] === 1 ? '' : 's') + ' left'} · ${mk(price(m))}</em></span></div>`; };
+    const clash = (() => { const by = {}; [...S.pick.keys()].forEach(k => { const x = S.ses.find(y => y.k === k); if(!x) return; const t = x.d + ' ' + x.s; (by[t] = by[t] || []).push(x); }); return Object.entries(by).filter(([, v]) => v.length > 1); })();
+    const P = (S.run.pams || []).filter(p => p.sub === S.sub);
+    A.innerHTML = head + `<h1>${e(S.run.name)}</h1><p class="sub">${ds(S.run.sats[0])} – ${ds(add(S.run.sats[S.run.sats.length - 1], 1))} · 50-minute sessions · pick any · learning only, no tests</p>
+      <label>Subject</label><select id="sub">${subs.map(x => `<option${x === S.sub ? ' selected' : ''}>${e(x)}</option>`).join('')}</select>
+      <div class="tabs">${[['ip', 'In person'], ['on', 'Online'], ['both', 'Both']].map(([k, l]) => `<button class="${S.mode === k ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
+      <div class="wk">${weeks.map((w, i) => `<button class="${w === wk ? 'on' : ''}" data-wk="${i}">Weekend ${S.run.sats.indexOf(w) + 1} · ${ds(w)}</button>`).join('')}</div>
+      ${[wk, add(wk, 1)].map(d => { const X = L.filter(x => x.d === d); return X.length ? `<div class="day">${dl(d)}</div>` + X.map(x => modes.map(m => row(x, m)).join('')).join('') : ''; }).join('') || '<p class="empty">No sessions this weekend.</p>'}
+      ${clash.map(([t, v]) => `<div class="warn">Clash: ${v.map(x => e(x.sub + ' · ' + x.topic)).join(' and ')} are both ${ds(t.slice(0, 10))} ${t.slice(11)}.</div>`).join('')}
+      ${P.length ? `<div class="box"><h3>Pamphlets · ${e(S.sub)} <span style="color:#5b6577;font-weight:600;font-size:13px">(optional)</span></h3>${P.map(p => `<div class="s${S.pams.has(p.id) ? ' on' : ''}" data-pam="${p.id}"><span class="ck">${S.pams.has(p.id) ? '✓' : ''}</span><span class="t"><b>${e(p.name)}</b><small>${e(p.kind)} · Chapter: ${e(p.ch)}${p.tks.length ? ' · ' + p.tks.map(e).join(', ') : ''}</small></span><span class="p">${mk(p.price)}</span></div>`).join('')}</div>` : ''}
+      ${schedule()}`;
+    bar('Next', () => { if(!S.pick.size && !S.pams.size) return alert('Pick at least one session.'); S.step = 2; draw(); scrollTo(0, 0); }); }
+  function schedule(){ const L = [...S.pick.entries()].map(([k, m]) => ({x: S.ses.find(y => y.k === k), m})).filter(o => o.x).sort((a, b) => (a.x.d + a.x.s).localeCompare(b.x.d + b.x.s));
+    return L.length || S.pams.size ? `<div class="box"><h3>My schedule · ${L.length} session${L.length === 1 ? '' : 's'}</h3>${L.map(o => `${ds(o.x.d)} ${o.x.s} · ${e(o.x.sub)} · ${e(o.x.topic)} · ${o.m === 'ip' ? 'in person' : 'online'}`).join('<br>')}${[...S.pams].map(id => { const p = S.run.pams.find(y => y.id === id); return p ? `<br>Pamphlet · ${e(p.name)} (${e(p.sub)})` : ''; }).join('')}</div>` : ''; }
+  function details(){ const A = $('app'); A.innerHTML = head + `<h1>Your details</h1><p class="sub">So LHQ can send the invoice and, for online sessions, the links</p>
+      <div class="r2"><div><label>Student's first name and surname</label><input id="st" autocomplete="name"></div><div><label>Year · school</label><input id="yr" placeholder="Year 11 · school"></div></div>
+      <div class="r2"><div><label>Student's phone</label><input id="ph" inputmode="tel"></div><div><label>Student's email</label><input id="em" inputmode="email"></div></div>
+      <label>Parent or guardian</label><input id="pn" placeholder="Name"><div class="r2" style="margin-top:8px"><input id="pp" placeholder="Phone" inputmode="tel"><input id="pe" placeholder="Email" inputmode="email"></div>
+      ${schedule()}<p class="sub">Paying holds your places: they go to whoever pays first. If a session fills before you pay, LHQ offers you another one.</p><button class="btn g" id="back">‹ Change sessions</button>`;
+    $('back').onclick = () => { S.step = 1; draw(); };
+    bar('Book', async () => { const v = id => $(id).value.trim(), yrS = v('yr').split('·');
+      try{ $('bar').querySelector('button').disabled = true; const j = await api('', {action: 'book', run: S.run.id, student: v('st'), yr: (yrS[0] || '').trim(), school: (yrS[1] || '').trim(), phone: v('ph'), email: v('em'), par: {name: v('pn'), phone: v('pp'), email: v('pe')}, items: [...S.pick.entries()].map(([k, m]) => ({k, mode: m})), pams: [...S.pams]});
+        S.done = Object.assign(j, {student: v('st')}); draw(); scrollTo(0, 0); }catch(err){ $('bar').querySelector('button').disabled = false; alert(err.message); } }); }
+  function doneView(){ $('app').innerHTML = head + `<div class="ok"><b>Booked · invoice ${e(S.done.inv)}</b>${S.done.items} session${S.done.items === 1 ? '' : 's'}${S.done.pams ? ' + ' + S.done.pams + ' pamphlet' + (S.done.pams === 1 ? '' : 's') : ''} · ${mk(S.done.total)}<br>${e(S.done.pay)}</div>${schedule()}
+      <p class="sub">Questions? Call or WhatsApp LHQ on +265 992 525 250.</p><button class="btn g noprint" onclick="print()">Download my schedule</button>`; $('bar').hidden = true; }
+  function bar(label, fn){ const b = $('bar'); b.hidden = false; const n = S.pick.size; b.innerHTML = `<div class="in"><span class="t"><small>${n} session${n === 1 ? '' : 's'}${S.pams.size ? ' + ' + S.pams.size + ' pamphlet' + (S.pams.size === 1 ? '' : 's') : ''}</small><b>${mk(tot())}</b></span><button class="btn">${label}</button></div>`; b.querySelector('button').onclick = fn; }
+  const add = (d, n) => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd + n)).toISOString().slice(0, 10); };
+  document.addEventListener('click', ev => { const t = ev.target.closest('[data-run],[data-mode],[data-wk],[data-k],[data-pam]'); if(!t) return; const x = t.dataset;
+    if(x.run) return open(x.run); if(x.mode){ S.mode = x.mode; return draw(); } if(x.wk){ S.wk = +x.wk; return draw(); }
+    if(x.pam){ S.pams.has(x.pam) ? S.pams.delete(x.pam) : S.pams.add(x.pam); return draw(); }
+    if(x.k){ if(t.classList.contains('full')) return; if(S.pick.get(x.k) === x.m) S.pick.delete(x.k); else S.pick.set(x.k, x.m); return draw(); } });
+  document.addEventListener('change', ev => { if(ev.target.id === 'sub'){ S.sub = ev.target.value; S.wk = 0; draw(); } });
+  start();
+})();
+</script></body></html>

@@ -230,7 +230,7 @@ window.FAM = (function(){
     comingOf(k).forEach(a => (by[a.d] = by[a.d] || []).push({k:'a', a}));
     const prev = new Date(y, m - 2, 1), next = new Date(y, m, 1), ymOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
     const L = by[sel] || [];
-    return `<div class="ph"><div class="tt"><h1>Calendar</h1></div>${window.TT ? '<a class="btn sm" href="#me/tt">Timetable</a>' : ''}</div>${kidChips()}
+    return `<div class="ph"><div class="tt"><h1>Calendar</h1></div>${window.TT ? '<a class="btn sm" href="#me/tt">Timetable</a>' : ''}${window.MARAUI ? '<a class="btn sm" href="#me/mara">Marathon</a>' : ''}</div>${kidChips()}
       ${window.SPLAN && has('plan') ? `<div class="seg" style="display:flex;margin-bottom:12px">${[['Day','#me/day/' + sel],['Week','#me/week/' + sel],['Month',''],['Year','#me/year/' + sel]].map(([l, h]) => h ? `<a style="flex:1;text-align:center;text-decoration:none" href="${h}">${l}</a>` : `<a style="flex:1;text-align:center;text-decoration:none" class="on">${l}</a>`).join('')}</div>` : ''}
       <div class="cal-nav"><a class="btn sm" href="#me/calendar/${ymOf(prev)}">‹</a><b>${['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1]} ${y}</b><a class="btn sm" href="#me/calendar/${ymOf(next)}">›</a></div>
       <div class="card pad"><div class="f-cal">${['M','T','W','T','F','S','S'].map(x => `<span>${x}</span>`).join('')}${Array(start).fill('<span></span>').join('')}
@@ -333,6 +333,7 @@ window.FAM = (function(){
     if(!data) return emptyNoKids();
     if(sub0 === 'practice') return a1 === 'pack' ? takeHome() : practice();
     if(sub0 === 'calendar') return calendar(a1);
+    if(sub0 === 'mara' && window.MARAUI) return MARAUI.mine('#me/calendar');
     if(sub0 === 'tt' && window.TT){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + TT.famPage(k, isParent(), `<a class="crumb" href="#me/calendar">‹ Calendar</a>`); }
     if(sub0 === 'progress' || sub0 === 'sessions') return progress();
     if(sub0 === 'subject') return subject(decodeURIComponent(a1 || ''));

@@ -431,7 +431,7 @@ window.TUT = (function(){
       body = days.map(x => { const L = byD[x] || [], U = un(x), ER = window.TODAY ? TODAY.calRows(x) : ''; if(calView === 'week' && !L.length && !U.length && !ER) return '';
         return `<div class="h2">${x === t ? 'Today · ' : ''}${WEEKDAY[HD.parseISO(x).getDay()]} ${nice(x)} <em>${L.length || ''}</em></div><div class="card">${ER}${L.map(evRow).join('')}${sharedRows(x, L)}${U.map(u => `<div class="it" style="opacity:.75"><span class="cal-t">${u.s}<small>${u.e}</small></span><span class="t"><b>Not available</b><small>${esc(u.note || '')}</small></span></div>`).join('') || (L.length ? '' : '<p class="empty">No sessions.</p>')}</div>`; }).join('') || '<p class="empty">No sessions this week.</p>';
     }
-    return backHome() + head('Calendar', `Your sessions from your tuition cards${nCl ? ` · <b style="color:var(--rd)">${nCl} clash${nCl === 1 ? '' : 'es'}</b>` : ''}`, `<div class="acts"><button class="btn n" data-cnew="${calView === 'day' ? calDate : ''}">+ Entry</button><a class="btn" href="#teach/master">Master</a><a class="btn" href="#teach/avail">Times I can't teach</a></div>`) + seg + nav + body + (calView === 'day' ? tPlan(calDate, byD[calDate] || []) : '') +
+    return backHome() + head('Calendar', `Your sessions from your tuition cards${nCl ? ` · <b style="color:var(--rd)">${nCl} clash${nCl === 1 ? '' : 'es'}</b>` : ''}`, `<div class="acts"><button class="btn n" data-cnew="${calView === 'day' ? calDate : ''}">+ Entry</button><a class="btn" href="#teach/master">Master</a><a class="btn" href="#teach/mara">Marathon</a><a class="btn" href="#teach/avail">Times I can't teach</a></div>`) + seg + nav + body + (calView === 'day' ? tPlan(calDate, byD[calDate] || []) : '') +
       `<div class="h2">On your phone</div><div class="card pad"><p style="margin:0 0 8px">Your sessions, make-ups, SRAs to give and assessments you set, in Google Calendar or your iPhone. One way; your phone checks every few hours, so check the Hub for anything changed today.</p>
       <div class="acts"><a class="btn n" href="${'webcal://' + location.host + (data.calLink || '')}">Add to my calendar</a><button class="btn" data-tcallink>Copy the link</button></div>
       <p class="note" style="margin:8px 0 0">Google: Other calendars › From URL. iPhone: Settings › Calendar › Accounts › Add Subscribed Calendar. Keep it private.</p></div>`;
@@ -491,6 +491,7 @@ window.TUT = (function(){
     if((!opened || Date.now() - (data.at || 0) > 60000) && !form){ opened = true; fetchData(); }   /* always fresh when the app opens */
     if(sub !== 'log') form = null; if(sub !== 'wa') wform = null; if(sub !== 'marks') mform = null; if(sub !== 'report') rform = null;
     if(!['', undefined, 'student'].includes(sub)) editing = null;
+    if(sub === 'mara') return window.MARAUI ? MARAUI.mine('#teach/cal') : '';
     if(sub === 'content') return window.CONTENTUI ? CONTENTUI.mine(a1) : '';
     if(sub === 'cal') return calPage(a1, a2);
     if(sub === 'master') return back('#teach/cal', 'Calendar') + head('Master timetable', 'Every session at LHQ this week') + (window.MASTER ? MASTER.tutorPage() : '');
