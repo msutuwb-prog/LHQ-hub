@@ -493,6 +493,7 @@ window.TUT = (function(){
     if(!['', undefined, 'student'].includes(sub)) editing = null;
     if(sub === 'mara') return window.MARAUI ? MARAUI.mine('#teach/cal') : '';
     if(sub === 'content') return window.CONTENTUI ? CONTENTUI.mine(a1) : '';
+    if(sub === 'place') return window.TC ? TC.placePage(a1) : '';
     if(sub === 'cal') return calPage(a1, a2);
     if(sub === 'master') return back('#teach/cal', 'Calendar') + head('Master timetable', 'Every session at LHQ this week') + (window.MASTER ? MASTER.tutorPage() : '');
     if(sub === 'avail') return availPage();
@@ -591,7 +592,7 @@ window.TUT = (function(){
       (ed ? '<p class="note" style="margin:-6px 0 12px">Move, remove or add cards.</p>'
         : rep ? `<a class="t-banner ok" href="#teach/report"><span><b>Today's report is in</b>Sent at ${hm(rep.sent)}. You can still log; changes show as edited.</span></a>`
         : `<a class="t-banner" href="#teach/report"><span><b>Daily report due before you leave</b>Reminder between 16:00 and 17:00${G.length ? ` · ${G.length} thing${G.length > 1 ? 's' : ''} still to log` : ''}</span></a>`) +
-      (ed ? '' : todayBlock() + (window.PROF ? PROF.tutorTodo(data.prof) : '') + answersBlock() + toldBlock() + slipBlock() + noticesBlock() + clashesBlock() + comingBlock()) + cardsBlock() + (ed ? '' : saysBlock() + reqsBlock() + `
+      (ed ? '' : todayBlock() + (window.TC ? TC.tutorBlock() : '') + (window.PROF ? PROF.tutorTodo(data.prof) : '') + answersBlock() + toldBlock() + slipBlock() + noticesBlock() + clashesBlock() + comingBlock()) + cardsBlock() + (ed ? '' : saysBlock() + reqsBlock() + `
       <div class="h2">Logged today <em>${L.length}</em></div>${timeline(L)}
       ${G.length ? `<div class="h2">Still to log <em>${G.length}</em></div>${gapCard(G)}` : ''}
       <div class="card">${[['#teach/cal','clock','Calendar','Your week from your tuition cards · clashes · times you can\'t teach'],['#teach/students','users','My students','Sessions had and remaining, make-ups'],['#teach/sra','restore','SRA tracker','Give, collect and print · next 7 days · by student'],['#exams','list','Exam timetable','Every Cambridge paper and its date'],...(data && data.kpiOn ? [['#teach/perf','rep','My performance','Your KPIs · Week and Month']] : []),['#teach/pay','cash','My pay','Payslips to check and sign'],['#teach/content','list','My content','Guides, SRAs and more to write · reviews'],['#teach/profile','user','My profile','Details, availability, qualifications'],['#teach/classes','users','Classes',`${(data.classes || []).length} official class${(data.classes || []).length === 1 ? '' : 'es'}`]].concat(tutorRole() ? [] : [['#teach/report','list','Daily report', rep ? 'Sent today' : 'Due before you leave']]).map(([h, i, b, s]) => `<a class="it" href="${h}"><span class="ico">${ic(i,18)}</span><span class="t"><b>${b}</b><small>${s}</small></span><span class="chev">${ic('chev',16,2)}</span></a>`).join('')}</div>`);

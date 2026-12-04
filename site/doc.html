@@ -2383,7 +2383,12 @@ function route(){
       /* this device hasn't caught up yet: fetch, then fill in the student's details (unless someone has started typing) */
       if(!doc.student && window.hub && hub.pull) hub.pull().then(()=>{ HD.load(); saved = store.get('lhq_saved', []); if(doc.id || doc.student || doc.name) return; fillFromStudent(doc, key); fillForm(); update(); }).catch(()=>{});
     }
-    msg = `New ${WORD[type].toLowerCase()} ${doc.number}` + (doc.student ? ` for ${doc.student}` : '');
+    /* a plan the Tuition Coordinator approved (Mockup 31): subjects, sessions a week, tutor and timetable filled in; admin prices it */
+    if(get('intake')){ const it = (((store.get('lhq_intake', {}) || {}).items) || {})[get('intake')];
+      if(it && it.plan){ const key = studentKey(it.student); if(key) fillFromStudent(doc, key); doc.student = doc.student || it.student; doc.tcIn = it.id; if(it.year && !doc.level) doc.level = it.year;
+        doc.items = (it.plan.subs || []).map(y => ({desc: y.sub, days: String(y.n || 1), sessions: String((+y.n || 1) * 4), cost: ''}));
+        doc.cardNote = [doc.cardNote, 'Plan: ' + (it.plan.subs || []).map(y => `${y.sub} with ${y.tutor}${y.tt ? ', ' + y.tt : ''}`).join(' · ')].filter(Boolean).join('\n'); } }
+    msg = `New ${WORD[type].toLowerCase()} ${doc.number}` + (doc.student ? ` for ${doc.student}` : '') + (doc.tcIn ? ' · from the approved plan: add the prices' : '');
   } else if(get('conv') || get('dup')){
     const [type, id] = get('dup') ? [null, get('dup')] : get('conv').split(':'), s = saved.find(x=>x.id===id);
     if(!s && !route.tried && window.hub && hub.pull){ route.tried = true; hub.pull().then(route, route); return; }

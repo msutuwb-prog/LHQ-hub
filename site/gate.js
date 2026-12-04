@@ -32,12 +32,13 @@
     {k: 'plan', n: 'Plan and five years', a: 'Business', d: 'Year planner, streams, board report', def: 'on', r: [/^#plan/, /^#board/], cards: ['score']},
     {k: 'mara', n: 'Marathon', a: 'Teaching', d: 'Weekend sessions by topic, public booking page, bookings', def: 'dir', r: [/^#mara/, /^#me\/mara/, /^#teach\/mara/]},
     {k: 'team', n: 'Team page', a: 'Business', d: "Key staff's duties, Today lists and figures (Director)", def: 'dir', r: [/^#team/], set: ['teamduties']},
+    {k: 'tcoord', n: 'Tuition Coordinator', a: 'Teaching', d: 'Intake and placement, on plan, observations, complaints, end-of-tuition reviews; Who does what', def: 'dir', r: [/^#tc\b/, /^#teach\/place/, /^#me\/concern/], set: ['who', 'obscrit'], cards: ['tcin', 'tcoff', 'tccmp', 'tcrev']},
     {k: 'content', n: 'Content', a: 'Teaching', d: 'Content map, assigning, reviews, tutors writing', def: 'dir', r: [/^#content/, /^#teach\/content/], set: ['content']},
   ];
   const BY = Object.fromEntries(F.map(x => [x.k, x]));
   /* the launch set (Mockup 30, frame 8); the Director can change it */
   const LAUNCH = {logging: 'on', sra: 'on', famacc: 'on', practice: 'on', spend: 'on', bal: 'on', plan: 'on', dreport: 'pilot', tt: 'pilot', kpi: 'pilot', fams: 'pilot', bdo: 'pilot',
-    master: 'dir', counts: 'dir', pay: 'dir', prep: 'off', kpipay: 'off', settle: 'off', content: 'off'};
+    master: 'dir', counts: 'dir', pay: 'dir', prep: 'off', kpipay: 'off', settle: 'off', content: 'off', tcoord: 'dir'};
 
   let SET = null;
   const setOf = s => (s || SET || readSet() || {}).gate || {};

@@ -95,7 +95,7 @@ window.KPIUI = (function(){
     const sc = {}, draw = () => {
       openSheet(`<div class="hx"><div><h3>Observation</h3><p class="note" style="margin:2px 0 0">${esc(name)}</p></div><button class="ib" data-close>✕</button></div>
         <label class="f"><span>Session</span><select class="in" id="kSes">${S.map((e, i) => `<option value="${i}">${esc(K().dl(e.d))} · ${esc(e.st)} · ${esc(e.sub)}${e.md === 'o' ? ' · online' : ''}</option>`).join('') || '<option value="">No sessions in the last 30 days</option>'}</select></label>
-        ${K().CRIT.map(cr => `<div class="kp-crit"><span>${esc(cr)}</span><div class="kp-sc">${[1,2,3,4,5].map(n => `<button class="${sc[cr] === n ? 'on' : ''}" data-ksc="${esc(cr)}|${n}">${n}</button>`).join('')}</div></div>`).join('')}
+        ${(window.TC ? TC.crit() : K().CRIT).map(cr => `<div class="kp-crit"><span>${esc(cr)}</span><div class="kp-sc">${[1,2,3,4,5].map(n => `<button class="${sc[cr] === n ? 'on' : ''}" data-ksc="${esc(cr)}|${n}">${n}</button>`).join('')}</div></div>`).join('')}
         <label class="f"><span>Notes</span><textarea class="in" id="kObsN" rows="3"></textarea></label><button class="btn n full" id="kObsSave">Save</button>`);
       document.querySelectorAll('[data-ksc]').forEach(b => b.onclick = () => { const [cr, n] = b.dataset.ksc.split('|'); const nt = document.getElementById('kObsN').value, ss = document.getElementById('kSes').value; sc[cr] = sc[cr] === +n ? 0 : +n; draw(); document.getElementById('kObsN').value = nt; document.getElementById('kSes').value = ss; });
       document.getElementById('kObsSave').onclick = async () => { const e = S[+document.getElementById('kSes').value]; if(!e) return toast('Choose the session');

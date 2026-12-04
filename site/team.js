@@ -9,10 +9,11 @@
     acct: [{id: 'bal', n: 'Balances entered', u: 'every working day, by', v: '17:00'}, {id: 'reqs', n: 'Requisitions bought', u: 'within, days of approval', v: 2}, {id: 'slips', n: 'Payslips prepared', u: 'by day of the month', v: 28}],
     admin: [{id: 'mku', n: 'Make-ups confirmed', u: 'within, days', v: 2}, {id: 'arep', n: 'Daily report sent', u: 'every working day, by', v: '17:00'}, {id: 'ren', n: 'Renewal quotes sent', u: 'days before a card ends', v: 7}],
     bdo: [{id: 'fu', n: 'Enquiry follow-ups on time', u: 'days late allowed', v: 0}, {id: 'wrep', n: 'Weekly report sent', u: 'by Friday at', v: '17:00'}],
+    tc: [{id: 'plc', n: 'Plans approved', u: 'within, days of the placement', v: 2}, {id: 'cmp', n: 'Complaints answered', u: 'within, days', v: 2}, {id: 'obs', n: 'Tutors observed', u: 'each tutor, times a term', v: 1}],
     content: [{id: 'rev', n: 'Reviews done', u: 'within, days', v: 3}, {id: 'asg', n: "Next month's content assigned", u: 'by day of the month', v: 25}],
   };
-  const ROLES = {acct: 'Accountant', admin: 'Admin', bdo: 'BDO', content: 'Content Coordinator'};
-  const roleOf = p => { const P = p.perms || []; return P.includes('acct') ? 'acct' : P.includes('bdo') ? 'bdo' : P.includes('content') ? 'content' : 'admin'; };
+  const ROLES = {acct: 'Accountant', admin: 'Admin', bdo: 'BDO', tc: 'Tuition Coordinator', content: 'Content Coordinator'};
+  const roleOf = p => { const P = p.perms || []; return P.includes('acct') ? 'acct' : P.includes('bdo') ? 'bdo' : P.includes('content') ? 'content' : P.includes('tcoord') ? 'tc' : 'admin'; };
   const conf = (set, role) => { const D = (((set || {}).team || {}).duties || {})[role] || {}; return (DUTIES[role] || []).map(d => Object.assign({}, d, {on: D[d.id] ? D[d.id].on !== false : true, v: D[d.id] && D[d.id].v != null && D[d.id].v !== '' ? D[d.id].v : d.v})); };
   G.TEAMD = {DUTIES, ROLES, roleOf, conf};
 })(typeof window !== 'undefined' ? window : globalThis);

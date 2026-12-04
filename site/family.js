@@ -294,6 +294,7 @@ window.FAM = (function(){
       <a class="it" href="#set/notifications"><span class="t"><b>Notifications</b></span><span class="chev">›</span></a>
       <a class="it" href="#me/callink"><span class="t"><b>Calendar link</b><small>Google Calendar or iPhone</small></span><span class="chev">›</span></a>
       <a class="it" href="#set/appearance"><span class="t"><b>Appearance</b><small>Theme, colour, text size${isParent() ? '' : ', Lean or Full'}</small></span><span class="chev">›</span></a>
+      ${window.GATE && GATE.on('tcoord', HD.me()) ? `<a class="it" href="#me/concern"><span class="t"><b>Raise a concern</b><small>About tutoring · LHQ replies within 2 days</small></span><span class="chev">›</span></a>` : ''}
       <a class="it" href="tel:+265992525250"><span class="t"><b>Contact LHQ</b><small>0992 525 250</small></span><span class="chev">›</span></a></div>`;
   }
   const emptyNoKids = () => `<div class="ph"><div class="tt"><h1>Hi ${esc(window.PROF ? PROF.myName() : firstN(me().name))}</h1></div></div>${!data ? `<p class="empty">${err === 'offline' ? 'Offline.' : err ? esc(err) : 'Loading…'}</p>` : '<p class="empty">Your account isn\'t linked to a student yet. Ask LHQ.</p>'}`;
@@ -339,6 +340,7 @@ window.FAM = (function(){
     if(sub0 === 'subject') return subject(decodeURIComponent(a1 || ''));
     if(sub0 === 'payments' && isParent()) return payments();
     if(sub0 === 'more') return more();
+    if(sub0 === 'concern' && window.TC) return TC.famPage((data.kids || []).map(k => k.name || k).filter(Boolean));
     if(sub0 === 'exams'){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + EXUI.myExams(choices(k), crumb('#me/progress', isParent() ? 'Sessions' : 'Progress'), !isParent()); }
     if(sub0 === 'report') return report();
     if(sub0 === 'profile' && window.PROF){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + PROF.famPage(k, isParent() ? 'parent' : 'student', `<a class="crumb" href="#me/more">‹ More</a>`); }

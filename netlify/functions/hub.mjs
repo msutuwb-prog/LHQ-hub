@@ -83,10 +83,10 @@ async function usesDbStore0() {
 /* compare two values whatever order their keys come in (the database keeps keys in its own order) */
 const canon = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x);
 
-const KV_KEYS = ["lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt", "lhq_groups", "lhq_schcal", "lhq_settle", "lhq_content", "lhq_mara", "lhq_mbk"];
+const KV_KEYS = ["lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt", "lhq_groups", "lhq_schcal", "lhq_settle", "lhq_content", "lhq_mara", "lhq_mbk", "lhq_intake", "lhq_results", "lhq_cmp", "lhq_trev"];
 
 /* ---------- roles and permissions ---------- */
-const PERMS = ["acct", "content", "bdo", "ann", "quotes", "receipts", "cards", "delete", "restore", "students", "money", "tpay", "tutors", "msgs", "numbering", "backup", "classes", "moveclass", "spend", "pl"];
+const PERMS = ["acct", "content", "tcoord", "bdo", "ann", "quotes", "receipts", "cards", "delete", "restore", "students", "money", "tpay", "tutors", "msgs", "numbering", "backup", "classes", "moveclass", "spend", "pl"];
 const ADMIN_DEFAULT = ["quotes", "cards", "delete", "restore", "students", "tutors", "msgs", "classes"];
 const TYPE_PERM = { quote: "quotes", invoice: "quotes", receipt: "receipts", card: "cards" };
 // settings fields: lists and wording can be given to admins; everything else (bank, contact, payment rules) is the Director's
@@ -97,8 +97,8 @@ const KV_READ = { lhq_fam: p => isDirector(p) || can(p, "students") || can(p, "b
   lhq_spend: p => can(p, "spend") || can(p, "pl"), lhq_income: p => can(p, "spend") || can(p, "pl"), lhq_budget: p => can(p, "pl"),
   lhq_sreports: p => isDirector(p) || can(p, "tutors"),
   lhq_prof: p => isDirector(p) || can(p, "students") || can(p, "tutors"),   // profiles hold health notes and pay: LHQ only
-  lhq_kpi: p => isDirector(p) || can(p, "tutors"),
-  lhq_pay: p => isDirector(p) || can(p, "tpay"), lhq_mara: p => staff(p), lhq_mbk: p => isDirector(p) || can(p, "students") || can(p, "tutors") || can(p, "money"), lhq_content: p => isDirector(p) || can(p, "content") || can(p, "tutors"), lhq_settle: p => isDirector(p) || can(p, "acct") || can(p, "money") || can(p, "tutors"), lhq_asks: p => isDirector(p) || can(p, "tutors"), lhq_school: p => isDirector(p) || can(p, "students") || can(p, "tutors"), lhq_fu: p => isDirector(p) || can(p, "tutors"), lhq_fx: p => isDirector(p) || can(p, "money") || can(p, "money") };   // tutor pay: rules, placements, items, payslips (tutors get their own payslips through /api/hub/pay)   // tutor KPIs: observations, reviews (admin sees them only when the Director switches it on)   // students' daily reports: never tutors (they get averages only)
+  lhq_kpi: p => isDirector(p) || can(p, "tutors") || can(p, "tcoord"),
+  lhq_pay: p => isDirector(p) || can(p, "tpay"), lhq_intake: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_results: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_cmp: p => isDirector(p) || can(p, "tcoord") || can(p, "tutors") || can(p, "students"), lhq_trev: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "quotes"), lhq_mara: p => staff(p), lhq_mbk: p => isDirector(p) || can(p, "students") || can(p, "tutors") || can(p, "money"), lhq_content: p => isDirector(p) || can(p, "content") || can(p, "tutors"), lhq_settle: p => isDirector(p) || can(p, "acct") || can(p, "money") || can(p, "tutors"), lhq_asks: p => isDirector(p) || can(p, "tutors"), lhq_school: p => isDirector(p) || can(p, "students") || can(p, "tutors"), lhq_fu: p => isDirector(p) || can(p, "tutors"), lhq_fx: p => isDirector(p) || can(p, "money") || can(p, "money") };   // tutor pay: rules, placements, items, payslips (tutors get their own payslips through /api/hub/pay)   // tutor KPIs: observations, reviews (admin sees them only when the Director switches it on)   // students' daily reports: never tutors (they get averages only)
 const MERGED = ["lhq_spend", "lhq_income"];   // recorded on several devices at once: merged entry by entry
 /* Spending is recorded on several devices at once, so entries are merged one by one (newest wins) instead of the whole list being replaced.
    Deleting marks an entry del:true, so a device that hasn't heard about it yet can't bring it back. */
@@ -351,6 +351,8 @@ async function checkSync(me, upserts, deletes, kv) {
       if (canon((v || {}).ref) !== canon(old.ref) && old.ref) return "Only the Director sets referral discounts.";
     } else if (k === "lhq_away") {
       if (changedKeys(old, v).length && !isDirector(me)) return "Only the Director marks someone away.";
+    } else if (["lhq_intake", "lhq_results", "lhq_cmp", "lhq_trev"].includes(k)) {
+      if (changedKeys(old, v).length && !(isDirector(me) || can(me, "tcoord") || can(me, "students") || can(me, "tutors"))) return "You don't have permission to change that.";
     } else if (k === "lhq_mara") {
       if (changedKeys(old, v).length && !(isDirector(me) || can(me, "tutors"))) return "Only the Director or admin with Tutors sets up Marathons.";
     } else if (k === "lhq_mbk") {
@@ -633,7 +635,7 @@ async function schedSet() { await import("../../site/schedule.js"); globalThis.S
    publishing writes the one-off changes, puts "from now on" changes onto the tuition card, and tells the student, the parent
    (Settings) and each tutor involved once, with only their own lines. */
 async function ttKv() { return (await store().get("kv/lhq_tt", { type: "json" })) || {}; }
-const ttMay = (me, set) => { const w = ((set || {}).tt || {}).who || "admin"; return isDirector(me) || (w !== "dir" && can(me, "tutors")) || (w === "coord" && /coord/i.test(me.role || "")); };
+const ttMay = (me, set) => { const w = ((set || {}).tt || {}).who || "admin"; return isDirector(me) || (w !== "dir" && can(me, "tutors")) || (w === "coord" && (/coord/i.test(me.role || "") || can(me, "tcoord"))); };
 /* a term card that runs into a holiday: it ends the day before, or it continues after (its end moves later by the holiday's length).
    Parents don't always renew straight after a holiday, so ending is a real choice, made per card. */
 async function ttHolCard(b, me) {
@@ -1289,11 +1291,11 @@ async function kpiPost(req, me) {
     await writeKv("lhq_kpi", old => { const o = Object.assign({ rev: {} }, old); o.rev = Object.assign({}, o.rev); if (o.rev[key]) o.rev[key] = Object.assign({}, o.rev[key], { seen: now }); return o; });
     return json({ ok: true });
   }
-  if (!isDirector(me)) return fail("Only the Director can change tutor KPIs.", 403);
+  if (!isDirector(me) && !(b.action === "obs" && can(me, "tcoord"))) return fail("Only the Director can change tutor KPIs.", 403);
   const tutor = String(b.tutor || "").trim().slice(0, 80);
   if (b.action === "obs") {
     if (!tutor || !/^\d{4}-\d{2}-\d{2}$/.test(String(b.d || ""))) return fail("Choose the session.");
-    const c = {}; K.CRIT.forEach(x => { const v = +((b.c || {})[x]); if (v >= 1 && v <= 5) c[x] = v; });
+    const c = {}, setK = ((await store().get("kv/lhq_settings", { type: "json" })) || {}).kpi || {}; ((Array.isArray(setK.crit) && setK.crit.length) ? setK.crit : K.CRIT).forEach(x => { const v = +((b.c || {})[x]); if (v >= 1 && v <= 5) c[x] = v; });
     if (!Object.keys(c).length) return fail("Score at least one part.");
     const id = "ob" + now.toString(36);
     await writeKv("lhq_kpi", old => { const o = Object.assign({}, old); o.obs = Object.assign({}, o.obs, { [id]: { id, tutor, d: b.d, st: String(b.st || "").slice(0, 80), sub: String(b.sub || "").slice(0, 60), md: b.md === "online" ? "online" : "in person", c, n: String(b.n || "").trim().slice(0, 500), by: me.name, at: now } }); return o; });
@@ -1905,7 +1907,7 @@ async function contentPost(req, me) {
 /* ---------- The Director's Team page (Mockup 26): key staff, their Today, duties checked by the Hub, figures ---------- */
 async function teamData(me, a0, b0) {
   await import("../../site/team.js"); const TD = globalThis.TEAMD, t = mwToday(), now = Date.now();
-  const [set, bal, reqs, mus, pay, cont, enq, areps, jobs, cal] = await Promise.all(["lhq_settings", "lhq_bal", "lhq_reqs", "lhq_makeups", "lhq_pay", "lhq_content", "lhq_enq", "lhq_areps", "lhq_jobs", "lhq_cal"].map(k => store().get("kv/" + k, { type: "json" })));
+  const [set, bal, reqs, mus, pay, cont, enq, areps, jobs, cal, intk, cmps, kpiS] = await Promise.all(["lhq_settings", "lhq_bal", "lhq_reqs", "lhq_makeups", "lhq_pay", "lhq_content", "lhq_enq", "lhq_areps", "lhq_jobs", "lhq_cal", "lhq_intake", "lhq_cmp", "lhq_kpi"].map(k => store().get("kv/" + k, { type: "json" })));
   const docs = (await readAll("doc/")).filter(d => d && !d.del), P = (await getPeople()).filter(p => p && p.active !== false && p.role === "admin");
   const J = Object.values(((jobs || {}).items) || {}).filter(j => j && !j.del), C = Object.values(((cal || {}).items) || {}).filter(Boolean), AR = Object.values(areps || {}).filter(Boolean), E = Object.values(enq || {}).filter(x => x && !x.del && x.stage);
   const mins = v => { const m = /^(\d{1,2}):(\d{2})/.exec(String(v || "")); return m ? +m[1] * 60 + +m[2] : 17 * 60; }, nowMin = (() => { const d = new Date(now + 2 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); })();
@@ -1914,8 +1916,11 @@ async function teamData(me, a0, b0) {
   const daily = (has, v) => { const wk = daysIn(mon, addDaysIso(mon, 6)).map((d, i) => ({ l: WD[i], st: dow(d) === 0 ? "no" : d > t ? "no" : has(d) ? "ok" : d === t ? (nowMin < mins(v) ? "wait" : "bad") : "bad" })); return wk; };
   const fmtMk = n => "MWK " + (n >= 1e6 ? (n / 1e6).toFixed(1) + "m" : n >= 1e3 ? Math.round(n / 1e3) + "k" : Math.round(n));
   const range = daysIn(a0 || t, b0 || t);
+  /* Settings › Who does what: a job given to the Tuition Coordinator takes its duty with it (make-ups, renewals) */
+  let hasTC = false; for (const p of P) if ((p.perms || []).includes("tcoord") && await gOn("tcoord", p)) hasTC = true; const owner = j => hasTC ? (((set || {}).who || {})[j] || "tc") : "admin", MOVED = { mku: "mu", ren: "renew" };
   return P.map(p => {
-    const role = TD.roleOf(p), L = TD.conf(set || {}, role).filter(d => d.on), duties = [], figs = [], give = [];
+    const role = TD.roleOf(p), duties = [], figs = [], give = [];
+    const L = (role === "admin" ? TD.conf(set || {}, "admin").filter(d => !(MOVED[d.id] && owner(MOVED[d.id]) === "tc")) : role === "tc" ? TD.conf(set || {}, "tc").concat(TD.conf(set || {}, "admin").filter(d => MOVED[d.id] && owner(MOVED[d.id]) === "tc")) : TD.conf(set || {}, role)).filter(d => d.on);
     const lv = C.find(x => x.by === p.id && x.kind === "leave" && x.d <= t && (x.d2 || x.d) >= t && !(x.leave && x.leave.st === "no"));
     const myJ = J.filter(j => j.to === p.id && jobDue(j, t)), today = { n: myJ.length, done: myJ.filter(j => jobDone(j, t)).length, late: myJ.filter(j => !j.rep && j.d < t && !j.doneD).length };
     const counts = { ok: 0, miss: 0 }, put = (d, st, sub, wk, rule, okN, missN) => duties.push({ id: d.id, n: d.n, st, sub, wk, rule, ok: okN != null ? okN : st === "ok" ? 1 : 0, miss: missN != null ? missN : st === "bad" ? 1 : 0 });
@@ -1936,6 +1941,10 @@ async function teamData(me, a0, b0) {
         put(d, sent ? "ok" : dl ? "bad" : "wait", sent ? "sent this week" : `due Friday ${d.v}`, null, `by Friday ${d.v}`); }
       if (d.id === "rev") { const R = Object.values(((cont || {}).p) || {}).filter(x => x && !x.del && x.st === "submitted"), old = R.map(x => (now - ((x.sub || []).slice(-1)[0] || now)) / 864e5), late = old.filter(x => x > (+d.v || 3)).length;
         put(d, late ? "bad" : "ok", R.length ? `${R.length} waiting · oldest ${Math.floor(Math.max(...old))} days` : "none waiting", null, `within ${d.v} days`); }
+      if (d.id === "plc") { const I = Object.values(((intk || {}).items) || {}).filter(x => x && !x.del && x.st === "approve"), late = I.filter(x => x.place && now - (x.place.at || now) > (+d.v || 2) * 864e5); put(d, late.length ? "bad" : "ok", late.length ? `${late.length} waiting over ${d.v} days` : `${I.length} to approve · none late`, null, `within ${d.v} days`); }
+      if (d.id === "cmp") { const R = Object.values(cmps || {}).filter(x => x && x.state !== "closed" && !x.repAt), late = R.filter(x => now - (x.at || now) > (+d.v || 2) * 864e5); put(d, late.length ? "bad" : "ok", late.length ? `${late.length} without a reply over ${d.v} days` : `${R.length} open · none late`, null, `within ${d.v} days`); }
+      if (d.id === "obs") { const tm = t.slice(0, 4) + "-" + (+t.slice(5, 7) <= 4 ? "01" : +t.slice(5, 7) <= 8 ? "05" : "09") + "-01", O = Object.values(((kpiS || {}).obs) || {}).filter(o => o && o.d >= tm), tutN = new Set(docs.filter(c => c.type === "card" && c.periodEnd >= t).flatMap(c => (c.subjects || []).map(x => nk(x.tutor)).filter(Boolean))), seen = new Set(O.map(o => nk(o.tutor)));
+        const left = [...tutN].filter(x => !seen.has(x)).length; put(d, left ? "wait" : "ok", `${tutN.size - left} of ${tutN.size} tutors observed this term`, null, `${d.v} a term`); }
       if (d.id === "asg") { const nm = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7), 1)).toISOString().slice(0, 7), has = Object.values(((cont || {}).p) || {}).some(x => x && !x.del && String(x.due || "").startsWith(nm)), dl = +t.slice(8) >= (+d.v || 25);
         put(d, has ? "ok" : dl ? "bad" : "wait", has ? "done" : `due the ${d.v}th`, null, `by the ${d.v}th`); }
     }
@@ -1944,6 +1953,7 @@ async function teamData(me, a0, b0) {
     if (role === "acct") { const rin = sumT("receipt", x => x.date === t).reduce((s, x) => s + amt(x), 0); figs.push({ l: "In today", v: fmtMk(rin) }, { l: "Requisitions open", v: String(Object.values(reqs || {}).filter(x => x && ["priced", "approved", "asked"].includes(x.s)).length) }, { l: "Balances today", v: Object.keys(((bal || {}).d || {})[t] || {}).length ? "entered" : "not yet", bad: !Object.keys(((bal || {}).d || {})[t] || {}).length }); }
     if (role === "admin") figs.push({ l: "Quotes today", v: String(sumT("quote", x => x.date === t).length) }, { l: "Make-ups to confirm", v: String(Object.values(mus || {}).filter(x => x && (!x.status || x.status === "asked")).length) }, { l: "Cards ending this week", v: String(docs.filter(c => c.type === "card" && c.periodEnd >= t && c.periodEnd <= addDaysIso(t, 7)).length) });
     if (role === "bdo") { const wk = E.filter(x => (x.d || "") >= mon), fu = E.filter(x => !["enrolled", "lost"].includes(x.stage) && x.follow && x.follow <= t); figs.push({ l: "Enquiries", v: String(wk.length) }, { l: "Enrolled", v: String(E.filter(x => x.stage === "enrolled" && (x.d || "").slice(0, 7) === t.slice(0, 7)).length) }, { l: "Follow-ups", v: String(fu.length), bad: fu.length > 0 }); }
+    if (role === "tc") { const I = Object.values(((intk || {}).items) || {}).filter(x => x && !x.del && x.st !== "done"); figs.push({ l: "Intake", v: String(I.length) }, { l: "Plans to approve", v: String(I.filter(x => x.st === "approve").length) }, { l: "Complaints open", v: String(Object.values(cmps || {}).filter(x => x && x.state !== "closed").length), bad: Object.values(cmps || {}).some(x => x && x.state === "new") }); }
     if (role === "content") { const V = Object.values(((cont || {}).p) || {}).filter(x => x && !x.del); figs.push({ l: "To review", v: String(V.filter(x => x.st === "submitted").length) }, { l: "Overdue", v: String(V.filter(x => !["approved", "submitted"].includes(x.st) && x.due < t).length) }, { l: "Open", v: String(V.filter(x => x.st !== "approved").length) }); }
     const jobsL = myJ.map(j => ({ what: j.what, from: j.by === p.id ? "theirs" : "from " + (j.byN || "LHQ"), done: jobDone(j, t), late: !j.rep && j.d < t && !j.doneD }));
     const days = range.map(d => { const L2 = J.filter(j => j.to === p.id && jobDue(j, d)); return { d, n: L2.length, done: L2.filter(j => jobDone(j, d)).length, late: L2.filter(j => !j.rep && j.d < d && !(j.doneD && j.doneD <= d)).length, rep: AR.some(r => r.by === p.id && r.d === d) }; });
@@ -2026,6 +2036,67 @@ async function maraFor(name, as) {
   }
   return out.sort((a, b) => (a.d + a.s).localeCompare(b.d + b.s));
 }
+/* ---------- The Tuition Coordinator (Mockup 31): placements by tutors, complaints from families ---------- */
+const TC_JOBS = ["intake", "mu", "disp", "tt", "trep", "hol", "cmp", "renew"];
+/* who owns a job (Settings › Who does what): the ids to tell. Until a Tuition Coordinator exists, everything stays with admin. */
+async function jobIds(job) {
+  const set = (await store().get("kv/lhq_settings", { type: "json" })) || {}, who = set.who || {}, P = (await getPeople()).filter(p => p && p.active !== false);
+  const tc0 = P.filter(p => (p.perms || []).includes("tcoord")), tc = []; for (const p of tc0) if (await gOn("tcoord", p)) tc.push(p); const owner = (tc.length ? who[job] || "tc" : "admin");
+  const dir = P.filter(p => p.role === "director").map(p => p.id), copy = who.copy !== false;
+  const ids = owner === "tc" ? tc.map(p => p.id) : owner === "director" ? dir : P.filter(p => p.role === "admin" && !(p.perms || []).includes("tcoord") && ((p.perms || []).includes("students") || (p.perms || []).includes("tutors"))).map(p => p.id);
+  return [...new Set(ids.concat(copy || owner === "director" ? dir : []))];
+}
+async function placeGet(me) {
+  if (!isTutor(me)) return fail("This part is for tutors.", 403);
+  if (!(await gOn("tcoord", me))) return NOT_ON();
+  const I = ((await store().get("kv/lhq_intake", { type: "json" })) || {}).items || {};
+  return json({ items: Object.values(I).filter(x => x && !x.del && nk(x.placer) === nk(me.name) && ["place"].includes(x.st)) });
+}
+async function placePost(req, me) {
+  if (!(await gOn("tcoord", me))) return NOT_ON();
+  const b = await req.json().catch(() => ({})), txt = (v, n = 200) => String(v || "").trim().slice(0, n), now = Date.now();
+  if (staff(me)) { /* the Coordinator (or whoever owns intake): add a student to intake and/or ask a tutor to place them */
+    if (!(isDirector(me) || can(me, "tcoord") || can(me, "students") || can(me, "tutors"))) return fail("You don't have permission to do that.", 403);
+    const id = txt(b.id, 40); if (!/^in[a-z0-9]+$/.test(id)) return fail("Bad id.");
+    const cur = (((await store().get("kv/lhq_intake", { type: "json" })) || {}).items || {})[id], placer = txt(b.placer, 80), due = /^\d{4}-\d{2}-\d{2}$/.test(b.due || "") ? b.due : "";
+    if (!cur && !txt(b.student, 80)) return fail("Name the student.");
+    const add = cur ? {} : { id, student: txt(b.student, 80), year: txt(b.year, 30), subs: (Array.isArray(b.subs) ? b.subs : []).slice(0, 8).map(x => txt(x, 60)).filter(Boolean), by: me.name, at: now };
+    await writeKv("lhq_intake", old => { const o = Object.assign({ items: {} }, old); o.items = Object.assign({}, o.items); o.items[id] = Object.assign({}, o.items[id], add, { placer, due, st: placer ? "place" : (cur ? cur.st : "ready"), upd: now, updBy: me.name }); return o; });
+    if (placer) { const st = (cur || add).student; await pushSafe(await idsOfTutor(placer), "change", { title: `Place ${st}`, body: `Asked by ${me.name.split(" ")[0]} · due ${due || "soon"}`, url: "/#teach/place/" + id }); }
+    return json({ ok: true, id });
+  }
+  if (!isTutor(me)) return fail("This part is for tutors.", 403);
+  const I = ((await store().get("kv/lhq_intake", { type: "json" })) || {}).items || {}, x = I[txt(b.id, 40)];
+  if (!x || x.del || nk(x.placer) !== nk(me.name)) return fail("That placement isn't yours.", 404);
+  const subs = (Array.isArray(b.subs) ? b.subs : []).slice(0, 8).map(y => ({ sub: txt(y.sub, 60), pct: y.pct === "" || y.pct == null ? null : Math.max(0, Math.min(100, +y.pct || 0)), grade: txt(y.grade, 10), pred: txt(y.pred, 10), weak: txt(y.weak, 300), n: Math.max(1, Math.min(10, +y.n || 1)), len: Math.max(30, Math.min(180, +y.len || 60)), target: txt(y.target, 10) })).filter(y => y.sub);
+  if (!subs.length) return fail("Add at least one subject.");
+  const place = { yr: txt(b.yr, 20), school: txt(b.school, 80), exam: txt(b.exam, 60), prog: txt(b.prog, 30), subs, note: txt(b.note, 800), by: me.name, at: now };
+  await writeKv("lhq_intake", old => { const o = Object.assign({ items: {} }, old); o.items = Object.assign({}, o.items); o.items[x.id] = Object.assign({}, o.items[x.id], { place, st: "approve" }); return o; });
+  const ids = await jobIds("intake"); if (ids.length) await pushSafe(ids, "change", { title: `${me.name} placed ${x.student}`, body: subs.map(y => `${y.sub} ${y.n} a week`).join(" · ") + " · approve the plan", url: "/#tc/intake" });
+  return json({ ok: true });
+}
+/* families: a complaint about tutoring goes to the Tuition Coordinator first (Settings › Who does what) */
+async function cmpPost(req, me) {
+  if (staff(me)) { /* the Coordinator (or whoever owns complaints) replies: saved, and the family gets a notification */
+    if (!(isDirector(me) || can(me, "tcoord") || can(me, "tutors"))) return fail("You don't have permission to do that.", 403);
+    const b = await req.json().catch(() => ({})), C = (await store().get("kv/lhq_cmp", { type: "json" })) || {}, x = C[String(b.id || "")];
+    if (!x) return fail("Not found.", 404);
+    const reply = String(b.reply || "").trim().slice(0, 1500), how = ["talk", "change", "no"].includes(b.how) ? b.how : (x.how || ""), close = !!b.close, now = Date.now();
+    await writeKv("lhq_cmp", old => { const o = Object.assign({}, old); o[x.id] = Object.assign({}, o[x.id], { how, state: close ? "closed" : "handling", by: me.name }, reply ? { reply, repAt: now } : {}, close ? { closedAt: now } : {}); return o; });
+    if (reply && x.fromId) await pushSafe([x.fromId], "change", { title: "LHQ replied to your concern", body: reply.slice(0, 120), url: "/#me/concern" });
+    return json({ ok: true });
+  }
+  if (!["student", "parent"].includes(me.role)) return fail("This part is for families.", 403);
+  if (!(await gOn("tcoord", me))) return NOT_ON();
+  const b = await req.json().catch(() => ({})), txt = (v, n = 200) => String(v || "").trim().slice(0, n), now = Date.now(), note = txt(b.note, 1500);
+  if (note.length < 5) return fail("Say what happened.");
+  const id = "cp" + crypto.randomBytes(5).toString("hex"), kid = txt(b.st, 80);
+  const rec = { id, from: me.name, fromId: me.id, role: me.role, st: kid, sub: txt(b.sub, 60), tutor: txt(b.tutor, 80), kind: ["tutoring", "timing", "money", "other"].includes(b.kind) ? b.kind : "tutoring", note, at: now, state: "new" };
+  await writeKv("lhq_cmp", old => Object.assign({}, old, { [id]: rec }));
+  const ids = rec.kind === "money" ? await idsOfStaff("quotes") : await jobIds("cmp"); if (ids.length) await pushSafe(ids, "change", { title: `Complaint · ${kid || me.name}`, body: `${rec.sub ? rec.sub + " · " : ""}${note.slice(0, 90)}`, url: "/#tc/cmp" });
+  return json({ ok: true, text: "Received ✓ · LHQ will reply within 2 days" });
+}
+async function cmpMine(me) { const C = Object.values((await store().get("kv/lhq_cmp", { type: "json" })) || {}).filter(x => x && x.fromId === me.id); return json({ items: C.map(x => ({ id: x.id, st: x.st, sub: x.sub, note: x.note, at: x.at, state: x.state, reply: x.reply || "", repAt: x.repAt || 0 })) }); }
 async function tutorGet(me) {
   if (!isTutor(me)) return fail("This part is for tutors.", 403);
   const d = await tutorData(me), x = await tutorExtras(me, d);
@@ -2816,6 +2887,10 @@ async function handle(req, context) {
     if (req.method === "GET" && path === "tutor") return await tutorGet(me);
     if (req.method === "GET" && path === "master") return await masterGet(req, me);
     if (req.method === "GET" && path === "content") return await contentGet(me);
+    if (req.method === "GET" && path === "place") return await placeGet(me);
+    if (req.method === "POST" && path === "place") return await placePost(req, me);
+    if (req.method === "POST" && path === "cmp") return await cmpPost(req, me);
+    if (req.method === "GET" && path === "cmp") return await cmpMine(me);
     if (req.method === "GET" && path === "team") return await teamGet(req, me);
     if (req.method === "GET" && path === "mara") { if (!(await gOn("mara", me))) return NOT_ON(); return json({ ses: await maraFor(me.name, isTutor(me) ? "tutor" : "family") }); }
     if (req.method === "POST" && path === "team") return await teamPost(req, me);
