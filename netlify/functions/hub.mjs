@@ -83,10 +83,10 @@ async function usesDbStore0() {
 /* compare two values whatever order their keys come in (the database keeps keys in its own order) */
 const canon = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x);
 
-const KV_KEYS = ["lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt", "lhq_groups", "lhq_schcal", "lhq_settle", "lhq_content", "lhq_mara", "lhq_mbk", "lhq_intake", "lhq_results", "lhq_cmp", "lhq_trev", "lhq_mask", "lhq_mchg", "lhq_mlog"];
+const KV_KEYS = ["lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt", "lhq_groups", "lhq_schcal", "lhq_settle", "lhq_content", "lhq_mara", "lhq_mbk", "lhq_intake", "lhq_results", "lhq_cmp", "lhq_trev", "lhq_mask", "lhq_mchg", "lhq_mlog", "lhq_adv", "lhq_fund", "lhq_risk"];
 
 /* ---------- roles and permissions ---------- */
-const PERMS = ["acct", "content", "tcoord", "bdo", "ann", "quotes", "receipts", "cards", "delete", "restore", "students", "money", "tpay", "tutors", "msgs", "numbering", "backup", "classes", "moveclass", "spend", "pl"];
+const PERMS = ["advisor", "acct", "content", "tcoord", "bdo", "ann", "quotes", "receipts", "cards", "delete", "restore", "students", "money", "tpay", "tutors", "msgs", "numbering", "backup", "classes", "moveclass", "spend", "pl"];
 const ADMIN_DEFAULT = ["quotes", "cards", "delete", "restore", "students", "tutors", "msgs", "classes"];
 const TYPE_PERM = { quote: "quotes", invoice: "quotes", receipt: "receipts", card: "cards" };
 // settings fields: lists and wording can be given to admins; everything else (bank, contact, payment rules) is the Director's
@@ -98,7 +98,7 @@ const KV_READ = { lhq_fam: p => isDirector(p) || can(p, "students") || can(p, "b
   lhq_sreports: p => isDirector(p) || can(p, "tutors"),
   lhq_prof: p => isDirector(p) || can(p, "students") || can(p, "tutors"),   // profiles hold health notes and pay: LHQ only
   lhq_kpi: p => isDirector(p) || can(p, "tutors") || can(p, "tcoord"),
-  lhq_pay: p => isDirector(p) || can(p, "tpay"), lhq_intake: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_results: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_cmp: p => isDirector(p) || can(p, "tcoord") || can(p, "tutors") || can(p, "students"), lhq_trev: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "quotes"), lhq_mara: p => staff(p), lhq_mask: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_mchg: p => staff(p), lhq_mlog: p => staff(p), lhq_mbk: p => isDirector(p) || can(p, "students") || can(p, "tutors") || can(p, "money"), lhq_content: p => isDirector(p) || can(p, "content") || can(p, "tutors"), lhq_settle: p => isDirector(p) || can(p, "acct") || can(p, "money") || can(p, "tutors"), lhq_asks: p => isDirector(p) || can(p, "tutors"), lhq_school: p => isDirector(p) || can(p, "students") || can(p, "tutors"), lhq_fu: p => isDirector(p) || can(p, "tutors"), lhq_fx: p => isDirector(p) || can(p, "money") || can(p, "money") };   // tutor pay: rules, placements, items, payslips (tutors get their own payslips through /api/hub/pay)   // tutor KPIs: observations, reviews (admin sees them only when the Director switches it on)   // students' daily reports: never tutors (they get averages only)
+  lhq_pay: p => isDirector(p) || can(p, "tpay"), lhq_intake: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_results: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_cmp: p => isDirector(p) || can(p, "tcoord") || can(p, "tutors") || can(p, "students"), lhq_trev: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "quotes"), lhq_adv: p => isDirector(p) || isAdv(p) || can(p, "acct"), lhq_fund: p => isDirector(p) || isAdv(p) || can(p, "acct"), lhq_risk: p => isDirector(p) || isAdv(p) || can(p, "acct") || can(p, "tcoord"), lhq_mara: p => staff(p), lhq_mask: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_mchg: p => staff(p), lhq_mlog: p => staff(p), lhq_mbk: p => isDirector(p) || can(p, "students") || can(p, "tutors") || can(p, "money"), lhq_content: p => isDirector(p) || can(p, "content") || can(p, "tutors"), lhq_settle: p => isDirector(p) || can(p, "acct") || can(p, "money") || can(p, "tutors"), lhq_asks: p => isDirector(p) || can(p, "tutors"), lhq_school: p => isDirector(p) || can(p, "students") || can(p, "tutors"), lhq_fu: p => isDirector(p) || can(p, "tutors"), lhq_fx: p => isDirector(p) || can(p, "money") || can(p, "money") };   // tutor pay: rules, placements, items, payslips (tutors get their own payslips through /api/hub/pay)   // tutor KPIs: observations, reviews (admin sees them only when the Director switches it on)   // students' daily reports: never tutors (they get averages only)
 const MERGED = ["lhq_spend", "lhq_income"];   // recorded on several devices at once: merged entry by entry
 /* Spending is recorded on several devices at once, so entries are merged one by one (newest wins) instead of the whole list being replaced.
    Deleting marks an entry del:true, so a device that hasn't heard about it yet can't bring it back. */
@@ -351,6 +351,10 @@ async function checkSync(me, upserts, deletes, kv) {
       if (canon((v || {}).ref) !== canon(old.ref) && old.ref) return "Only the Director sets referral discounts.";
     } else if (k === "lhq_away") {
       if (changedKeys(old, v).length && !isDirector(me)) return "Only the Director marks someone away.";
+    } else if (k === "lhq_adv") {
+      if (changedKeys(old, v).length) return "Comments and actions are saved by the Hub.";
+    } else if (["lhq_fund", "lhq_risk"].includes(k)) {
+      if (changedKeys(old, v).length && !(isDirector(me) || can(me, "acct"))) return "Only the Director or the Accountant changes funding and risks.";
     } else if (["lhq_mlog", "lhq_mchg"].includes(k)) {
       if (changedKeys(old, v).length) return "These are saved by the Hub.";
     } else if (k === "lhq_mask") {
@@ -2936,7 +2940,8 @@ async function repsPost(req, me) {
    Who sees the plan: the Director, and anyone the Director adds (conf.vis[personId] = {pp, planner, streams, costs, edit}). */
 const PLAN_KEYS = ["lhq_bplan", "lhq_partners", "lhq_kids", "lhq_enq", "lhq_board"];
 const isBdo = p => can(p, "bdo");
-const planVis = (P, me) => isDirector(me) ? { pp: 1, planner: 1, streams: 1, costs: 1, edit: 1 } : ((((P.items || {}).conf || {}).vis || {})[me.id] || {});
+const isAdv = p => !!p && p.role !== "director" && (p.perms || []).includes("advisor");
+const planVis = (P, me) => isDirector(me) ? { pp: 1, planner: 1, streams: 1, costs: 1, edit: 1 } : isAdv(me) ? { pp: 1, planner: 1, streams: 1, costs: 1, edit: 0 } : ((((P.items || {}).conf || {}).vis || {})[me.id] || {});
 async function planGet(req, me) {
   if (!staff(me)) return fail("This part is for LHQ admin.", 403);
   const [P, PA, K, E, B] = await Promise.all(PLAN_KEYS.map(k => store().get("kv/" + k, { type: "json" }))), v = planVis(P || {}, me), out = { vis: v };
@@ -2946,6 +2951,7 @@ async function planGet(req, me) {
   if (v.pp || isBdo(me) || can(me, "students")) { out.partners = (PA && PA.items) || {}; out.kids = (K && K.items) || {}; }
   out.enq = (E && E.items) || {};
   if (isDirector(me)) out.board = (B && B.items) || {};
+  else if (isAdv(me)) out.board = Object.fromEntries(Object.entries((B && B.items) || {}).filter(([, x]) => x && x.st === "sent"));
   out.people = (await peopleWhere(p => staff(p) || isTutor(p))).map(p => ({ id: p.id, name: p.name, role: p.role, perms: p.perms || [], tutor: !!p.tutor }));
   return json(out);
 }
@@ -2953,11 +2959,11 @@ async function planPost(req, me) {
   if (!staff(me)) return fail("This part is for LHQ admin.", 403);
   const b = await req.json().catch(() => ({})), key = String(b.key || ""), id = String(b.id || "").slice(0, 60), now = Date.now();
   if (!PLAN_KEYS.includes(key) || !/^[\w:.-]{1,60}$/.test(id)) return fail("Unknown record.");
-  const rec = b.rec && typeof b.rec === "object" ? JSON.parse(JSON.stringify(b.rec).slice(0, 40000)) : null;
+  const rec = b.rec && typeof b.rec === "object" ? JSON.parse(JSON.stringify(b.rec).slice(0, /^bud:/.test(id) ? 400000 : 40000)) : null;
   if (b.action !== "del" && !rec) return fail("Nothing to save.");
   const cur = (await store().get("kv/" + key, { type: "json" })) || {}, old = (cur.items || {})[id] || null, P = key === "lhq_bplan" ? cur : ((await store().get("kv/lhq_bplan", { type: "json" })) || {}), v = planVis(P, me);
   let ok = false;
-  if (key === "lhq_bplan") ok = isDirector(me) || (id !== "conf" && v.edit) || (/^i:/.test(id) && old && (old.owner === me.id || (old.steps || []).some(s => s.who === me.id)) && b.action !== "del");
+  if (key === "lhq_bplan") ok = isDirector(me) || (id !== "conf" && !/^bud:/.test(id) && v.edit) || (/^i:/.test(id) && old && (old.owner === me.id || (old.steps || []).some(s => s.who === me.id)) && b.action !== "del");
   if (key === "lhq_partners") ok = isDirector(me) || isBdo(me);
   if (key === "lhq_kids") ok = isDirector(me) || isBdo(me) || can(me, "students");
   if (key === "lhq_board") ok = isDirector(me);
@@ -2978,6 +2984,42 @@ async function planPost(req, me) {
   return json({ ok: true });
 }
 
+/* ===== The Business Advisor (Mockups 33–33c): comments on figures, actions, and the board report sent on the 1st or the 3rd =====
+   lhq_adv {c: {id: {fig, label, ym, text, by, byId, at, parent, st: open|answered}}, a: {id: {t, owner, ownerId, due, from, st: open|done, at, by, doneAt}}} */
+async function advIds() { return (await peopleWhere(p => isAdv(p))).map(p => p.id); }
+async function advPost(req, me) {
+  if (!(isAdv(me) || isDirector(me) || can(me, "acct"))) return fail("For the Director and the Advisor.", 403);
+  const b = await req.json().catch(() => ({})), txt = (v, n = 1500) => String(v || "").trim().slice(0, n), now = Date.now(), A = (await store().get("kv/lhq_adv", { type: "json" })) || {};
+  if (b.action === "c") { const text = txt(b.text); if (text.length < 2) return fail("Write the comment.");
+    const id = "ac" + crypto.randomBytes(5).toString("hex"), par = b.parent && (A.c || {})[b.parent] ? b.parent : "";
+    const rec = { id, fig: txt(b.fig, 80), label: txt(b.label, 160), ym: txt(b.ym, 7), text, by: me.name, byId: me.id, adv: isAdv(me), at: now, parent: par, st: "open" };
+    await writeKv("lhq_adv", o => { const n = Object.assign({}, o); n.c = Object.assign({}, n.c, { [id]: rec }); if (par && !isAdv(me)) n.c[par] = Object.assign({}, n.c[par], { st: "answered", ansAt: now }); return n; });
+    const to = isAdv(me) ? await idsOfStaff("director") : (par ? [(A.c || {})[par].byId] : await advIds());
+    if (to.length) await pushSafe(to, "change", { title: isAdv(me) ? `Advisor · ${rec.label || "a figure"}` : `Reply · ${rec.label || "your comment"}`, body: text.slice(0, 120), url: isAdv(me) ? "/#adv/comments" : "/#adv" });
+    return json({ ok: true, id }); }
+  if (isAdv(me)) return fail("Advisor view: read only.", 403);
+  if (b.action === "act") { const t = txt(b.t, 200); if (!t) return fail("Say what's to be done."); const id = "aa" + crypto.randomBytes(5).toString("hex"), owner = (await getPeople()).find(p => p.id === b.owner);
+    await writeKv("lhq_adv", o => { const n = Object.assign({}, o); n.a = Object.assign({}, n.a, { [id]: { id, t, owner: owner ? owner.name : me.name, ownerId: owner ? owner.id : me.id, due: /^\d{4}-\d{2}-\d{2}$/.test(b.due || "") ? b.due : "", from: txt(b.from, 40), st: "open", at: now, by: me.name } }); if (b.from && (n.c || {})[b.from]) n.c[b.from] = Object.assign({}, n.c[b.from], { act: id }); return n; });
+    if (owner && owner.id !== me.id) await pushSafe([owner.id], "job", { title: "New action", body: t, url: "/#adv/actions" });
+    return json({ ok: true, id }); }
+  if (b.action === "done") { await writeKv("lhq_adv", o => { const n = Object.assign({}, o); if ((n.a || {})[b.id]) n.a = Object.assign({}, n.a, { [b.id]: Object.assign({}, n.a[b.id], { st: n.a[b.id].st === "done" ? "open" : "done", doneAt: now }) }); return n; }); return json({ ok: true }); }
+  if (b.action === "send") { if (!isDirector(me)) return fail("The Director sends the board report.", 403); const ym = txt(b.ym, 7); if (!/^\d{4}-\d{2}$/.test(ym)) return fail("Which month?");
+    await boardSend(ym, me.name, !!b.noNote); return json({ ok: true }); }
+  return fail("Unknown action.");
+}
+async function boardSend(ym, by, noNote) {
+  await writeKv("lhq_board", o => { const n = Object.assign({ items: {} }, o); n.items = Object.assign({}, n.items); const r = Object.assign({ id: "b" + ym }, n.items["b" + ym]); if (noNote) r.sum = r.sum || ""; r.st = "sent"; r.sentAt = Date.now(); r.sentBy = by; n.items["b" + ym] = r; return n; });
+  const ids = await advIds(); const mon = new Date(ym + "-15T12:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  if (ids.length) await pushSafe(ids, "change", { title: `Board report · ${mon}`, body: "Ready to read and download", url: "/#adv/reports" });
+}
+/* on the 1st or the 3rd (Settings › Advisor): last month's report goes to the Advisor */
+async function boardAuto() {
+  const set = ((await store().get("kv/lhq_settings", { type: "json" })) || {}).adv || {}, t = mwToday(), d = +t.slice(8), ym = addDaysIso(t.slice(0, 8) + "01", -1).slice(0, 7);
+  if (!(await advIds()).length) return; const B = (((await store().get("kv/lhq_board", { type: "json" })) || {}).items || {})["b" + ym] || {};
+  if (B.st === "sent") return; const day = +set.day === 1 ? 1 : 3;
+  if (day === 1 && d >= 1 && d < 3 && set.on1 !== "without" && !String(B.sum || "").trim()) return;   /* "with my note": waits for the note, never past the 3rd */
+  if (d >= day) await boardSend(ym, "the Hub", !String(B.sum || "").trim());
+}
 /* ===== Staff pay (Mockup 18): salary, allowances, commission and bonus (each switched on by the Director), staff payslips Prepared → Approved → Received =====
    lhq_spay: {cfg: {personId: {salary, allow: [{name, amt}], prob, comm: {on, from, rates: {tuition, prog, kid}, take4}, bonus: {on, from, items: [{k, label, target, amt, on}]}}}, slips: {"pid|YYYY-MM": {st, snap, by, at, aBy, aAt, sAt}}} */
 async function spayGet(req, me) {
@@ -3064,6 +3106,8 @@ async function handle(req, context) {
     }
     let me = await whoIs(req);
     if (!me) return fail("Please sign in again.", 401);
+    /* the Business Advisor (Mockup 33): reads everything, changes nothing; comments are the one thing they send */
+    if (isAdv(me) && req.method !== "GET" && !["advc", "account", "push", "fb", "signout"].includes(path) && !(path === "people" && ((await req.clone().json().catch(() => ({}))).action === "list"))) return fail("Advisor view: read only.", 403);
     /* the Sandbox: the Director only; it can be seen as one of the real staff or tutors */
     if (req.headers.get("x-lhq-sbx") === "1") {
       if (!inSbx()) { if (!isDirector(me)) return fail("The Sandbox is for the Director.", 403); return await SBX.run({ dir: me }, () => handle(req, context)); }
@@ -3084,6 +3128,7 @@ async function handle(req, context) {
     if (req.method === "GET" && path === "cmp") return await cmpMine(me);
     if (req.method === "GET" && path === "team") return await teamGet(req, me);
     if (req.method === "GET" && path === "mara") { if (!(await gOn("mara", me))) return NOT_ON(); if (isTutor(me) || ["student", "parent"].includes(me.role)) return await maraGet(me); return json({ ses: await maraFor(me.name, "tutor") }); }
+    if (req.method === "POST" && path === "advc") return await advPost(req, me);
     if (req.method === "POST" && path === "mara") { if (!(await gOn("mara", me))) return NOT_ON(); return await maraPost(req, me); }
     if (req.method === "POST" && path === "team") return await teamPost(req, me);
     if (req.method === "GET" && path === "gates") { const G = await gate(); return json({ g: Object.fromEntries(G.F.map(f => [f.k, { on: G.on(f.k, me), st: G.stage(f.k) }])) }); }
@@ -3237,6 +3282,7 @@ async function pushRoute(req, me) {
 /* every 15 minutes (scheduled function): the morning summary and held messages at 07:00, SRAs and take-home sheets at 07:00,
    tutors' daily report at 16:00, a student's report the hour after their last session */
 export async function pushTick(context, at = Date.now()) {
+  await boardAuto().catch(e => console.error("board auto", e));
   site = (context && context.deploy && context.deploy.context) || "production"; if (context && context.site) siteName = context.site.name || siteName;
   storeOnDb = await usesDbStore();
   { const mw0 = new Date(at + 2 * 3600e3); if (mw0.getUTCMinutes() < 15 && [6, 9, 12, 15].includes(mw0.getUTCHours())) await fxDaily(false).catch(() => null); }   // the bank rate, early, with retries

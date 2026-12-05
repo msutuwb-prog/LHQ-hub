@@ -521,13 +521,13 @@
       five: [0, 1, 2, 3, 4].map(n => ({y: conf().fy + n, inc: model(n, 'exp').inc, T: target(conf().fy + n).inc || 0}))};
   }
   function boardPage(ym){
-    load(); if(!isDir()) return '<p class="empty">The board report is the Director\'s.</p>';
+    load(); if(!isDir() && !(window.ADV && ADV.isAdv())) return '<p class="empty">The board report is the Director\'s.</p>'; if(!isDir() && ym && !(((D || {}).board || {})['b' + ym] || {}).st) return '<p class="empty">This report hasn\'t been sent yet.</p>';
     if(!D) return head('Board', 'Loading…');
     const B = (D.board) || {}, t = tday();
     if(!ym) return `<a class="crumb" href="#biz">‹ Business</a>` + head('Board', 'Monthly reports · approved ones are kept here') +
       `<div class="card one">${row(`${MOL[+t.slice(5, 7) - 1]} report`, B['b' + t.slice(0, 7)] ? (B['b' + t.slice(0, 7)].st === 'ok' ? 'approved ✓' : 'draft') : 'not started · drafted by the Hub', null, null, '#board/' + t.slice(0, 7))}</div>
         <div class="h2">Archive</div><div class="card one">${Object.values(B).filter(b => b.st === 'ok').sort((a, b) => b.id.localeCompare(a.id)).map(b => row(MOL[+b.id.slice(6, 8) - 1] + ' ' + b.id.slice(1, 5), 'approved ' + nice(iso(new Date(b.okAt || b.upd))), null, null, '#board/' + b.id.slice(1))).join('') || '<p class="empty">None approved yet.</p>'}</div>`;
-    const r = B['b' + ym] || {}, X = r.st === 'ok' && r.snap ? r.snap : boardData(ym), ed = r.st !== 'ok', mon = MOL[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
+    const r = B['b' + ym] || {}, X = ['ok', 'sent'].includes(r.st) && r.snap ? r.snap : boardData(ym), ed = !['ok', 'sent'].includes(r.st) || isDir(), mon = MOL[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
     const txt = (k, ph) => ed ? `<textarea class="in" data-bdf="${k}" rows="3" placeholder="${ph || ''}">${esc(r[k] || '')}</textarea>` : `<p class="pl-desc" style="white-space:pre-wrap">${esc(r[k] || '–')}</p>`;
     const hubSec = k => { const x = X;
       if(k === 'stu') return `<table class="pl-t2"><tr><td>Active students</td><td>${x.act}</td></tr><tr><td>New this month</td><td>${x.newS}</td></tr></table>`;
@@ -545,7 +545,7 @@
       : k === 'risks' ? `<table class="pl-t2"><tr><th>Risk</th><th>How likely</th><th>How serious</th></tr>${risks.map((x, j) => `<tr><td>${ed ? `<input class="in" data-bdr="${j}|t" value="${esc(x.t)}">` : esc(x.t)}</td><td>${ed ? `<select class="in" data-bdr="${j}|l">${['Low','Medium','High'].map(v => `<option ${x.l === v ? 'selected' : ''}>${v}</option>`).join('')}</select>` : x.l}</td><td>${ed ? `<select class="in" data-bdr="${j}|s">${['Low','Medium','High'].map(v => `<option ${x.s === v ? 'selected' : ''}>${v}</option>`).join('')}</select>` : x.s}</td></tr>`).join('')}</table>${ed ? '<button class="btn sm" data-bdradd>+ Risk</button>' : ''}`
       : txt(k, k === 'sum' ? 'The month in a few lines' : k === 'ask' ? 'What the board needs to decide' : k === 'next' ? 'One per line' : '')}</div>`;
     return `<div class="no-print"><a class="crumb" href="#board">‹ Board</a></div>` + head(`Board report · ${mon}`, r.st === 'ok' ? `Approved ${nice(iso(new Date(r.okAt)))} · archived` : 'Draft · the Hub drafts most of it · you write the rest',
-      `${ed ? '<button class="btn" data-bdsave>Save</button><button class="btn n" data-bdok>Approve</button>' : ''}<button class="btn" data-bdpdf>PDF</button>`) +
+      `${ed ? '<button class="btn" data-bdsave>Save</button><button class="btn n" data-bdok>Approve</button>' : ''}${r.st !== 'sent' && isDir() ? `<button class="btn" data-bdsend="${ym}|1">Send without a note</button><button class="btn n" data-bdsend="${ym}|0">Send to the Advisor</button>` : ''}<button class="btn" data-bdpdf>PDF</button>`) + (r.st === 'sent' ? `<p class="note">Sent to the Advisor ${nice(iso(new Date(r.sentAt)))}${r.sentBy ? ' by ' + esc(r.sentBy) : ''}.</p>` : '') +
       `<div class="pl-board">${BSEC.map(sec).join('')}</div>`;
   }
   const BF = {};
@@ -555,11 +555,11 @@
     return r; }
   const curBoardYm = () => (location.hash.match(/^#board\/(\d{4}-\d{2})/) || [])[1];
   /* the 25th: a reminder until this month's report is approved */
-  function boardDue(){ if(!isDir()) return []; if(!D) return +tday().slice(8) >= 25 ? [{key:'board', hold:true}] : []; const t = tday(); if(+t.slice(8) < 25) return []; const r = ((D.board) || {})['b' + t.slice(0, 7)]; return r && r.st === 'ok' ? [] : [{key:'board', t:`${MOL[+t.slice(5, 7) - 1]} board report`, sub:'drafted by the Hub · approve and download', href:'#board/' + t.slice(0, 7)}]; }
+  function boardDue(){ if(!isDir()) return []; { const t0 = tday(), d0 = +t0.slice(8); if(d0 <= 3 && D){ const pm = addD(t0.slice(0, 8) + '01', -1).slice(0, 7), r0 = ((D.board) || {})['b' + pm]; if(!(r0 && r0.st === 'sent')) return [{key:'board', t:`${MOL[+pm.slice(5, 7) - 1]} board report`, sub:'add your note · goes to the Advisor on the ' + (+((((window.settingsKV ? settingsKV() : {}) || {}).adv || {}).day) === 1 ? '1st' : '3rd'), href:'#board/' + pm}]; } } if(!D) return +tday().slice(8) >= 25 ? [{key:'board', hold:true}] : []; const t = tday(); if(+t.slice(8) < 25) return []; const r = ((D.board) || {})['b' + t.slice(0, 7)]; return r && r.st === 'ok' ? [] : [{key:'board', t:`${MOL[+t.slice(5, 7) - 1]} board report`, sub:'drafted by the Hub · approve and download', href:'#board/' + t.slice(0, 7)}]; }
 
   /* ---------- events ---------- */
   document.addEventListener('click', async e => {
-    const t = e.target.closest && e.target.closest('[data-plcs],[data-plseed],[data-plsnew],[data-plsedit],[data-plst],[data-plundo],[data-plkeep],[data-plcnew],[data-plcedit],#plTgo,[data-pllk],[data-plhigh],[data-pluse],[data-plpf],[data-plinew],[data-pliedit],[data-plstep],[data-plpnew],[data-plpedit],[data-plpby],[data-plknew],[data-plkid],[data-planew],[data-pllog],[data-plvis],[data-bdsave],[data-bdok],[data-bdpdf],[data-bdladd],[data-bdls],[data-bdradd]');
+    const t = e.target.closest && e.target.closest('[data-plcs],[data-plseed],[data-plsnew],[data-plsedit],[data-plst],[data-plundo],[data-plkeep],[data-plcnew],[data-plcedit],#plTgo,[data-pllk],[data-plhigh],[data-pluse],[data-plpf],[data-plinew],[data-pliedit],[data-plstep],[data-plpnew],[data-plpedit],[data-plpby],[data-plknew],[data-plkid],[data-planew],[data-pllog],[data-plvis],[data-bdsave],[data-bdsend],[data-bdok],[data-bdpdf],[data-bdladd],[data-bdls],[data-bdradd]');
     if(!t) return; e.preventDefault(); const ds = t.dataset;
     if(ds.plcs){ CS = ds.plcs; return rerender(); }
     if(t.hasAttribute('data-plseed')) return seed();
@@ -595,6 +595,7 @@
     if(t.hasAttribute('data-bdladd') || ds.bdls || t.hasAttribute('data-bdradd')){ const r = boardRec(ym);
       if(t.hasAttribute('data-bdladd')) r.last = (r.last || []).concat({t:'', st:''}); if(ds.bdls){ const [j, s] = ds.bdls.split('|'); r.last[+j].st = s; } if(t.hasAttribute('data-bdradd')) r.risks = (r.risks || []).concat({t:'', l:'Medium', s:'Medium'});
       await put('lhq_board', 'b' + ym, r); return; }
+    if(ds.bdsend){ const [m0, nn] = ds.bdsend.split('|'); if(nn === '0'){ const r0 = boardRec(m0); if(!String(r0.sum || '').trim()) return toast('Write the Summary first, or send without a note'); await put('lhq_board', 'b' + m0, r0); } try{ await hub.api('advc', {method:'POST', body: JSON.stringify({action:'send', ym: m0, noNote: nn === '1'})}); await load(true); toast('Sent to the Advisor'); }catch(err){ toast(err.message); } return; }
     if(t.hasAttribute('data-bdsave')){ if(await put('lhq_board', 'b' + ym, boardRec(ym))) toast('Saved'); return; }
     if(t.hasAttribute('data-bdok')){ const r = boardRec(ym), X = boardData(ym); r.st = 'ok'; r.okAt = Date.now(); r.snap = JSON.parse(JSON.stringify(Object.assign({}, X, {A: {inc: X.A.inc, profit: X.A.profit, byS: Object.fromEntries(Object.entries(X.A.byS).map(([k, v]) => [k, {amt: v.amt}]))}, m: {inc: X.m.inc, profit: X.m.profit, months: X.m.months, streams: X.m.streams.map(z => ({s: {id: z.s.id, name: z.s.name, mode: z.s.mode}, inc: z.inc}))}})));
       if(await put('lhq_board', 'b' + ym, r)) toast('Approved · archived on the Board page'); return; }
@@ -638,5 +639,7 @@
     @media print{html.pl-printing body *{visibility:hidden}html.pl-printing #main,html.pl-printing #main *{visibility:visible}html.pl-printing #main{position:absolute;left:0;top:0;width:100%}html.pl-printing .no-print,html.pl-printing .acts,html.pl-printing .crumb,html.pl-printing #cmStrip{display:none!important}html.pl-printing .pl-bs{break-inside:avoid}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
-  window.PLAN = {page, boardPage, load, boardDue, model, actuals, partners: () => partners(), schools: () => schoolRecs(), kids: () => kids(), data: () => D};
+  /* the Advisor (Mockup 33b): the same model on a frozen copy of the plan (a Budget) */
+  function withPlan(items, f){ const keep = D; D = Object.assign({}, D || {}, {plan: items}); try{ return f(); } finally{ D = keep; } }
+  window.PLAN = {withPlan, fyOf, fyL, fyMonths, conf, target, planToDate, streams, costs, items, page, boardPage, load, boardDue, model, actuals, partners: () => partners(), schools: () => schoolRecs(), kids: () => kids(), data: () => D};
 })();
