@@ -31,6 +31,8 @@
     {k: 'bdo', n: 'BDO planner', a: 'Business', d: 'Enquiries, partners, schools', def: 'on', r: [/^#enq/, /^#biz\/pipeline/, /^#biz\/marketing/, /^#plan\/partner/, /^#plan\/schools/], cards: ['enqs', 'partners', 'schools']},
     {k: 'plan', n: 'Plan and five years', a: 'Business', d: 'Year planner, streams, board report', def: 'on', r: [/^#plan/, /^#board/], cards: ['score']},
     {k: 'mara', n: 'Marathon', a: 'Teaching', d: 'Weekend sessions by topic, public booking page, bookings', def: 'dir', r: [/^#mara/, /^#me\/mara/, /^#teach\/mara/], set: ['maraset']},
+    {k: 'lsc', n: 'Learning & Study Coordinator', a: 'Teaching', d: 'Getting started, keeping the system, check-ins, paper planners, is it working', def: 'dir', r: [/^#lsc/], set: ['lsset']},
+    {k: 'trk', n: 'Trackers to print', a: 'Teaching', d: 'Spaced repetition trackers for any student, Marathon packs, reprint from today', def: 'dir', r: [/^#trk/, /^#teach\/trk/, /^#me\/trk/], set: ['trkset']},
     {k: 'bank', n: 'Bank statements', a: 'Business', d: 'Read NBM statements into spending, money in and balances', def: 'dir', r: [/^#bank/]},
     {k: 'advisor', n: 'Business Advisor', a: 'Business', d: 'Read-only account: money against Budget, five-year plan, funding, risks, comments, board report', needs: ['plan'], def: 'dir', r: [/^#adv/], set: ['advset']},
     {k: 'team', n: 'Team page', a: 'Business', d: "Key staff's duties, Today lists and figures (Director)", def: 'dir', r: [/^#team/], set: ['teamduties']},

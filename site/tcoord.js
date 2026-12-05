@@ -366,5 +366,5 @@ if(typeof window !== 'undefined') window.TC = (function(){
   });
   document.addEventListener('click', ev => { const m = ev.target.closest('.mc[data-go^="#tc"]'); if(m) location.hash = m.dataset.go; });
 
-  return {route, CARDS, needs, mine, attnFilter, figs, tutorBlock, placePage, famPage, whoPage, critPage, crit, hasTC, isTC, mayTC};
+  return {route, CARDS, needs, mine, attnFilter, figs, tutorBlock, placePage, famPage, whoPage, critPage, crit, hasTC, isTC, mayTC, onPlan};
 })();

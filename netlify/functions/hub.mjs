@@ -83,10 +83,10 @@ async function usesDbStore0() {
 /* compare two values whatever order their keys come in (the database keeps keys in its own order) */
 const canon = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x);
 
-const KV_KEYS = ["lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt", "lhq_groups", "lhq_schcal", "lhq_settle", "lhq_content", "lhq_mara", "lhq_mbk", "lhq_intake", "lhq_results", "lhq_cmp", "lhq_trev", "lhq_mask", "lhq_mchg", "lhq_mlog", "lhq_adv", "lhq_fund", "lhq_risk", "lhq_bank"];
+const KV_KEYS = ["lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt", "lhq_groups", "lhq_schcal", "lhq_settle", "lhq_content", "lhq_mara", "lhq_mbk", "lhq_intake", "lhq_results", "lhq_cmp", "lhq_trev", "lhq_mask", "lhq_mchg", "lhq_mlog", "lhq_adv", "lhq_fund", "lhq_risk", "lhq_bank", "lhq_trk", "lhq_lsc"];
 
 /* ---------- roles and permissions ---------- */
-const PERMS = ["advisor", "acct", "content", "tcoord", "bdo", "ann", "quotes", "receipts", "cards", "delete", "restore", "students", "money", "tpay", "tutors", "msgs", "numbering", "backup", "classes", "moveclass", "spend", "pl"];
+const PERMS = ["advisor", "lsc", "acct", "content", "tcoord", "bdo", "ann", "quotes", "receipts", "cards", "delete", "restore", "students", "money", "tpay", "tutors", "msgs", "numbering", "backup", "classes", "moveclass", "spend", "pl"];
 const ADMIN_DEFAULT = ["quotes", "cards", "delete", "restore", "students", "tutors", "msgs", "classes"];
 const TYPE_PERM = { quote: "quotes", invoice: "quotes", receipt: "receipts", card: "cards" };
 // settings fields: lists and wording can be given to admins; everything else (bank, contact, payment rules) is the Director's
@@ -98,7 +98,7 @@ const KV_READ = { lhq_fam: p => isDirector(p) || can(p, "students") || can(p, "b
   lhq_sreports: p => isDirector(p) || can(p, "tutors"),
   lhq_prof: p => isDirector(p) || can(p, "students") || can(p, "tutors"),   // profiles hold health notes and pay: LHQ only
   lhq_kpi: p => isDirector(p) || can(p, "tutors") || can(p, "tcoord"),
-  lhq_pay: p => isDirector(p) || can(p, "tpay"), lhq_intake: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_results: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_cmp: p => isDirector(p) || can(p, "tcoord") || can(p, "tutors") || can(p, "students"), lhq_trev: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "quotes"), lhq_adv: p => isDirector(p) || isAdv(p) || can(p, "acct"), lhq_bank: p => isDirector(p) || can(p, "acct"), lhq_fund: p => isDirector(p) || isAdv(p) || can(p, "acct"), lhq_risk: p => isDirector(p) || isAdv(p) || can(p, "acct") || can(p, "tcoord"), lhq_mara: p => staff(p), lhq_mask: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_mchg: p => staff(p), lhq_mlog: p => staff(p), lhq_mbk: p => isDirector(p) || can(p, "students") || can(p, "tutors") || can(p, "money"), lhq_content: p => isDirector(p) || can(p, "content") || can(p, "tutors"), lhq_settle: p => isDirector(p) || can(p, "acct") || can(p, "money") || can(p, "tutors"), lhq_asks: p => isDirector(p) || can(p, "tutors"), lhq_school: p => isDirector(p) || can(p, "students") || can(p, "tutors"), lhq_fu: p => isDirector(p) || can(p, "tutors"), lhq_fx: p => isDirector(p) || can(p, "money") || can(p, "money") };   // tutor pay: rules, placements, items, payslips (tutors get their own payslips through /api/hub/pay)   // tutor KPIs: observations, reviews (admin sees them only when the Director switches it on)   // students' daily reports: never tutors (they get averages only)
+  lhq_pay: p => isDirector(p) || can(p, "tpay"), lhq_intake: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_results: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_cmp: p => isDirector(p) || can(p, "tcoord") || can(p, "tutors") || can(p, "students"), lhq_trev: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "quotes"), lhq_adv: p => isDirector(p) || isAdv(p) || can(p, "acct"), lhq_bank: p => isDirector(p) || can(p, "acct"), lhq_trk: p => isDirector(p) || can(p, "lsc") || can(p, "tutors") || can(p, "students") || can(p, "tcoord"), lhq_lsc: p => isDirector(p) || can(p, "lsc"), lhq_fund: p => isDirector(p) || isAdv(p) || can(p, "acct"), lhq_risk: p => isDirector(p) || isAdv(p) || can(p, "acct") || can(p, "tcoord"), lhq_mara: p => staff(p), lhq_mask: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_mchg: p => staff(p), lhq_mlog: p => staff(p), lhq_mbk: p => isDirector(p) || can(p, "students") || can(p, "tutors") || can(p, "money"), lhq_content: p => isDirector(p) || can(p, "content") || can(p, "tutors"), lhq_settle: p => isDirector(p) || can(p, "acct") || can(p, "money") || can(p, "tutors"), lhq_asks: p => isDirector(p) || can(p, "tutors"), lhq_school: p => isDirector(p) || can(p, "students") || can(p, "tutors"), lhq_fu: p => isDirector(p) || can(p, "tutors"), lhq_fx: p => isDirector(p) || can(p, "money") || can(p, "money") };   // tutor pay: rules, placements, items, payslips (tutors get their own payslips through /api/hub/pay)   // tutor KPIs: observations, reviews (admin sees them only when the Director switches it on)   // students' daily reports: never tutors (they get averages only)
 const MERGED = ["lhq_spend", "lhq_income"];   // recorded on several devices at once: merged entry by entry
 /* Spending is recorded on several devices at once, so entries are merged one by one (newest wins) instead of the whole list being replaced.
    Deleting marks an entry del:true, so a device that hasn't heard about it yet can't bring it back. */
@@ -351,6 +351,10 @@ async function checkSync(me, upserts, deletes, kv) {
       if (canon((v || {}).ref) !== canon(old.ref) && old.ref) return "Only the Director sets referral discounts.";
     } else if (k === "lhq_away") {
       if (changedKeys(old, v).length && !isDirector(me)) return "Only the Director marks someone away.";
+    } else if (k === "lhq_trk") {
+      if (changedKeys(old, v).length) return "Trackers are saved through Trackers.";
+    } else if (k === "lhq_lsc") {
+      if (changedKeys(old, v).length && !(isDirector(me) || can(me, "lsc"))) return "Only the Director or the Learning & Study Coordinator changes this.";
     } else if (k === "lhq_bank") {
       if (changedKeys(old, v).length) return "Bank statements are added through Bank statements.";
     } else if (k === "lhq_adv") {
@@ -1021,6 +1025,8 @@ async function familyGet(me) {
   const co = ((await store().get("kv/lhq_calopt", { type: "json" })) || {})[me.id] || {};
   const AMf = await addrMap(), fd = formalise(await familyData(me), AMf), PR = (await store().get("kv/lhq_prof", { type: "json" })) || {}, SR = (await store().get("kv/lhq_students", { type: "json" })) || {};
   (fd.kids || []).forEach(k => { if (k.tt) k.tt.changes = (k.tt.changes || []).map(x => Object.assign({}, x, { text: formaliseText(x.text, AMf), why: formaliseText(x.why, AMf) })); k.prof = Object.assign({}, PR["s:" + k.key] || {}); k.dob = ((SR[k.key] || {}).dob) || ""; });
+  if (await gOn("trk", me).catch(() => false)) { const TK = Object.values((await store().get("kv/lhq_trk", { type: "json" })) || {}).filter(T => T && !T.del && T.key); (fd.kids || []).forEach(k => { k.trk = TK.filter(T => T.key === k.key); }); }
+  { const LN = Object.values(((await store().get("kv/lhq_lsc", { type: "json" })) || {}).notes || {}).filter(x => x && x.at > Date.now() - 30 * 864e5); (fd.kids || []).forEach(k => { k.lsn = LN.filter(x => x.st === k.key).sort((a, b) => b.at - a.at).slice(0, 3); }); }
   return json(Object.assign({ me: pub(me), mine: (PR["p:" + nk(me.name)] || {}).me || {}, today: mwToday(), now: Date.now(), cal: { link: calPath(me.id, co.v), inc: Object.assign({}, CAL_DEF, co.inc || {}) } }, fd));
 }
 async function familyPost(req, me) {
@@ -2142,13 +2148,17 @@ async function maraGet(me) {
           const wkStart = M.satOf(x.d) + "T00:00", swaps = paid && now < wkStart ? [...SL.values()].filter(y => y.sub === x.sub && nk(y.topic) === nk(x.topic) && y.id !== id && M.satOf(y.d) > M.satOf(x.d) && ((P[y.id] || {}).paid || []).length < M.capOf(r, y.mode)).slice(0, 6).map(y => ({ id: y.id, d: y.d, s: y.s, mode: y.mode, left: M.capOf(r, y.mode) - ((P[y.id] || {}).paid || []).length, diff: M.priceOf(r, y.mode) - M.priceOf(r, i.mode) })) : [];
           out.ses.push(Object.assign({ id, bk: b.id, run: r.id, student: b.student, d: x.d, s: x.s, e: x.e, sub: x.sub, mode: i.mode, topic: x.topic, tutor: formalise(x.tutor, A, "t"), paid, inv: b.inv, logged: !!here, link: paid && i.mode === "on" ? (r.links || {})[x.d + "|" + nk(x.sub)] || "" : "", canSwap: paid && now < wkStart, swapBy: wkStart, swaps }, objOf(r, x)));
           if (here) { const steps = M.revDates(x.d, rv).map((d, n) => ({ d, done: ((revs[nk(b.student) + "|" + id] || {})[n]) || null })), nx = steps.findIndex(s0 => !s0.done), pm = (r.pams || []).find(p => nk(p.sub) === nk(x.sub) && (nk(p.ch) === nk(objOf(r, x).ch) || (p.tks || []).some(y => nk(y) === nk(x.topic))));
-            out.revs.push(Object.assign({ sid: id, bk: b.id, d: x.d, sub: x.sub, topic: x.topic, tutor: formalise(x.tutor, A, "t"), steps, next: nx >= 0 ? { n: nx, d: steps[nx].d } : null, pam: pm ? pm.name : "" }, objOf(r, x))); }
+            out.revs.push(Object.assign({ sid: id, bk: b.id, stu: b.student, d: x.d, sub: x.sub, topic: x.topic, tutor: formalise(x.tutor, A, "t"), steps, next: nx >= 0 ? { n: nx, d: steps[nx].d } : null, pam: pm ? pm.name : "" }, objOf(r, x))); }
           if (here && !sreps[nk(b.student) + "|" + x.d] && now < M.addD(x.d, 1) + "T12:00" && !out.repDue.includes(x.d)) out.repDue.push(x.d);
           const c = Object.values(S2.chg).find(c0 => c0 && c0.st === "sent" && (c0.from === id || c0.to === id) && (c0.who || []).some(w => w.bk === b.id) && !(c0.rep || {})[b.id]);
           if (c) { const clash = (c.clash || []).includes(b.id) ? (c.clashT || {})[b.id] || "another session" : "";
             out.asks.push({ id: c.id, topic: c.from === id ? c.topic : c.topic2 || c.topic, sub: x.sub, mode: i.mode, d: c.d, fromS: c.from === id ? c.fromS : c.toS, toS: c.from === id ? c.toS : c.fromS, why: c.why, by8: M.replyBy(c.d, S2.set), clash,
               offers: clash ? [...SL.values()].filter(y => y.sub === x.sub && nk(y.topic) === nk(x.topic) && y.id !== id && M.satOf(y.d) > M.satOf(x.d) && ((P[y.id] || {}).paid || []).length < M.capOf(r, y.mode)).slice(0, 4).map(y => ({ id: y.id, d: y.d, s: y.s, mode: y.mode, left: M.capOf(r, y.mode) - ((P[y.id] || {}).paid || []).length, diff: M.priceOf(r, y.mode) - M.priceOf(r, i.mode) })) : [] }); } }); });
     }
+    /* start sooner (Mockup 36): a busy weekend's extra topics start on the next free days, at most the Marathon limit a day */
+    { const TR = await trkLib(), ts = (S2.set.trk || {}), by = {}; out.revs.forEach(v => (by[nk(v.stu)] = by[nk(v.stu)] || []).push(v));
+      Object.values(by).forEach(L => { L.sort((a, c) => (a.d + (a.s || "")).localeCompare(c.d + (c.s || ""))); const P = TR.placeSoon(L.map(v => ({ t: v.sid, earliest: v.d })), { cap: +ts.capM || 4, startBy: +ts.startBy || 4 });
+        L.forEach((v, i) => { const st = P.out[i].d; if (st === v.d) return; v.start = st; v.steps = M.revDates(st, rv).map((d, n) => ({ d, done: (v.steps[n] || {}).done || null })); const nx = v.steps.findIndex(s0 => !s0.done); v.next = nx >= 0 ? { n: nx, d: v.steps[nx].d } : null; }); }); }
     out.ses.sort((a, b) => (a.d + a.s).localeCompare(b.d + b.s)); out.revs.sort((a, b) => ((a.next || {}).d || "9").localeCompare((b.next || {}).d || "9"));
   }
   return json(out);
@@ -3043,6 +3053,97 @@ async function bankPost(req, me) {
   }
   return fail("Unknown action.");
 }
+
+/* ---------- trackers to print (Mockup 36, approved 5 Dec 2026) ----------
+   lhq_trk {id: {id, st, key (student, if they have an account), acct, sub, tutor, src: "tutor"|"marathon", bk, gap, cap, off, self, late,
+   startBy, topics: [{t, d, s, pg, done: {n: {on, ars, arsOf, sra, sraOf, self, by, at}}, mv: {n: date}}], by, at}}. Tutors, the L&S
+   Coordinator and staff make them; families see their own and, when self-marking is on, record their marks. */
+async function trkLib() { await import("../../site/trk.js"); return globalThis.TRK; }
+const trkMay = me => staff(me) && (isDirector(me) || can(me, "lsc") || can(me, "tutors") || can(me, "students") || can(me, "tcoord"));
+function trkSees(T, me, kids) { if (!T || T.del) return false; if (["student", "parent"].includes(me.role)) return !!T.key && kids.includes(T.key); if (trkMay(me)) return true; return isTutor(me) && (nk(T.tutor) === nk(me.name) || T.by === me.name); }
+async function trkGet(req, me) {
+  const A = (await store().get("kv/lhq_trk", { type: "json" })) || {}, kids = kidsOf(me).map(nk);
+  return json({ trk: Object.values(A).filter(T => trkSees(T, me, kids)) });
+}
+async function trkPost(req, me) {
+  const b = await req.json().catch(() => ({})), now = Date.now(), txt = (v, n = 120) => String(v == null ? "" : v).trim().slice(0, n), TR = await trkLib(), t = mwToday(), kids = kidsOf(me).map(nk);
+  const A = (await store().get("kv/lhq_trk", { type: "json" })) || {}, T0 = A[txt(b.id, 40)];
+  const D = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
+  const set = ((await store().get("kv/lhq_settings", { type: "json" })) || {}).trk || {};
+  if (b.action === "save") {
+    if (!(trkMay(me) || isTutor(me))) return fail("For tutors and LHQ.", 403);
+    if (T0 && !trkSees(T0, me, kids)) return fail("Not yours.", 403);
+    const st = txt(b.st, 80); if (!st) return fail("Whose tracker?");
+    const topics = (Array.isArray(b.topics) ? b.topics : []).map(x => ({ t: txt(x.t, 100), s: D(x.s), pg: txt(x.pg, 80) })).filter(x => x.t).slice(0, 80);
+    if (!topics.length) return fail("Add the topics.");
+    const people = await getPeople(), acct = people.find(p => p && p.role === "student" && nk(p.name) === nk(st));
+    const T = { id: T0 ? T0.id : "tk" + crypto.randomBytes(4).toString("hex"), st, key: nk(st), acct: acct ? 1 : 0, sub: txt(b.sub, 60), tutor: txt(b.tutor, 80) || (isTutor(me) && !staff(me) ? me.name : ""), src: b.src === "marathon" ? "marathon" : "tutor", bk: txt(b.bk, 40),
+      gap: Math.max(1, Math.min(7, +b.gap || 2)), cap: Math.max(1, Math.min(8, +b.cap || (b.src === "marathon" ? +set.capM || 4 : +set.cap || 3))), off: (Array.isArray(b.off) ? b.off : []).map(Number).filter(n => n >= 0 && n <= 6), self: b.self ? 1 : 0, late: Math.max(2, Math.min(7, +set.late || 3)), startBy: Math.max(1, Math.min(10, +set.startBy || 4)), first: D(b.first) || t, by: T0 ? T0.by : me.name, at: now };
+    /* the student's other trackers count towards the daily limit */
+    const busy = TR.loadOf(Object.values(A).filter(x => x && !x.del && x.id !== T.id && x.key === T.key), t);
+    const P = T.src === "marathon" || topics.every(x => x.s) ? TR.placeSoon(topics.map(x => ({ t: x.t, earliest: x.s || T.first })), { cap: T.cap, startBy: T.startBy, busy }) : TR.place(topics.map(x => ({ t: x.t })), { gap: T.gap, cap: T.cap, off: T.off, busy, from: T.first });
+    const old = new Map(((T0 || {}).topics || []).map(x => [nk(x.t), x]));
+    T.topics = P.out.map((o, i) => { const was = old.get(nk(o.t)); return Object.assign({ t: o.t, d: was && Object.keys(was.done || {}).length ? was.d : o.d, s: topics[i].s || "", pg: topics[i].pg || "" }, was ? { done: was.done || {}, mv: was.mv || {} } : { done: {}, mv: {} }); });
+    T.max = P.max; T.end = P.end; T.over = !!P.over;
+    await writeKv("lhq_trk", o => Object.assign({}, o, { [T.id]: T }));
+    if (!T0) await act(me, "teaching", "trk.new", `New tracker · ${T.st}${T.sub ? " · " + T.sub : ""} · ${T.topics.length} topics`, "teaching", T.id);
+    return json({ ok: true, trk: T });
+  }
+  if (!T0 || !trkSees(T0, me, kids)) return fail("Not found.", 404);
+  const fam = ["student", "parent"].includes(me.role);
+  if (b.action === "mark") {   /* a tutor's marks, or the student's own when self-marking is on */
+    if (fam && (!T0.self || me.role !== "student")) return fail(T0.self ? "Only the student records marks." : "Your tutor marks these.", 403);
+    const i = +b.i, n = +b.n; if (!(T0.topics || [])[i] || !(n >= 0 && n <= 5)) return fail("Which review?");
+    const num = v => v == null || v === "" ? null : Math.max(0, Math.min(1000, +v || 0));
+    const rec = b.clear ? null : { on: D(b.on) || t, ars: num(b.ars), arsOf: num(b.arsOf), sra: num(b.sra), sraOf: num(b.sraOf), self: fam ? 1 : 0, by: me.name, at: now };
+    await writeKv("lhq_trk", o => { const n2 = Object.assign({}, o), T = JSON.parse(JSON.stringify(n2[T0.id])); T.topics[i].done = Object.assign({}, T.topics[i].done); if (rec) T.topics[i].done[n] = rec; else delete T.topics[i].done[n]; n2[T0.id] = T; return n2; });
+    return json({ ok: true });
+  }
+  if (b.action === "move") {   /* the student or the tutor moves one review */
+    if (fam && me.role !== "student") return fail("Only the student moves a review.", 403);
+    const i = +b.i, n = +b.n, to = D(b.to); if (!(T0.topics || [])[i] || !(n >= 0 && n <= 5) || !to || to < t) return fail("Pick a day from today.");
+    await writeKv("lhq_trk", o => { const n2 = Object.assign({}, o), T = JSON.parse(JSON.stringify(n2[T0.id])); const x = T.topics[i], Dd = TR.dueDates(x); x.mv = Object.assign({}, x.mv, { [n]: to });
+      if (TR.gap(Dd[n], to) >= (T.late || 3)) for (let m = n + 1; m < 6; m++) if (!(x.done || {})[m]) x.mv[m] = TR.add(to, TR.REV[m] - TR.REV[n]);
+      n2[T0.id] = T; return n2; });
+    return json({ ok: true });
+  }
+  if (fam) return fail("Not allowed.", 403);
+  if (b.action === "reprint") {
+    const R = TR.reprint(T0, t);
+    if (b.apply) await writeKv("lhq_trk", o => { const n2 = Object.assign({}, o); n2[T0.id] = Object.assign({}, n2[T0.id], { topics: R.topics, hist: ((n2[T0.id] || {}).hist || []).concat([{ at: now, by: me.name, n: R.changes.length }]).slice(-20) }); return n2; });
+    return json({ ok: true, changes: R.changes, topics: R.topics });
+  }
+  if (b.action === "del") { await writeKv("lhq_trk", o => { const n2 = Object.assign({}, o); n2[T0.id] = Object.assign({}, n2[T0.id], { del: now, delBy: me.name }); return n2; }); return json({ ok: true }); }
+  return fail("Unknown action.");
+}
+/* ---------- Learning & Study Coordinator (Mockup 35, approved 5 Dec 2026) ----------
+   GET lsc: what the Coordinator can't read from the shared records: study plans and focus time, as weekly totals only (never
+   block names, times or topics), for the last 9 weeks. POST lscx action note: a line to a student's family (their app shows it). */
+async function lscGet(req, me) {
+  if (!(isDirector(me) || can(me, "lsc"))) return fail("For the Learning & Study Coordinator.", 403);
+  const [plan, focus] = await Promise.all(["lhq_plan", "lhq_focus"].map(k => store().get("kv/" + k, { type: "json" }))), t = mwToday();
+  const mon = d => { const x = new Date(d + "T12:00:00Z"), w = (x.getUTCDay() + 6) % 7; x.setUTCDate(x.getUTCDate() - w); return x.toISOString().slice(0, 10); };
+  const W = []; for (let i = 8; i >= 0; i--) W.push(addDaysIso(mon(t), -7 * i));
+  const out = {};
+  Object.entries(plan || {}).forEach(([k, M]) => { const o = out[k] = out[k] || { plan: {}, focus: {} };
+    W.forEach(w => { const we = addDaysIso(w, 6); o.plan[w] = Object.values(M || {}).some(x => x && !x.all && ["study", "revision"].includes(x.type) && x.from <= we && (x.rep === "once" ? x.from >= w : (!x.until || x.until >= w))) ? 1 : 0; }); });
+  Object.entries(focus || {}).forEach(([k, L]) => { const o = out[k] = out[k] || { plan: {}, focus: {} }; (L || []).forEach(r => { if (!r || !r.d) return; const w = mon(r.d); if (W.includes(w)) o.focus[w] = (o.focus[w] || 0) + (+r.m || 0); }); });
+  return json({ weeks: W, st: out });
+}
+async function lscPost(req, me) {
+  if (!(isDirector(me) || can(me, "lsc"))) return fail("For the Learning & Study Coordinator.", 403);
+  const b = await req.json().catch(() => ({})), now = Date.now(), st = nk(b.st), text = String(b.text || "").trim().slice(0, 400);
+  if (b.action === "note") {
+    if (!st || text.length < 3) return fail("Write the note.");
+    const id = "ln" + crypto.randomBytes(4).toString("hex");
+    await writeKv("lhq_lsc", o => { const n = Object.assign({}, o); n.notes = Object.assign({}, n.notes, { [id]: { id, st, text, by: me.name, at: now, kind: b.kind === "habits" ? "habits" : "note" } }); return n; });
+    const ids = await idsOfFamily(st, "both").catch(() => []);
+    if (ids.length) await pushSafe(ids, "change", { title: b.kind === "habits" ? "Learning & Study · this month" : "A note from LHQ", body: text.slice(0, 120), url: "/#me" });
+    await act(me, "students", "lsc.note", `Note to ${b.st}'s family`, "students", st);
+    return json({ ok: true, id });
+  }
+  return fail("Unknown action.");
+}
 async function advPost(req, me) {
   if (!(isAdv(me) || isDirector(me) || can(me, "acct"))) return fail("For the Director and the Advisor.", 403);
   const b = await req.json().catch(() => ({})), txt = (v, n = 1500) => String(v || "").trim().slice(0, n), now = Date.now(), A = (await store().get("kv/lhq_adv", { type: "json" })) || {};
@@ -3186,6 +3287,10 @@ async function handle(req, context) {
     if (req.method === "GET" && path === "mara") { if (!(await gOn("mara", me))) return NOT_ON(); if (isTutor(me) || ["student", "parent"].includes(me.role)) return await maraGet(me); return json({ ses: await maraFor(me.name, "tutor") }); }
     if (req.method === "POST" && path === "advc") return await advPost(req, me);
     if (req.method === "POST" && path === "bank") return await bankPost(req, me);
+    if (req.method === "GET" && path === "trk") { if (!(await gOn("trk", me))) return NOT_ON(); return await trkGet(req, me); }
+    if (req.method === "POST" && path === "trk") { if (!(await gOn("trk", me))) return NOT_ON(); return await trkPost(req, me); }
+    if (req.method === "GET" && path === "lsc") { if (!(await gOn("lsc", me))) return NOT_ON(); return await lscGet(req, me); }
+    if (req.method === "POST" && path === "lscx") { if (!(await gOn("lsc", me))) return NOT_ON(); return await lscPost(req, me); }
     if (req.method === "POST" && path === "mara") { if (!(await gOn("mara", me))) return NOT_ON(); return await maraPost(req, me); }
     if (req.method === "POST" && path === "team") return await teamPost(req, me);
     if (req.method === "GET" && path === "gates") { const G = await gate(); return json({ g: Object.fromEntries(G.F.map(f => [f.k, { on: G.on(f.k, me), st: G.stage(f.k) }])) }); }

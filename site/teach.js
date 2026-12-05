@@ -508,6 +508,7 @@ window.TUT = (function(){
     if(sub === 'pay') return window.TPAYUI ? TPAYUI.myPay() : '';
     if(sub === 'perf') return `<a class="crumb" href="#teach">‹ Home</a><div class="ph"><div class="tt"><h1>My performance</h1></div></div>${data && data.kpiOn && window.KPIUI ? KPIUI.tutorView(render) : '<p class="empty">Not available.</p>'}`;
     if(sub === 'sra') return sraPage(a1 || 'today');
+    if(sub === 'trk') return window.TRKUI ? '<div class="mw">' + TRKUI.route(a1, a2) + '</div>' : '';
     if(sub === 'fu') return fuPage();
     if(sub === 'report') return reportPage();
     if(sub === 'profile' && window.PROF) return PROF.tutorMine(data.prof || (data.prof = {}), backHome());
@@ -939,7 +940,7 @@ window.TUT = (function(){
         ${(RT => RT.length ? `<div class="h2">Retests <em>${RT.length}</em></div><div class="card">${RT.map(f => `<button class="it" type="button" data-ttop="${esc(JSON.stringify({k: f.k, tk: f.tk}))}"><span class="t"><b>${esc(short(f.st))} · ${esc(f.tk)}</b><small>${esc(f.sub)} · by ${nice(f.by)}${f.by < t ? ' · <span style="color:var(--rd);font-weight:800">overdue</span>' : ''} · was ${f.before}%</small></span><span class="chev">›</span></button>`).join('')}</div>` : '')((data.fu || []).filter(f => !f.x && f.act === 'retest' && !f.res).sort((a, b) => a.by.localeCompare(b.by)))}
         <div class="h2">Out with students <em>${O.length}</em></div><div class="card">${O.map(x => `<div class="it"><span class="t"><b>${esc(short(x.st))} · ${esc(x.topic)}</b><small>${x.label} · given ${nice(x.given.d)} · due back ${nice(x.due)}</small></span></div>`).join('') || '<p class="empty">None.</p>'}</div>`;
     }
-    return (tutorRole() ? '' : backHome()) + head('SRA tracker', 'When each SRA is given, done and collected', `<div class="acts"><a class="btn" href="#teach/fu">Follow-ups</a>${logBtn()}</div>`) + tabs + body;
+    return (tutorRole() ? '' : backHome()) + head('SRA tracker', 'When each SRA is given, done and collected', `<div class="acts">${window.TRKUI && (!window.GATEUI || GATEUI.okHref('#teach/trk')) ? '<a class="btn" href="#teach/trk">Trackers</a>' : ''}<a class="btn" href="#teach/fu">Follow-ups</a>${logBtn()}</div>`) + tabs + body;
   }
   /* ---------- the take-home pack: reviews after a student's last session, printed and handed over at that session ---------- */
   const packKey = p => encodeURIComponent(p.k + '|' + p.on);
