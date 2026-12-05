@@ -100,6 +100,10 @@
         if(hit){ r.cat = hit.c; r.rule = hit.id; r.ok = 1; } else { r.why = /bill payment/i.test(t.ty) && !t.n ? 'Bill payment: which bill?' : 'The note says too little'; }
         const tp = /(?:tutor|part) pay ([a-z][a-z .]*)/i.exec(t.n); if(tp) r.who = tc(tp[1].trim());
         if(ctx.spend){ const m = ctx.spend.find(x => !usedS.has(x.id) && Math.abs(x.amount + t.amt) < 1 && near(x.date, t.d, 3)); if(m){ usedS.add(m.id); r.match = m.id; r.ok = 1; } }
+        /* tutor pay already in the Hub as a confirmed payslip (that month or the next): not counted twice */
+        if(!r.match && r.cat === 'Tutor pay' && ctx.slips){ const ym = t.d.slice(0, 7), pm = (() => { const [y, m] = ym.split('-').map(Number); return m === 1 ? (y - 1) + '-12' : y + '-' + String(m - 1).padStart(2, '0'); })();
+          const who = nk(r.who || '').split(' ')[0], m = ctx.slips.find(x => !usedS.has(x.id) && Math.abs(x.amount + t.amt) < 1 && (x.ym === ym || x.ym === pm) && (!who || nk(x.name).split(' ').some(w => w.startsWith(who))));
+          if(m){ usedS.add(m.id); r.match = 'pay:' + m.id; r.ok = 1; } }
       }
       if(ctx.imported && ctx.imported.has(r.id)){ r.dup = 1; r.ok = 1; }
       rows.push(r); });

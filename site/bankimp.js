@@ -30,7 +30,8 @@ window.BANK = (function(){
     const S = Object.values(store.get('lhq_spend', {}) || {}).filter(x => x && !x.del), I = Object.values(store.get('lhq_income', {}) || {}).filter(x => x && !x.del);
     return {names: [...new Set((HD.students() || []).map(s => s.name).filter(Boolean))], receipts: R.map(r => ({id: r.id, date: r.date, amount: +String(r.received || 0).replace(/[^\d.]/g, '') || 0})),
       since: R.map(r => r.date).filter(Boolean).sort()[0] || '', spend: S.filter(x => x.src !== 'bank').map(x => ({id: x.id, date: x.date, amount: +String(x.amount || 0).replace(/[^\d.]/g, '') || 0})),
-      imported: new Set(S.concat(I).filter(x => x.src === 'bank').map(x => x.id))}; }
+      imported: new Set(S.concat(I).filter(x => x.src === 'bank').map(x => x.id)),
+      slips: Object.entries(((store.get('lhq_pay', {}) || {}).slips) || {}).filter(([, v]) => v && ['confirmed', 'signed'].includes(v.st)).map(([k, v]) => ({id: k, name: k.split('|')[0], ym: k.split('|')[1], amount: +((v.snap || {}).total) || 0}))}; }
   async function upload(file){
     if(!file) return; if(!/pdf$/i.test(file.type || file.name)) return toast('Choose the PDF from NBM internet banking');
     ST = {busy: 1, file: file.name}; re();
@@ -67,7 +68,7 @@ window.BANK = (function(){
   const alike = r => ST.rows.filter(z => !z.ok && !isIn(z) && BANKP.keyOut(z) === BANKP.keyOut(r)).length;
   function rowH(r){ const inn = isIn(r), f = inn && r.cat === 'Family payment', L = inn ? BANKP.IN : BANKP.OUT;
     const ru = r.rule && r.rule !== 'chg' ? ST.rules.find(x => x.id === r.rule) : null;
-    const why = r.dup ? '<span class="tag">already in · skipped</span>' : r.match ? `<span class="tag ok">${inn ? 'matches a receipt' : 'already in Spending'} · skipped</span>` : r.ok ? (ru ? `<span class="tag ok">rule: ${e(ru.w.split('|').slice(0, 3).join(', '))}</span>` : r.how === 'payer' ? '<span class="tag ok">known payer</span>' : r.rule === 'chg' ? '<span class="tag ok">added up</span>' : '<span class="tag ok">✓</span>') : `<span class="bk-why">${e(r.why || 'Check')}${r.norct ? ' · no receipt in the Hub' : ''}</span>`;
+    const why = r.dup ? '<span class="tag">already in · skipped</span>' : r.match ? `<span class="tag ok">${inn ? 'matches a receipt' : /^pay:/.test(r.match) ? 'matches a payslip' : 'already in Spending'} · skipped</span>` : r.ok ? (ru ? `<span class="tag ok">rule: ${e(ru.w.split('|').slice(0, 3).join(', '))}</span>` : r.how === 'payer' ? '<span class="tag ok">known payer</span>' : r.rule === 'chg' ? '<span class="tag ok">added up</span>' : '<span class="tag ok">✓</span>') : `<span class="bk-why">${e(r.why || 'Check')}${r.norct ? ' · no receipt in the Hub' : ''}</span>`;
     let d = `<select class="in" data-bkcat="${e(r.id)}"${r.dup || r.match ? ' disabled' : ''}>${r.cat ? '' : '<option value="">Choose…</option>'}${L.map(c => `<option${c === r.cat ? ' selected' : ''}>${e(c)}</option>`).join('')}</select>`;
     if(f && !r.dup && !r.match) d += `<input class="in" data-bkstu="${e(r.id)}" list="bkStu" value="${e(r.stu || '')}" placeholder="Student">${r.ok ? '' : `<label class="bk-rem"><input type="checkbox" data-bkrem="${e(r.id)}" ${r.payer ? '' : 'disabled'}><span>${r.payer ? `Every payment from <b>${e(r.payer)}</b> is for this student` : 'No payer name to remember'}</span></label>`}`;
     else if(!r.ok && !inn) d += `<label class="bk-rem"><input type="checkbox" data-bkrem="${e(r.id)}" ${alike(r) > 1 ? 'checked' : ''}><span>Remember: “${e(BANKP.keyOut(r))}” → this${alike(r) > 1 ? ` · <b>${alike(r)} alike here</b>, decided at once` : ''}</span></label>`;

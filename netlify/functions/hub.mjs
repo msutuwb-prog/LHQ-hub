@@ -1315,7 +1315,7 @@ async function kpiPost(req, me) {
     const c = {}, setK = ((await store().get("kv/lhq_settings", { type: "json" })) || {}).kpi || {}; ((Array.isArray(setK.crit) && setK.crit.length) ? setK.crit : K.CRIT).forEach(x => { const v = +((b.c || {})[x]); if (v >= 1 && v <= 5) c[x] = v; });
     if (!Object.keys(c).length) return fail("Score at least one part.");
     const id = "ob" + now.toString(36);
-    await writeKv("lhq_kpi", old => { const o = Object.assign({}, old); o.obs = Object.assign({}, o.obs, { [id]: { id, tutor, d: b.d, st: String(b.st || "").slice(0, 80), sub: String(b.sub || "").slice(0, 60), md: b.md === "online" ? "online" : "in person", c, n: String(b.n || "").trim().slice(0, 500), by: me.name, at: now } }); return o; });
+    await writeKv("lhq_kpi", old => { const o = Object.assign({}, old); o.obs = Object.assign({}, o.obs, { [id]: { id, tutor, d: b.d, st: String(b.st || "").slice(0, 80), sub: String(b.sub || "").slice(0, 60), md: b.md === "online" ? "online" : "in person", c, n: String(b.n || "").trim().slice(0, 500), prog: b.prog === "mara" ? "mara" : "", by: me.name, at: now } }); return o; });
     await act(me, "tutors", "kpi", `Observation: ${tutor} · ${b.st || ""}`, "tutors", tutor);
     return json({ ok: true, id });
   }
@@ -2102,11 +2102,29 @@ async function maraResolve(id, M, ST0) {
         if (c.kind === "cancel" && id2 === c.from) { ch = true; nb.cancelled = (nb.cancelled || []).concat([{ id: id2, at: now }]); return []; }
         return [i]; });
       if (ch) { nb.moved = (nb.moved || []).concat([{ chg: c.id, at: now }]); o[b.id] = nb; } }); return o; });
+    await maraInvSync((c.who || []).map(w => w.bk), M).catch(e => console.error("inv sync", e));
   }
   await writeKv("lhq_mchg", old => { const o = Object.assign({}, old); if (o[id]) o[id] = Object.assign({}, o[id], { st: kept ? "kept" : "moved", doneAt: now, res: kept ? `${no.length} couldn't make it` : "applied" }); return o; });
   const txt = c.kind === "move" ? `${c.topic} is now at ${c.toS}` : c.kind === "swap" ? `${c.topic} and ${c.topic2} have swapped times` : c.kind === "topic" ? `${c.fromS} is now ${c.newTopic}` : `${c.topic} is cancelled`;
   const ids = [...new Set((await Promise.all((c.who || []).map(w => famIdsOf(w.student)))).flat().concat(await idsOfTutor(c.by)).concat(await jobIds("mchg")))];
   if (ids.length) await pushSafe(ids, "change", { title: kept ? `Not moving · ${c.topic}` : `Marathon change · ${dayL(c.d)}`, body: kept ? `${c.topic} stays at ${c.fromS}. Nothing else changes.` : txt, url: "/#me/mara" });
+}
+
+/* a booking's invoice follows its sessions: after a live change or a swap, each session line says the session now booked
+   (topic, day, time, mode) at that mode's price, so a swap between in person and online adds or credits the difference.
+   Pamphlets and other lines are kept as they are. Cancelled sessions stay on the invoice, marked cancelled. */
+async function maraInvSync(bkIds, M) {
+  const [kv, bkAll] = await Promise.all(["lhq_mara", "lhq_mbk"].map(k => store().get("kv/" + k, { type: "json" }))), fmt = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  for (const id of [...new Set(bkIds)]) {
+    const bk = (bkAll || {})[id]; if (!bk || !bk.invId) continue; const r = ((kv || {}).runs || {})[bk.run]; if (!r) continue;
+    const doc = await store().get("doc/" + bk.invId, { type: "json" }); if (!doc || doc.del) continue;
+    const S = new Map(M.slots(r).map(x => [x.id, x])), keep = (doc.items || []).filter(l => !/^Marathon · /.test(String(l.desc || "")));
+    const lines = (bk.items || []).map(i => { const x = S.get(i.k + "|" + i.mode); return x ? { desc: `Marathon · ${x.sub} · ${x.topic} · ${fmt(x.d)} ${x.s} · ${M.MODE[i.mode]}`, days: "", sessions: "1", cost: String(M.priceOf(r, i.mode)), prog: "Marathon" } : null; }).filter(Boolean)
+      .concat((bk.cancelled || []).map(c => { const x = S.get(c.id); return x ? { desc: `Marathon · ${x.sub} · ${x.topic} · ${fmt(x.d)} ${x.s} · cancelled by LHQ`, days: "", sessions: "1", cost: String(M.priceOf(r, c.id.split("|")[3])), prog: "Marathon" } : null; }).filter(Boolean));
+    const next = Object.assign({}, doc, { items: lines.concat(keep) });
+    if (JSON.stringify(next.items) === JSON.stringify(doc.items)) continue;
+    await writeDocs({ id: "web", name: "Marathon changes", role: "director", perms: [] }, [{ doc: next }]);
+  }
 }
 /* the tutor's and the family's Marathon page data */
 async function maraGet(me) {
@@ -2168,6 +2186,18 @@ async function maraPost(req, me) {
   const runOf = sid => Object.values(ST.kv.runs || {}).find(r => r && !r.del && M.slots(r).some(x => x.id === sid)), slotOf = (r, sid) => M.slots(r).find(x => x.id === sid);
   const BK = Object.values(ST.bk || {}).filter(x => x && !x.del), mineSes = sid => { const r = runOf(sid), x = r && slotOf(r, sid); return x && nk(x.tutor) === nk(me.name) ? { r, x } : null; };
   const mayConf = async () => isDirector(me) || (await jobIds("mchg")).includes(me.id);
+  /* disputes (a student says a logged session didn't happen for them) and flags from tutors' day reports: settled by LHQ */
+  if (b.action === "disp" || b.action === "flagok") {
+    if (!(isDirector(me) || can(me, "tutors") || can(me, "students") || can(me, "tcoord"))) return fail("For LHQ.", 403);
+    const key = txt(b.key, 160), res = txt(b.res, 20), note = txt(b.note, 300);
+    if (b.action === "disp") { if (!["student", "tutor"].includes(res)) return fail("Whose account stands?"); const [sid, bkId] = key.split("~");
+      await writeKv("lhq_mlog", old => { const L = Object.assign({}, old); L.disp = Object.assign({}, L.disp, { [key]: { res, note, by: me.name, at: now } });
+        if (res === "student" && sid && bkId && (L.logs || {})[sid]) { L.logs = Object.assign({}, L.logs); L.logs[sid] = Object.assign({}, L.logs[sid], { att: Object.assign({}, L.logs[sid].att, { [bkId]: "absent" }), fixedBy: me.name, fixedAt: now }); } return L; });
+      await act(me, "teaching", "mara.disp", `Marathon: ${res === "student" ? "agreed with the student" : "kept the tutor's log"}${note ? " · " + note : ""}`, "teaching", key);
+      return json({ ok: true }); }
+    await writeKv("lhq_mlog", old => { const L = Object.assign({}, old); L.flagd = Object.assign({}, L.flagd, { [key]: { note, by: me.name, at: now } }); return L; });
+    return json({ ok: true });
+  }
   if (b.action === "log") { if (!isTutor(me)) return fail("For tutors.", 403); const o = mineSes(txt(b.id, 80)); if (!o) return fail("That isn't your session.", 403); if (o.x.d > t) return fail("Log it on the day.");
     const att = {}; Object.entries(b.att || {}).slice(0, 40).forEach(([k, v]) => { att[txt(k, 40)] = txt(v, 20); });
     await writeKv("lhq_mlog", old => { const L = Object.assign({}, old); L.logs = Object.assign({}, L.logs); L.logs[o.x.id] = { att, cov: ["all", "part", "not"].includes(b.cov) ? b.cov : "", miss: (Array.isArray(b.miss) ? b.miss : []).slice(0, 20).map(v => txt(v, 160)), t1: txt(b.t1, 5), t2: txt(b.t2, 5), by: me.name, at: now }; return L; });
@@ -2197,6 +2227,7 @@ async function maraPost(req, me) {
       const docs = (await readAll("doc/")).filter(d => d && !d.del), P = M.places(r, BK, docs); if (((P[to] || {}).paid || []).length >= M.capOf(r, y.mode)) return "That session is full.";
       const diff = M.priceOf(r, y.mode) - M.priceOf(r, from.split("|")[3]);
       await writeKv("lhq_mbk", old => { const o = Object.assign({}, old), nb = JSON.parse(JSON.stringify(o[bkId])); nb.items = nb.items.map(i => i.k + "|" + i.mode === from ? { k: y.k, mode: y.mode } : i); nb.moved = (nb.moved || []).concat([{ from, to, at: now, why }]); if (diff) nb.adj = (+nb.adj || 0) + diff; o[bkId] = nb; return o; });
+      await maraInvSync([bkId], M).catch(e => console.error("inv sync", e));
       const ids = [...new Set((await idsOfStaff("students")).concat(await idsOfTutor(x.tutor)).concat(await idsOfTutor(y.tutor)))]; if (ids.length) await pushSafe(ids, "change", { title: `Marathon swap · ${bk.student}`, body: `${x.topic}: ${dayL(x.d)} ${x.s} → ${dayL(y.d)} ${y.s}${diff ? ` · ${diff < 0 ? "credit" : "owes"} MWK ${Math.abs(diff).toLocaleString("en-US")}` : ""}`, url: "/#mara/" + r.id + "/book" });
       return ""; };
     if (b.action === "swap") { const from = txt(b.id, 80), bk = BK.find(x => kids.includes(nk(x.student)) && (x.items || []).some(i => i.k + "|" + i.mode === from)); if (!bk) return fail("Not yours.", 403);
@@ -3133,6 +3164,11 @@ async function lscGet(req, me) {
 async function lscPost(req, me) {
   if (!(isDirector(me) || can(me, "lsc"))) return fail("For the Learning & Study Coordinator.", 403);
   const b = await req.json().catch(() => ({})), now = Date.now(), st = nk(b.st), text = String(b.text || "").trim().slice(0, 400);
+  if (b.action === "tutor") {   /* a check-in copied to the student's tutor */
+    const tut = String(b.tutor || "").trim().slice(0, 80); if (!tut || text.length < 3) return fail("Which tutor?");
+    const ids = await idsOfTutor(tut).catch(() => []); if (ids.length) await pushSafe(ids, "change", { title: `Learn & Study · ${b.st}`, body: text.slice(0, 140), url: "/#teach" });
+    return json({ ok: true, sent: ids.length });
+  }
   if (b.action === "note") {
     if (!st || text.length < 3) return fail("Write the note.");
     const id = "ln" + crypto.randomBytes(4).toString("hex");
@@ -3445,6 +3481,7 @@ async function pushRoute(req, me) {
    tutors' daily report at 16:00, a student's report the hour after their last session */
 export async function pushTick(context, at = Date.now()) {
   await boardAuto().catch(e => console.error("board auto", e));
+  try { const { M } = await mara2Lib(); await maraSettle(await maraState(), M); } catch (e) { console.error("mara settle", e); }   // live changes past their reply deadline are applied on time, not on the next visit
   site = (context && context.deploy && context.deploy.context) || "production"; if (context && context.site) siteName = context.site.name || siteName;
   storeOnDb = await usesDbStore();
   { const mw0 = new Date(at + 2 * 3600e3); if (mw0.getUTCMinutes() < 15 && [6, 9, 12, 15].includes(mw0.getUTCHours())) await fxDaily(false).catch(() => null); }   // the bank rate, early, with retries

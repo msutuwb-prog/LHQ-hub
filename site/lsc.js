@@ -101,12 +101,15 @@ window.LSC = (function(){
       <label class="f"><span>Agreed</span><input class="in" id="ckG" placeholder="SRAs straight after school, before the phone"></label>
       <label class="f"><span>Next check-in</span><input class="in" type="date" id="ckN" value="${nx}"></label>
       <div class="toggle"><div class="t"><b>Tell the family</b><small>the agreed line, in their app</small></div><button class="sw-t on" id="ckF" role="switch" aria-checked="true" aria-label="Tell the family"></button></div>
+      ${(s.tutors || []).length ? `<div class="toggle"><div class="t"><b>Copy the tutor${s.tutors.length > 1 ? 's' : ''}</b><small>${e(s.tutors.join(', '))}</small></div><button class="sw-t" id="ckT" role="switch" aria-checked="false" aria-label="Copy the tutor"></button></div>` : ''}
       <button class="btn n full" id="ckGo" style="margin-top:10px">Save</button>`);
     let how = 'In person'; document.querySelectorAll('[data-ckh]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-ckh]').forEach(z => z.classList.remove('on')); b.classList.add('on'); how = b.dataset.ckh; });
     const fb = document.getElementById('ckF'); fb.onclick = () => { fb.classList.toggle('on'); fb.setAttribute('aria-checked', fb.classList.contains('on')); };
+    const tb = document.getElementById('ckT'); if(tb) tb.onclick = () => { tb.classList.toggle('on'); tb.setAttribute('aria-checked', tb.classList.contains('on')); };
     document.getElementById('ckGo').onclick = async () => { const v = id => document.getElementById(id).value, id = 'ck' + Date.now().toString(36), c = {id, st: key, d: t0(), how, about: v('ckA'), why: v('ckW'), agreed: v('ckG').trim(), next: v('ckN'), by: ME().name, at: Date.now()};
       saveK(o => { o.chk = Object.assign({}, o.chk, {[id]: c}); }); closeSheet();
       if(fb.classList.contains('on') && c.agreed){ try{ await hub.api('lscx', {method: 'POST', body: JSON.stringify({action: 'note', st: s.st, text: 'Agreed with ' + first(s.st) + ': ' + c.agreed})}); }catch(err){ toast(err.message); } }
+      if(tb && tb.classList.contains('on')){ for(const tu of (s.tutors || [])){ try{ await hub.api('lscx', {method: 'POST', body: JSON.stringify({action: 'tutor', st: s.st, tutor: tu, text: `Check-in with ${first(s.st)}: ${c.about}${c.why ? ' · ' + c.why : ''}${c.agreed ? ' · agreed: ' + c.agreed : ''}`})}); }catch(err){} } c.copied = 1; }
       toast('Check-in saved'); }; }
   function noteSheet(key){ const s = data().S.find(x => x.key === key) || {st: key}, hab = s.now != null ? `${first(s.st)} kept ${s.now}% of the Learn & Study system over the last 3 weeks.` : '';
     openSheet(`<div class="hx"><h3>Note to ${e(first(s.st))}'s family</h3><button class="ib" data-close>✕</button></div>

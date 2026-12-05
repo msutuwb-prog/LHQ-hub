@@ -36,7 +36,8 @@ window.ADV = (function(){
     const cards = docs().filter(d => (d.type || '') === 'card'), stuM = ms.map(m => new Set(cards.filter(c => (c.periodStart || '') <= m + '-15' && (c.periodEnd || '9') >= m + '-15').map(c => nk(c.student))).size);
     const stuPlan = M0 => ms.map((m, i) => Math.round(M0.streams.filter(r => r.s.kind === 'tuition').reduce((a, r) => a + (+r.s.fee ? r.monthly[i] / r.s.fee : 0), 0)));
     const mk3 = (M0) => M0 ? {inc: M0.months, net: M0.months.map(v => v - M0.cost / 12), stu: stuPlan(M0), total: M0.inc, cost: M0.cost, M: M0} : null;
-    return {noPlan: !B && y < pl.conf().fy, y, ms, n, iNow, A, inc, net, costM, stu: stuM, live: mk3(live), bud: mk3(B), budRec: bud, spend, pay, spay};
+    const lv = mk3(live); if(lv){ lv.loan = ms.map((m, i) => i < n ? 0 : loanIntAt(m)); lv.net = lv.net.map((v, i) => v - lv.loan[i]); }
+    return {noPlan: !B && y < pl.conf().fy, y, ms, n, iNow, A, inc, net, costM, stu: stuM, live: lv, bud: mk3(B), budRec: bud, spend, pay, spay};
   }
   const cum = (a, n) => a.slice(0, n).reduce((s, v) => s + v, 0);
   /* landing: actual months so far + the Latest forecast for the rest */
@@ -60,6 +61,10 @@ window.ADV = (function(){
   const FUND = () => Object.values(((store.get('lhq_fund', {}) || {}).items) || {}).filter(x => x && !x.del);
   const ADVS = () => store.get('lhq_adv', {}) || {}, CMT = () => Object.values(ADVS().c || {}).filter(Boolean), ACT = () => Object.values(ADVS().a || {}).filter(Boolean);
   const loanPay = l => { const r = (+l.rate || 0) / 1200, n = +l.months || 1, P0 = num(l.amt); return r ? P0 * r / (1 - Math.pow(1 + r, -n)) : P0 / n; };
+  /* a loan's interest in a month (the Latest forecast takes it off net; repayments of the loan itself are cash, not cost) */
+  const loanIntOf = (l, ym) => { if(!l.start || !+l.months) return 0; const [y, m] = l.start.split('-').map(Number), [ty, tm] = ym.split('-').map(Number), k = (ty - y) * 12 + tm - m; if(k < 0 || k >= +l.months) return 0;
+    const r = (+l.rate || 0) / 1200, pm = loanPay(l); let b = num(l.amt); for(let i = 0; i < k; i++) b = b * (1 + r) - pm; return Math.max(0, b * r); };
+  const loanIntAt = ym => FUND().filter(f => f.kind === 'loan' && ['planned', 'agreed', 'drawn'].includes(f.st)).reduce((a, l) => a + loanIntOf(l, ym), 0);
   const loanLeft = l => { if(!l.start) return num(l.amt); const r = (+l.rate || 0) / 1200, pm = loanPay(l), [y, m] = l.start.split('-').map(Number), [ty, tm] = ymNow().split('-').map(Number), k = Math.max(0, Math.min(+l.months || 0, (ty - y) * 12 + tm - m + 1)); let b = num(l.amt); for(let i = 0; i < k; i++) b = b * (1 + r) - pm; return Math.max(0, b); };
 
   /* ---------- charts ---------- */
@@ -142,7 +147,7 @@ window.ADV = (function(){
       const sp = F.spend.filter(x => (x.date || '').startsWith(ym)), byC = {}; sp.forEach(x => { byC[x.cat || 'Other'] = (byC[x.cat || 'Other'] || 0) + num(x.amount); });
       const tp = Object.entries(F.pay).filter(([kk, v]) => kk.split('|')[1] === ym && v && ['confirmed', 'signed'].includes(v.st)).reduce((a, [, v]) => a + num((v.snap || {}).total), 0);
       return {t: monL(ym) + (fut ? ' · forecast' : ''), h: `<div class="av-tiles two"><div class="av-tile"><span class="l">Income</span><span class="v">${Mm(inc)}</span><span class="s">${F.bud ? 'Budget ' + Mm(F.bud.inc[i]) : F.noPlan ? 'actual' : 'plan ' + Mm(F.live.inc[i])}</span></div><div class="av-tile"><span class="l">Net</span><span class="v">${Mm(nt)}</span><span class="s">${F.bud ? 'Budget ' + Mm(F.bud.net[i]) : ''}</span></div></div>
-        ${fut ? `<div class="h2">What the forecast assumes</div><div class="av-list">${F.live.M.streams.map(r => row(e(r.s.name), r.s.kind === 'tuition' ? `${Math.round(r.s.fee ? r.monthly[i] / r.s.fee : 0)} students · fee ${Mm(r.s.fee)} · enrolment ${r.s.enrol || 0}%` : r.s.kind, Mm(r.monthly[i]))).join('')}</div><p class="av-note">From Business › Plan (Latest forecast).</p>`
+        ${fut ? `<div class="h2">What the forecast assumes</div><div class="av-list">${F.live.M.streams.map(r => row(e(r.s.name), r.s.kind === 'tuition' ? `${Math.round(r.s.fee ? r.monthly[i] / r.s.fee : 0)} students · fee ${Mm(r.s.fee)} · enrolment ${r.s.enrol || 0}%` : r.s.kind, Mm(r.monthly[i]))).join('')}</div>${F.live.loan && F.live.loan[i] ? `<div class="av-list">${row('Loan interest', FUND().filter(f => f.kind === 'loan' && loanIntOf(f, ym) > 0).map(f => e(f.name)).join(', '), '−' + Mm(F.live.loan[i]), '')}</div>` : ''}<p class="av-note">From Business › Plan (Latest forecast).</p>`
           : `<div class="h2">Where the income came from</div><div class="av-list">${Object.entries(byS).sort((a, b) => b[1] - a[1]).map(([id, v]) => { const s = P().streams().find(x => x.id === id); return row(e(s ? s.name + (s.mode && s.mode !== 'none' ? ' · ' + (s.mode === 'inp' ? 'in person' : 'online') : '') : 'Not matched'), R.filter(t => (t.s ? t.s.id : '_') === id).length + ' receipts', Mm(v), 'stm:' + id + '|' + ym); }).join('') || '<p class="av-note">No receipts this month.</p>'}</div>
             <div class="h2">Where the money went</div><div class="av-list">${tp ? row('Tutor pay', 'payslips confirmed', Mm(tp), 'tpm:' + ym) : ''}${Object.entries(byC).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(e(c), sp.filter(x => (x.cat || 'Other') === c).length + ' payments', Mm(v), 'cat:' + c + '|' + ym)).join('')}${!tp && !sp.length ? '<p class="av-note">No spending recorded this month.</p>' : ''}</div>`}`}; }
     if((m = /^(st|stm):([^|]+)(?:\|(.+))?$/.exec(k))){ const id = m[2], ym = m[3] || '', s = P().streams().find(x => x.id === id), L = A.receipts.filter(t => (t.s ? t.s.id : '_') === id && (!ym || (t.r.date || '').startsWith(ym)));

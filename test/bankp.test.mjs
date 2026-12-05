@@ -37,3 +37,7 @@ test("a missing line breaks the balance chain", () => {
   const cut = L.filter(i => !(i.y <= 4760 && i.y > 4600)), P = B.parse([cut]);
   assert.ok(P.breaks.length > 0);
 });
+test("tutor pay already confirmed as a payslip is skipped", () => {
+  const P = B.parse([L]), R = B.prepare(P, null, { slips: [{ id: "peter mvula|2025-06", name: "peter mvula", ym: "2025-06", amount: 100000 }] });
+  const r = R.rows.find(x => x.n.startsWith("Tutor pay")); assert.equal(r.match, "pay:peter mvula|2025-06"); assert.ok(r.ok);
+});

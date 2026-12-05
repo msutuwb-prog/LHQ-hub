@@ -58,7 +58,7 @@ window.TRKUI = (function(){
 
   /* ---------- one tracker ---------- */
   function view(id){ load(); if(!L) return '<p class="empty">Loading…</p>'; const T = L.find(x => x.id === id); if(!T) return `<a class="crumb" href="${base()}">‹ Trackers</a><p class="empty">Not found.</p>`;
-    const t = t0(), cell = (x, i, d, n) => { const m = (x.done || {})[n], late = !m && d < t; return `<button type="button" class="tk-c${m ? ' done' : late ? ' late' : d === t ? ' now' : ''}" data-tkmk="${i}|${n}"><b>${fd(d)}</b><small>${m ? (m.sra != null ? m.sra + (m.sraOf ? '/' + m.sraOf : '') : '✓') + (m.self ? ' · self' : '') : late ? 'not in' : d === t ? 'today' : ''}</small></button>`; };
+    const t = t0(), cell = (x, i, d, n) => { const m = (x.done || {})[n], late = !m && d < t; return `<button type="button" class="tk-c${m ? ' done' : late ? ' late' : d === t ? ' now' : ''}" data-tkmk="${e(T.id)}|${i}|${n}"><b>${fd(d)}</b><small>${m ? (m.sra != null ? m.sra + (m.sraOf ? '/' + m.sraOf : '') : '✓') + (m.self ? ' · self' : '') : late ? 'not in' : d === t ? 'today' : ''}</small></button>`; };
     const lateN = T.topics.reduce((a, x) => a + TRK.dueDates(x).filter((d, n) => !(x.done || {})[n] && d < t).length, 0);
     return `<a class="crumb" href="${base()}">‹ Trackers</a><div class="ph"><div class="tt"><h1>${e(T.st)}${T.sub ? ' · ' + e(T.sub) : ''}</h1><p>${T.src === 'marathon' ? 'Marathon · ' : ''}${T.topics.length} topics · at most ${T.cap} a day · ends ${fd(T.end || t)}${T.acct ? '' : ' · no Hub account'}${T.self ? ' · student marks their own' : ' · tutor marks'}</p></div>
       <div class="acts"><button class="btn n sm" data-tprint="${e(T.id)}">Print</button>${lateN ? `<button class="btn sm" data-tkrep="${e(T.id)}">Reprint from today</button>` : ''}<a class="btn sm" href="${base()}/edit/${e(T.id)}">Edit</a></div></div>
@@ -123,13 +123,19 @@ window.TRKUI = (function(){
     if(x.tself !== undefined){ F.self = !F.self; return re(); }
     if(x.tsave !== undefined) return save();
     const T = L && L.find(y => y.id === (x.tprint || x.tkrep || x.tdel || (location.hash.split('/').pop())));
-    if(x.tkmk && T){ const [i, n] = x.tkmk.split('|').map(Number); return markSheet(T, i, n); }
+    if(x.tkmk){ const [id, i, n] = x.tkmk.split('|'), T2 = L && L.find(y => y.id === id); if(T2) markSheet(T2, +i, +n); return; }
     if(x.tprint && T) return printSheet(T);
     if(x.tkrep && T) return reprint(T);
     if(x.tdel && T){ if(!confirm('Remove this tracker?')) return; hub.api('trk', {method: 'POST', body: JSON.stringify({action: 'del', id: T.id})}).then(() => load(true)).then(() => { location.hash = base(); }).catch(err => toast(err.message)); return; }
     if(x.tmb) return fromBooking(x.tmb);
     if(x.tsw){ const [k, d] = x.tsw.split('|'), s = SET(), cur = s[k] == null ? d === '1' : !!s[k]; saveSettings({trk: Object.assign({}, s, {[k]: !cur})}); return; }
   });
+  /* the tutor's SRA page (Today): tracker reviews due today or late, and tomorrow's to print */
+  function tutorBlock(){ load(); if(!L) return ''; const t = t0(), tm = HD.addDays(t, 1), due = [], next = [];
+    L.filter(T => !T.del && !T.self).forEach(T => T.topics.forEach((x, i) => TRK.dueDates(x).forEach((d, n) => { if((x.done || {})[n]) return; const o = {T, x, i, n, d}; if(d <= t && d >= HD.addDays(t, -14)) due.push(o); else if(d === tm) next.push(o); })));
+    if(!due.length && !next.length) return '';
+    const row = o => `<button type="button" class="it" data-tkmk="${e(o.T.id)}|${o.i}|${o.n}"><span class="t"><b>${e(o.T.st)} · ${e(o.x.t)} · ${o.n ? 'Review ' + o.n : 'Learning Day'}</b><small>${e(o.T.sub || 'Tracker')} · ${o.d < t ? '<b style="color:var(--rd);display:inline">due ' + fd(o.d) + '</b>' : o.d === t ? 'today' : 'tomorrow'}</small></span><span class="chev">›</span></button>`;
+    return `${due.length ? `<div class="h2">From trackers · ${due.length}</div><div class="card">${due.sort((a, b) => a.d.localeCompare(b.d)).map(row).join('')}</div>` : ''}${next.length ? `<div class="h2">Trackers · print for tomorrow · ${next.length}</div><div class="card">${next.map(row).join('')}</div>` : ''}`; }
   function route(a, b){ if(a === 'new'){ if(!F || F._id !== 'new') F = null; return form(); } if(a === 'edit') return form(b); if(a === 'mara') return maraPage(); if(a) return view(a); F = null; return list(); }
-  return {route, settingsPage, load, list: () => L || []};
+  return {route, settingsPage, load, tutorBlock, list: () => L || []};
 })();
