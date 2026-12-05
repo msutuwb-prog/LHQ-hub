@@ -1,76 +1,178 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LHQ Marathon · book your sessions</title>
 <link rel="icon" href="icon-32.png">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--t:#0f766e;--tb:#e6f4f2;--ink:#14213d;--mu:#5b6577;--ln:#e1e6ea;--bg:#f6f8f9}
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
-.w{max-width:760px;margin:0 auto;padding:18px 16px 120px}header{display:flex;align-items:center;gap:10px;margin-bottom:6px}header b{font-size:22px;letter-spacing:.5px;color:#073763}header b i{color:#f4b223;font-style:normal}
-h1{font-size:24px;margin:8px 0 2px}.sub{color:var(--mu);margin:0 0 14px;font-size:14px}
-select,input{width:100%;padding:11px 12px;border:1px solid #d6dde3;border-radius:11px;background:#fff;font:inherit;color:var(--ink)}label{display:block;font-size:12.5px;font-weight:800;color:var(--mu);margin:10px 0 4px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #d6dde3;border-radius:11px;overflow:hidden;margin:10px 0}.tabs button{border:0;background:#fff;padding:9px 0;font:inherit;font-weight:700;color:var(--mu);cursor:pointer}.tabs button.on{background:var(--t);color:#fff}
-.wk{display:flex;gap:6px;overflow:auto;margin:0 0 10px;padding-bottom:2px}.wk button{border:1px solid #d6dde3;background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer}.wk button.on{border-color:var(--t);color:var(--t)}
-.day{font-weight:800;color:var(--t);margin:14px 2px 6px;font-size:14px}
-.s{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--ln);border-radius:13px;padding:10px 12px;margin-bottom:7px;cursor:pointer}.s .ck{width:21px;height:21px;border-radius:6px;border:2px solid #c3ccd4;flex:none;margin-top:2px;display:grid;place-items:center;color:#fff;font-weight:900}
-.s.on{border-color:var(--t);background:var(--tb)}.s.on .ck{background:var(--t);border-color:var(--t)}.s .t{flex:1;min-width:0}.s b{display:block}.s small{display:block;color:var(--mu);font-size:12.5px}.s .p{font-size:12.5px;font-weight:800;text-align:right;white-space:nowrap}.s .p em{display:block;font-style:normal;color:var(--mu);font-weight:600}.s.full{opacity:.55;cursor:default}
-.warn{background:#fdecea;color:#a1261b;border-radius:11px;padding:9px 11px;font-size:13px;margin:8px 0}
-.box{background:#fff;border:1px solid var(--ln);border-radius:13px;padding:12px 14px;margin:10px 0;font-size:13.5px}.box h3{margin:0 0 6px;font-size:15px}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:12px 16px;display:flex;justify-content:center}.bar .in{max-width:760px;width:100%;display:flex;align-items:center;gap:12px}.bar .t{flex:1}.bar small{display:block;color:#b9c3d3;font-size:12.5px}.bar b{font-size:18px}
-.btn{border:0;border-radius:11px;padding:11px 16px;font:inherit;font-weight:800;cursor:pointer;background:var(--t);color:#fff}.btn.g{background:#fff;color:var(--ink);border:1px solid #d6dde3}
-.ok{background:var(--tb);border:1px solid #b9e0db;border-radius:14px;padding:16px;text-align:center}.ok b{display:block;font-size:19px;color:var(--t);margin-bottom:6px}
+:root{--a:#073763;--on:#fff;--gold:#f4b223;--ink:#14213d;--mu:#6b7585;--ln:#e4e7ec;--ln2:#eef0f3;--bg:#f5f6f8;--sf:#fff;--sf2:#eef1f5;--am:#7a5400;--amb:#fdf3d9;--bl:#1f4aa8;--blb:#e8eefb;--rd:#a1261b;--rdb:#fdecea;--ok:#1d6b3f;--okb:#e6f4ec}
+@media(prefers-color-scheme:dark){:root{--a:#f4b223;--on:#14213d;--ink:#e8edf4;--mu:#93a0b3;--ln:#253246;--ln2:#1f2a3a;--bg:#0d1420;--sf:#141d2b;--sf2:#1c2738;--am:#f4c35a;--amb:#3a2e12;--bl:#9db8f5;--blb:#18264a;--rd:#f3a69e;--rdb:#3a1714;--ok:#8fd6ad;--okb:#163223}}
+*{box-sizing:border-box}body{margin:0;font:14.5px/1.45 Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.w{max-width:1180px;margin:0 auto;padding:16px 16px 120px}header{display:flex;align-items:center;gap:10px;margin-bottom:4px}header b{font-size:22px;letter-spacing:.5px;color:var(--a)}header b i{color:var(--gold);font-style:normal}
+h1{font-size:24px;margin:6px 0 2px;color:var(--a)}.sub{color:var(--mu);margin:0 0 12px;font-size:13.5px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--ln);border-radius:11px;background:var(--sf);font:inherit;color:var(--ink)}label.f{display:block;font-size:12px;font-weight:800;color:var(--mu);margin:10px 0 4px}
+.mon{display:flex;align-items:center;gap:10px;margin:2px 0 10px}.mon b{font-size:18px}.ib{border:1px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:10px;min-width:34px;height:34px;font:inherit;font-weight:900;cursor:pointer}.ib:disabled{opacity:.35;cursor:default}
+.wk{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.wk button{border:1px solid var(--ln);border-radius:12px;padding:6px 12px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;background:var(--sf);color:var(--ink);text-align:left}.wk button small{display:block;font-weight:600;color:var(--mu);font-size:11px}.wk button.on{background:var(--a);color:var(--on);border-color:var(--a)}.wk button.on small{color:var(--on);opacity:.8}.wk button.np{opacity:.5;border-style:dashed;cursor:default}
+.bar2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.bar2 .sp{flex:1}
+.pills{display:flex;flex-wrap:wrap;gap:6px}.pill{border:1px solid var(--ln);border-radius:99px;padding:6px 12px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;background:var(--sf);color:var(--ink)}.pill.on{background:var(--a);color:var(--on);border-color:var(--a)}
+.tog{border:1px solid var(--ln);border-radius:99px;padding:6px 12px 6px 9px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;background:var(--sf);color:var(--ink);display:inline-flex;gap:7px;align-items:center}.tog:before{content:'';width:15px;height:15px;border-radius:4px;border:2px solid var(--ln);box-sizing:border-box}.tog.on{border-color:var(--a)}.tog.on:before{background:var(--a);border-color:var(--a);box-shadow:inset 0 0 0 2px var(--sf)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;flex:none}
+.md{font-size:10px;font-weight:800;border-radius:5px;padding:0 5px;margin-left:5px;vertical-align:1px;white-space:nowrap}.md.ip{background:var(--amb);color:var(--am)}.md.on{background:var(--blb);color:var(--bl)}
+.g{display:grid;gap:5px;font-size:12px}.g .h{font-weight:800;color:var(--mu);text-transform:uppercase;font-size:10.5px;padding:4px 2px;line-height:1.25;min-width:0}.g .tm{color:var(--mu);font-weight:800;padding:8px 2px;font-size:12px}
+.bx{border:1px solid var(--ln);border-radius:10px;padding:6px 7px;background:var(--sf);display:flex;gap:7px;align-items:flex-start;min-height:42px;min-width:0}.bx .t{min-width:0;flex:1}.bx b{display:block;font-size:12.5px;line-height:1.25;cursor:pointer;overflow-wrap:anywhere;text-decoration:underline dotted var(--ln);text-underline-offset:3px}.bx small{color:var(--mu);font-size:11px;display:block}.bx.sel{border:2px solid var(--a);padding:5px 6px}.bx.off{opacity:.45}.bx.dup{box-shadow:inset 3px 0 0 var(--gold)}.bx.hit{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--sf))}.bx.none{border-style:dashed;color:var(--mu);justify-content:center;align-items:center;font-size:11px}
+.cb{width:19px;height:19px;border-radius:6px;border:2px solid var(--ln);flex:none;display:grid;place-items:center;cursor:pointer;background:var(--sf);padding:0}.cb.on{background:var(--a);border-color:var(--a)}.cb.on:after{content:'✓';color:var(--on);font-weight:900;font-size:12px}.cb:disabled{opacity:.35;cursor:default}
+.chg{display:block;margin-top:3px;font-size:10.5px;font-weight:800;color:var(--am);background:var(--amb);border-radius:5px;padding:1px 5px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;overflow:hidden;margin:0 0 10px}.ss{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--ln2)}.card>.ss:first-child{border-top:0}.ss .t{flex:1;min-width:0}.ss .t b{display:block;cursor:pointer;overflow-wrap:anywhere}.ss .t small{display:block;color:var(--mu);font-size:12.5px}.ss .cb{width:22px;height:22px}.ss.off .t{opacity:.5}
+.h2{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);margin:14px 2px 6px}
+.tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--sf2);color:var(--mu);white-space:nowrap}.tag.am{background:var(--amb);color:var(--am)}.tag.bl{background:var(--blb);color:var(--bl)}
+.warn{border-left:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--sf));padding:9px 11px;border-radius:9px;font-size:13px;margin:8px 0}
+.bar[hidden]{display:none!important}.bar{position:fixed;left:0;right:0;bottom:0;background:var(--a);color:var(--on);padding:11px 16px;display:flex;justify-content:center;z-index:5}.bar .in{max-width:1180px;width:100%;display:flex;align-items:center;gap:12px}.bar .t{flex:1}.bar small{display:block;opacity:.8;font-size:12.5px}.bar b{font-size:17px}.bar button{border:0;border-radius:11px;padding:10px 15px;font:inherit;font-weight:800;cursor:pointer;background:var(--on);color:var(--a)}
+.btn{border:0;border-radius:11px;padding:11px 16px;font:inherit;font-weight:800;cursor:pointer;background:var(--a);color:var(--on)}.btn.g{background:var(--sf);color:var(--ink);border:1px solid var(--ln)}.btn.full{width:100%}
+.ok{background:var(--okb);border-radius:14px;padding:16px;text-align:center;color:var(--ok)}.ok b{display:block;font-size:19px;margin-bottom:6px}
 .empty{color:var(--mu);text-align:center;padding:24px 10px}.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:520px){.r2{grid-template-columns:1fr}}
-@media print{.bar,.tabs,.wk,select,.noprint{display:none!important}body{background:#fff}}
-</style></head><body><div class="w" id="app"><p class="empty">Loading…</p></div><div class="bar" id="bar" hidden></div>
+.dr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--ln2);font-size:13.5px}.card>.dr:first-child{border-top:0}.dr>span{min-width:0;overflow-wrap:anywhere}.dr small{display:block;color:var(--mu);font-size:12.5px}
+.link{background:none;border:0;color:var(--a);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0}
+.scrim{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}.sheet{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px 20px}@media(min-width:700px){.scrim{align-items:center}.sheet{border-radius:18px}}
+.sheet .hx{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}.sheet .hx b{flex:1;font-size:17px}.obj{margin:4px 0 0;padding-left:20px;font-size:13.5px}.obj li{margin:2px 0}
+.phone{display:none}@media(max-width:760px){.desk{display:none}.phone{display:block}}
+@media print{.bar,.noprint{display:none!important}body{background:#fff}}
+</style></head><body><div class="w" id="app"><p class="empty">Loading…</p></div><div class="bar" id="bar" hidden></div><div id="sh"></div>
 <script>
-/* LHQ Marathon booking page (Mockup 29): pick a subject, in person or online, sessions and pamphlets; then details.
-   A booking makes an invoice; paying holds the places (no hold before that). Served by /api/hub/mpub. */
+/* LHQ Marathon booking page (Mockups 32c): the full schedule for the month, weekend by weekend. In person and online have their own
+   topics; two toggles show either or both. Tick selects a session, tapping its name opens the details. One time slot, one session.
+   One payment for the month; paying holds the places. "Not sure" suggests sessions or asks LHQ to pick. Served by /api/hub/mpub. */
 (function(){
   const $ = id => document.getElementById(id), e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const mk = n => 'MWK ' + Math.round(n || 0).toLocaleString('en-US'), dl = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'}), ds = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
+  const nk = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const mk = n => 'MWK ' + Math.round(n || 0).toLocaleString('en-US'), add = (d, n) => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd + n)).toISOString().slice(0, 10); };
+  const dl = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'}), dm = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short'});
+  const wkL = w => { const a = dm(w).split(' '), b = dm(add(w, 1)).split(' '); return a[1] === b[1] ? `${a[0]}–${b[0]} ${a[1]}` : `${dm(w)} – ${dm(add(w, 1))}`; };
+  const mon = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {month: 'long', year: 'numeric'});
   const api = async (q, body) => { const r = await fetch('/api/hub/mpub' + q, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {}); const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.'); return j; };
-  const S = {runs: [], run: null, ses: [], sub: '', mode: 'ip', wk: 0, pick: new Map(), pams: new Set(), step: 1, done: null};
-  const head = '<header><b>LHQ<i>.</i></b><span style="color:#5b6577;font-size:13px">Learning Solutions · Lilongwe</span></header>';
-  async function start(){ try{ const j = await api(''); S.runs = j.runs || []; if(S.runs.length === 1) return open(S.runs[0].id); draw(); }catch(err){ $('app').innerHTML = head + `<p class="empty">${e(err.message)}</p>`; } }
-  async function open(id){ $('app').innerHTML = head + '<p class="empty">Loading the timetable…</p>'; try{ const j = await api('?run=' + encodeURIComponent(id)); S.run = j.run; S.ses = j.ses || []; S.sub = S.sub || [...new Set(S.ses.map(x => x.sub))][0] || ''; draw(); }catch(err){ $('app').innerHTML = head + `<p class="empty">${e(err.message)}</p>`; } }
-  const price = m => +(S.run.price || {})[m] || 0, tot = () => [...S.pick.values()].reduce((s, m) => s + price(m), 0) + [...S.pams].reduce((s, id) => s + ((S.run.pams.find(p => p.id === id) || {}).price || 0), 0);
-  function draw(){ const A = $('app');
-    if(!S.run){ A.innerHTML = head + '<h1>Marathon sessions</h1><p class="sub">Weekend sessions by topic · IGCSE</p>' + (S.runs.map(r => `<div class="s" data-run="${r.id}"><span class="t"><b>${e(r.name)}</b><small>${ds(r.from)} – ${ds(r.to)} · ${r.subs.map(e).join(', ')}</small></span><span class="p">Book ›</span></div>`).join('') || '<p class="empty">No Marathon is open for booking right now. Call LHQ on +265 992 525 250.</p>'); $('bar').hidden = true; return; }
-    if(S.done) return doneView();
-    if(S.step === 2) return details();
-    const subs = [...new Set(S.ses.map(x => x.sub))], weeks = (S.run.sats || []).filter(s => S.ses.some(x => x.d === s || x.d === add(s, 1))), wk = weeks[Math.min(S.wk, weeks.length - 1)];
-    const modes = S.mode === 'both' ? ['ip', 'on'] : [S.mode], L = S.ses.filter(x => x.sub === S.sub && (x.d === wk || x.d === add(wk, 1)));
-    const row = (x, m) => { const k = x.k + '|' + m, on = S.pick.get(x.k) === m, full = x.left[m] <= 0;
-      return `<div class="s${on ? ' on' : ''}${full && !on ? ' full' : ''}" data-k="${e(x.k)}" data-m="${m}"><span class="ck">${on ? '✓' : ''}</span><span class="t"><b>${e(x.topic)}</b><small>${x.s}–${x.e} · ${e(m === 'ip' ? x.tip : x.ton)}</small></span><span class="p">${m === 'ip' ? 'In person' : 'Online'}<em>${full ? 'Full' : x.left[m] + ' place' + (x.left[m] === 1 ? '' : 's') + ' left'} · ${mk(price(m))}</em></span></div>`; };
-    const clash = (() => { const by = {}; [...S.pick.keys()].forEach(k => { const x = S.ses.find(y => y.k === k); if(!x) return; const t = x.d + ' ' + x.s; (by[t] = by[t] || []).push(x); }); return Object.entries(by).filter(([, v]) => v.length > 1); })();
-    const P = (S.run.pams || []).filter(p => p.sub === S.sub);
-    A.innerHTML = head + `<h1>${e(S.run.name)}</h1><p class="sub">${ds(S.run.sats[0])} – ${ds(add(S.run.sats[S.run.sats.length - 1], 1))} · 50-minute sessions · pick any · learning only, no tests</p>
-      <label>Subject</label><select id="sub">${subs.map(x => `<option${x === S.sub ? ' selected' : ''}>${e(x)}</option>`).join('')}</select>
-      <div class="tabs">${[['ip', 'In person'], ['on', 'Online'], ['both', 'Both']].map(([k, l]) => `<button class="${S.mode === k ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
-      <div class="wk">${weeks.map((w, i) => `<button class="${w === wk ? 'on' : ''}" data-wk="${i}">Weekend ${S.run.sats.indexOf(w) + 1} · ${ds(w)}</button>`).join('')}</div>
-      ${[wk, add(wk, 1)].map(d => { const X = L.filter(x => x.d === d); return X.length ? `<div class="day">${dl(d)}</div>` + X.map(x => modes.map(m => row(x, m)).join('')).join('') : ''; }).join('') || '<p class="empty">No sessions this weekend.</p>'}
-      ${clash.map(([t, v]) => `<div class="warn">Clash: ${v.map(x => e(x.sub + ' · ' + x.topic)).join(' and ')} are both ${ds(t.slice(0, 10))} ${t.slice(11)}.</div>`).join('')}
-      ${P.length ? `<div class="box"><h3>Pamphlets · ${e(S.sub)} <span style="color:#5b6577;font-weight:600;font-size:13px">(optional)</span></h3>${P.map(p => `<div class="s${S.pams.has(p.id) ? ' on' : ''}" data-pam="${p.id}"><span class="ck">${S.pams.has(p.id) ? '✓' : ''}</span><span class="t"><b>${e(p.name)}</b><small>${e(p.kind)} · Chapter: ${e(p.ch)}${p.tks.length ? ' · ' + p.tks.map(e).join(', ') : ''}</small></span><span class="p">${mk(p.price)}</span></div>`).join('')}</div>` : ''}
-      ${schedule()}`;
-    bar('Next', () => { if(!S.pick.size && !S.pams.size) return alert('Pick at least one session.'); S.step = 2; draw(); scrollTo(0, 0); }); }
-  function schedule(){ const L = [...S.pick.entries()].map(([k, m]) => ({x: S.ses.find(y => y.k === k), m})).filter(o => o.x).sort((a, b) => (a.x.d + a.x.s).localeCompare(b.x.d + b.x.s));
-    return L.length || S.pams.size ? `<div class="box"><h3>My schedule · ${L.length} session${L.length === 1 ? '' : 's'}</h3>${L.map(o => `${ds(o.x.d)} ${o.x.s} · ${e(o.x.sub)} · ${e(o.x.topic)} · ${o.m === 'ip' ? 'in person' : 'online'}`).join('<br>')}${[...S.pams].map(id => { const p = S.run.pams.find(y => y.id === id); return p ? `<br>Pamphlet · ${e(p.name)} (${e(p.sub)})` : ''; }).join('')}</div>` : ''; }
-  function details(){ const A = $('app'); A.innerHTML = head + `<h1>Your details</h1><p class="sub">So LHQ can send the invoice and, for online sessions, the links</p>
-      <div class="r2"><div><label>Student's first name and surname</label><input id="st" autocomplete="name"></div><div><label>Year · school</label><input id="yr" placeholder="Year 11 · school"></div></div>
-      <div class="r2"><div><label>Student's phone</label><input id="ph" inputmode="tel"></div><div><label>Student's email</label><input id="em" inputmode="email"></div></div>
-      <label>Parent or guardian</label><input id="pn" placeholder="Name"><div class="r2" style="margin-top:8px"><input id="pp" placeholder="Phone" inputmode="tel"><input id="pe" placeholder="Email" inputmode="email"></div>
-      ${schedule()}<p class="sub">Paying holds your places: they go to whoever pays first. If a session fills before you pay, LHQ offers you another one.</p><button class="btn g" id="back">‹ Change sessions</button>`;
-    $('back').onclick = () => { S.step = 1; draw(); };
-    bar('Book', async () => { const v = id => $(id).value.trim(), yrS = v('yr').split('·');
-      try{ $('bar').querySelector('button').disabled = true; const j = await api('', {action: 'book', run: S.run.id, student: v('st'), yr: (yrS[0] || '').trim(), school: (yrS[1] || '').trim(), phone: v('ph'), email: v('em'), par: {name: v('pn'), phone: v('pp'), email: v('pe')}, items: [...S.pick.entries()].map(([k, m]) => ({k, mode: m})), pams: [...S.pams]});
-        S.done = Object.assign(j, {student: v('st')}); draw(); scrollTo(0, 0); }catch(err){ $('bar').querySelector('button').disabled = false; alert(err.message); } }); }
-  function doneView(){ $('app').innerHTML = head + `<div class="ok"><b>Booked · invoice ${e(S.done.inv)}</b>${S.done.items} session${S.done.items === 1 ? '' : 's'}${S.done.pams ? ' + ' + S.done.pams + ' pamphlet' + (S.done.pams === 1 ? '' : 's') : ''} · ${mk(S.done.total)}<br>${e(S.done.pay)}</div>${schedule()}
-      <p class="sub">Questions? Call or WhatsApp LHQ on +265 992 525 250.</p><button class="btn g noprint" onclick="print()">Download my schedule</button>`; $('bar').hidden = true; }
-  function bar(label, fn){ const b = $('bar'); b.hidden = false; const n = S.pick.size; b.innerHTML = `<div class="in"><span class="t"><small>${n} session${n === 1 ? '' : 's'}${S.pams.size ? ' + ' + S.pams.size + ' pamphlet' + (S.pams.size === 1 ? '' : 's') : ''}</small><b>${mk(tot())}</b></span><button class="btn">${label}</button></div>`; b.querySelector('button').onclick = fn; }
-  const add = (d, n) => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd + n)).toISOString().slice(0, 10); };
-  document.addEventListener('click', ev => { const t = ev.target.closest('[data-run],[data-mode],[data-wk],[data-k],[data-pam]'); if(!t) return; const x = t.dataset;
-    if(x.run) return open(x.run); if(x.mode){ S.mode = x.mode; return draw(); } if(x.wk){ S.wk = +x.wk; return draw(); }
+  const ls = {get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(_){ return d; } }, set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} }};
+  const COL = ['#3b82f6', '#e0882f', '#16a37b', '#a855f7', '#e11d48', '#0891b2'];
+  const S = {runs: [], run: null, ses: [], wk: 0, day: 'sat', modes: ls.get('lhqMaraModes', {ip: true, on: true}), sub: '', q: '', pick: new Map(), pams: new Set(), view: 'grid', done: null, via: '', forName: ''};
+  const head = '<header><b>LHQ<i>.</i></b><span style="color:var(--mu);font-size:13px">Learning Solutions · Lilongwe</span></header>';
+  const subCol = sub => COL[Math.max(0, (S.run ? S.run.subs : []).indexOf(sub)) % COL.length];
+  const byId = id => S.ses.find(x => x.id === id), price = m => +(S.run.price || {})[m] || 0;
+  const pickL = () => [...S.pick.keys()].map(byId).filter(Boolean).sort((a, b) => (a.d + a.s).localeCompare(b.d + b.s));
+  const tot = () => pickL().reduce((s, x) => s + price(x.mode), 0) + [...S.pams].reduce((s, id) => s + ((S.run.pams.find(p => p.id === id) || {}).price || 0), 0);
+  const slotOf = x => x.d + ' ' + x.s, takenAt = x => pickL().find(y => slotOf(y) === slotOf(x) && y.id !== x.id);
+  const dupOf = x => pickL().find(y => y.id !== x.id && nk(y.sub) === nk(x.sub) && nk(y.topic) === nk(x.topic));
+
+  /* link from LHQ with sessions already picked: #run=<id>&pick=<k|mode>;… &for=<name>&via=<ask id> */
+  const H = new URLSearchParams(location.hash.slice(1));
+  async function start(){ try{ const j = await api(''); S.runs = j.runs || []; if(!S.runs.length) return draw();
+      const id = H.get('run') && S.runs.some(r => r.id === H.get('run')) ? H.get('run') : S.runs[0].id; await open(id);
+      if(H.get('pick')){ H.get('pick').split(';').forEach(id => { if(byId(id)) S.pick.set(id, 1); }); S.forName = H.get('for') || ''; S.via = H.get('via') || ''; if(S.pick.size) S.view = 'picks'; draw(); } }
+    catch(err){ $('app').innerHTML = head + `<p class="empty">${e(err.message)}</p>`; } }
+  async function open(id){ $('app').innerHTML = head + '<p class="empty">Loading the timetable…</p>'; const j = await api('?run=' + encodeURIComponent(id)); S.run = j.run; S.ses = j.ses || []; S.wk = Math.max(0, S.run.sats.findIndex(d => S.run.pub.includes(d) && add(d, 1) >= new Date().toISOString().slice(0, 10))); S.pick = new Map(); S.pams = new Set(); draw(); }
+
+  function draw(){ const A = $('app'); closeSh();
+    if(!S.run){ A.innerHTML = head + '<h1>Marathon sessions</h1><p class="empty">No Marathon is open for booking right now. Call or WhatsApp LHQ on +265 992 525 250.</p>'; $('bar').hidden = true; return; }
+    if(S.done) return doneView(); if(S.view === 'picks') return picksView();
+    const ri = S.runs.findIndex(r => r.id === S.run.id), sat = S.run.sats[S.wk], d = S.day === 'sat' ? sat : add(sat, 1), pub = S.run.pub.includes(sat);
+    const modes = ['ip', 'on'].filter(m => S.modes[m]), subs = S.run.subs.filter(x => !S.sub || x === S.sub);
+    const cnt = w => pickL().filter(x => x.d === w || x.d === add(w, 1)).length;
+    let body = '';
+    if(S.q.trim()) body = findView(modes);
+    else if(!pub) body = '<p class="empty">This weekend isn\'t published yet. Check back soon.</p>';
+    else { const L = S.ses.filter(x => x.d === d && modes.includes(x.mode) && subs.includes(x.sub)), times = [...new Set(S.ses.filter(x => x.d === d).map(x => x.s))].sort();
+      body = times.length ? `<div class="desk">${gridView(d, times, subs, modes)}</div><div class="phone">${listView(times, L)}</div>` : '<p class="empty">No sessions this day.</p>'; }
+    A.innerHTML = head + `<h1>${e(S.run.name)}</h1>
+      <div class="mon"><button class="ib" data-mon="-1"${ri > 0 ? '' : ' disabled'} aria-label="Previous month">‹</button><b>${e(mon(S.run.sats[0]))}</b><button class="ib" data-mon="1"${ri < S.runs.length - 1 ? '' : ' disabled'} aria-label="Next month">›</button><span class="sub" style="margin:0">${S.run.sats.length} weekend${S.run.sats.length === 1 ? '' : 's'} · ${S.run.subs.map(e).join(', ')}</span></div>
+      <div class="wk">${S.run.sats.map((w, i) => S.run.pub.includes(w) ? `<button class="${i === S.wk ? 'on' : ''}" data-wk="${i}">${wkL(w)}<small>${cnt(w) ? cnt(w) + ' picked' : 'none picked'}</small></button>` : `<button class="np" disabled>${wkL(w)}<small>not published yet</small></button>`).join('')}</div>
+      <div class="bar2"><div class="pills"><button class="pill${S.day === 'sat' ? ' on' : ''}" data-day="sat">Saturday ${dm(sat).split(' ')[0]}</button><button class="pill${S.day === 'sun' ? ' on' : ''}" data-day="sun">Sunday ${dm(add(sat, 1)).split(' ')[0]}</button></div><span class="sp"></span>
+        <button class="tog${S.modes.ip ? ' on' : ''}" data-tog="ip">In person</button><button class="tog${S.modes.on ? ' on' : ''}" data-tog="on">Online</button></div>
+      <div class="bar2"><div class="pills"><button class="pill${!S.sub ? ' on' : ''}" data-sub="">All subjects</button>${S.run.subs.map(x => `<button class="pill${S.sub === x ? ' on' : ''}" data-sub="${e(x)}"><span class="dot" style="background:${subCol(x)}"></span>${e(x)}</button>`).join('')}</div></div>
+      <input id="q" placeholder="Find a topic, e.g. trigonometry" value="${e(S.q)}" style="margin-bottom:10px" autocomplete="off">
+      ${body}
+      <p class="sub" style="margin-top:12px">Tick a session to pick it; tap its name for what you'll learn. All subjects run at the same time, so one session per time slot. <button class="link" data-notsure>Not sure what to pick?</button></p>`;
+    bar(); }
+  const box = x => { if(!x) return '<div class="bx none">—</div>'; const on = S.pick.has(x.id), tk = takenAt(x), full = x.left <= 0 && !on, dup = !on && dupOf(x), hit = S.q && nk(x.topic).includes(nk(S.q));
+    return `<div class="bx${on ? ' sel' : ''}${(tk || full) && !on ? ' off' : ''}${dup ? ' dup' : ''}${hit ? ' hit' : ''}"><button class="cb${on ? ' on' : ''}" data-pk="${e(x.id)}"${full || (tk && !on) ? ' disabled' : ''} aria-label="Pick ${e(x.topic)}"></button><span class="t"><b data-info="${e(x.id)}">${e(x.topic)}</b><small>${full ? 'full' : x.left + ' left'}${dup ? ' · already picked' : ''}</small>${x.chg ? `<span class="chg">Time may change to ${e(x.chg.to)}</span>` : ''}</span></div>`; };
+  function gridView(d, times, subs, modes){ const cols = subs.flatMap(sub => modes.map(m => ({sub, m})));
+    return `<div class="g" style="grid-template-columns:52px repeat(${cols.length},minmax(0,1fr))"><div></div>${cols.map(c => `<div class="h"><span class="dot" style="background:${subCol(c.sub)}"></span>${e(c.sub)}<br>${c.m === 'ip' ? 'in person' : 'online'}</div>`).join('')}
+      ${times.map(t => `<div class="tm">${t}</div>` + cols.map(c => box(S.ses.find(x => x.d === d && x.s === t && x.sub === c.sub && x.mode === c.m))).join('')).join('')}</div>`; }
+  const row = x => { const on = S.pick.has(x.id), tk = takenAt(x), full = x.left <= 0 && !on, dup = !on && dupOf(x);
+    return `<div class="ss${(tk || full) && !on ? ' off' : ''}"><button class="cb${on ? ' on' : ''}" data-pk="${e(x.id)}"${full || (tk && !on) ? ' disabled' : ''} aria-label="Pick"></button><span class="t"><b data-info="${e(x.id)}"><span class="dot" style="background:${subCol(x.sub)}"></span>${e(x.topic)}<span class="md ${x.mode}">${x.mode === 'ip' ? 'IN PERSON' : 'ONLINE'}</span></b><small>${dl(x.d)} ${x.s} · ${e(x.tutor || '')} · ${full ? 'full' : x.left + ' left'} · ${mk(price(x.mode))}${dup ? ' · already picked' : ''}</small>${x.chg ? `<span class="chg">Time may change to ${e(x.chg.to)} · decided ${e(dl(x.chg.by.slice(0, 10)))} ${e(x.chg.by.slice(11))}</span>` : ''}</span></div>`; };
+  function listView(times, L){ return times.map(t => { const X = L.filter(x => x.s === t); if(!X.length) return ''; const n = X.filter(x => S.pick.has(x.id)).length;
+    return `<div class="h2">${t} – ${X[0].e}${n ? ' · ' + n + ' picked' : ''}</div><div class="card">${X.map(row).join('')}</div>`; }).join('') || '<p class="empty">No sessions for these choices.</p>'; }
+  function findView(modes){ const q = nk(S.q), L = S.ses.filter(x => modes.includes(x.mode) && (!S.sub || x.sub === S.sub) && (nk(x.topic).includes(q) || nk(x.info.ch).includes(q) || nk(x.info.title).includes(q))).sort((a, b) => (a.d + a.s).localeCompare(b.d + b.s));
+    return `<div class="h2">"${e(S.q)}" · runs ${L.length} time${L.length === 1 ? '' : 's'} in ${e(mon(S.run.sats[0]).split(' ')[0])}</div><div class="card">${L.map(row).join('') || '<p class="empty">Not running this month. Try another month, or ask LHQ.</p>'}</div>`; }
+
+  /* details sheet */
+  function info(id){ const x = byId(id); if(!x) return; const I = x.info || {}, on = S.pick.has(x.id), tk = takenAt(x), pm = I.pam && S.run.pams.find(p => p.id === I.pam), also = S.ses.filter(y => y.id !== x.id && nk(y.topic) === nk(x.topic) && y.sub === x.sub);
+    sheet(`<div class="hx"><b>${e(x.topic)}${I.title ? ' · ' + e(I.title) : ''}</b><button class="ib" data-close aria-label="Close">✕</button></div>
+      <p class="sub" style="margin:0 0 10px"><span class="md ${x.mode}">${x.mode === 'ip' ? 'IN PERSON' : 'ONLINE'}</span> ${e(x.sub)} · ${dl(x.d)}, ${x.s}–${x.e}${x.tutor ? ' · ' + e(x.tutor) : ''}</p>
+      ${x.chg ? `<div class="warn">This session may move to <b>${e(x.chg.to)}</b>. Booking it now counts as agreeing. Decided ${e(dl(x.chg.by.slice(0, 10)))} ${e(x.chg.by.slice(11))}.</div>` : ''}
+      <div class="card" style="padding:12px 14px"><b>You'll learn to</b>${(I.obj || []).length ? `<ol class="obj">${I.obj.map(o => `<li>${e(o)}</li>`).join('')}</ol>` : (I.syl || []).length ? `<ol class="obj">${I.syl.map(o => `<li>${e(o)}</li>`).join('')}</ol>` : `<p class="sub" style="margin:4px 0 0">${e(I.ch ? 'Chapter: ' + I.ch : x.topic)} · the full objectives are coming soon</p>`}</div>
+      <div class="card">${I.know ? `<div class="dr"><span>Know first<small>${e(I.know)}</small></span><span></span></div>` : ''}
+        <div class="dr"><span>${x.mode === 'on' ? 'You need' : 'Bring'}<small>${e(I.bring || (x.mode === 'on' ? 'Laptop or phone, a quiet place, pen and paper' : 'Pen, paper and a calculator'))}</small></span><span></span></div>
+        <div class="dr"><span>Places<small>${x.left} left · ${mk(price(x.mode))}</small></span><span></span></div>
+        ${also.length ? `<div class="dr"><span>Also runs<small>${also.slice(0, 4).map(y => `${y.mode === 'ip' ? 'In person' : 'Online'} · ${dl(y.d)} ${y.s}`).join('<br>')}</small></span><span></span></div>` : ''}
+        ${pm ? `<div class="dr"><span>Reviews use<small>${e(pm.name)}${I.pages ? ' · p. ' + e(I.pages) : ''}</small></span><span class="tag">${mk(pm.price)}</span></div>` : ''}</div>
+      ${tk && !on ? `<div class="warn">Same time as your <b>${e(tk.topic)}</b> (${tk.mode === 'ip' ? 'in person' : 'online'}). Swap to this one?</div><button class="btn full" data-swap="${e(x.id)}~${e(tk.id)}">Swap to this</button>` : x.left <= 0 && !on ? '<p class="empty">Full</p>' : `<button class="btn full" data-pk="${e(x.id)}" data-close>${on ? 'Remove' : 'Pick this session'}</button>`}`); }
+
+  /* Not sure: tick the hard chapters and we suggest sessions in order; or ask LHQ */
+  function notSure(){ const subs = S.run.subs; let sub = S.sub || subs[0]; const sel = new Set();
+    const chs = s => [...new Set(S.ses.filter(x => x.sub === s).map(x => x.info.ch || x.topic))];
+    const d2 = () => { sheet(`<div class="hx"><b>Not sure what to pick?</b><button class="ib" data-close>✕</button></div>
+      <div class="pills" style="margin-bottom:8px">${subs.map(x => `<button class="pill${x === sub ? ' on' : ''}" data-ns="${e(x)}">${e(x)}</button>`).join('')}</div>
+      <p class="sub" style="margin:0 0 6px">Which chapters feel hard? Tick any.</p>
+      <div class="card">${chs(sub).map(c => `<div class="ss"><button class="cb${sel.has(c) ? ' on' : ''}" data-nc="${e(c)}"></button><span class="t"><b data-nc="${e(c)}">${e(c)}</b></span></div>`).join('') || '<p class="empty">Nothing this month yet.</p>'}</div>
+      <button class="btn full" id="nsGo">Suggest sessions</button>
+      <div class="card" style="padding:12px 14px;margin-top:12px"><b>Still not sure?</b><p class="sub" style="margin:4px 0 8px">LHQ picks sessions for you and sends a link to pay.</p>
+        <div class="r2"><input id="nsN" placeholder="Your name"><input id="nsP" placeholder="Phone (WhatsApp)" inputmode="tel"></div><button class="btn g full" id="nsAsk" style="margin-top:8px">Ask LHQ to pick for me</button></div>`);
+      document.querySelectorAll('[data-ns]').forEach(b => b.onclick = () => { sub = b.dataset.ns; sel.clear(); d2(); });
+      document.querySelectorAll('[data-nc]').forEach(b => b.onclick = () => { const c = b.dataset.nc; sel.has(c) ? sel.delete(c) : sel.add(c); d2(); });
+      $('nsGo').onclick = () => { if(!sel.size) return alert('Tick at least one chapter.'); const modes = ['ip', 'on'].filter(m => S.modes[m]); let n = 0;
+        S.ses.filter(x => x.sub === sub && sel.has(x.info.ch || x.topic) && modes.includes(x.mode) && x.left > 0).sort((a, b) => (a.d + a.s).localeCompare(b.d + b.s)).forEach(x => { if(takenAt(x) || pickL().some(y => nk(y.topic) === nk(x.topic) && y.sub === x.sub)) return; S.pick.set(x.id, 1); n++; });
+        closeSh(); S.sub = sub; draw(); alert(n ? `${n} session${n === 1 ? '' : 's'} picked, in order. Check them and untick any you don't want.` : 'Nothing free for those chapters this month. Ask LHQ instead.'); };
+      $('nsAsk').onclick = async () => { const n = $('nsN').value.trim(), p = $('nsP').value.trim(); if(!n || p.replace(/\D/g, '').length < 7) return alert('Add your name and phone number.');
+        try{ const j = await api('', {action: 'ask', run: S.run.id, name: n, phone: p, sub, chs: [...sel], modes: ['ip', 'on'].filter(m => S.modes[m])}); sheet(`<div class="ok"><b>Thank you</b>${e(j.text)}</div><button class="btn g full" data-close style="margin-top:10px">Close</button>`); }catch(err){ alert(err.message); } }; };
+    d2(); }
+
+  /* the month's picks: remove, duplicates, pamphlets (one per chapter), details, book */
+  function picksView(){ const L = pickL(), A = $('app'), dups = L.filter((x, i) => L.findIndex(y => y.sub === x.sub && nk(y.topic) === nk(x.topic)) !== i);
+    const chs = [...new Set(L.map(x => x.sub + '|' + (x.info.ch || '')))], P = S.run.pams.filter(p => chs.includes(p.sub + '|' + p.ch) || L.some(x => x.info.pam === p.id));
+    const sesT = L.reduce((s, x) => s + price(x.mode), 0), pamT = [...S.pams].reduce((s, id) => s + ((S.run.pams.find(p => p.id === id) || {}).price || 0), 0);
+    A.innerHTML = head + `<button class="link noprint" data-back>‹ Schedule</button><h1>Your ${e(mon(S.run.sats[0]).split(' ')[0])}</h1><p class="sub">${L.length} session${L.length === 1 ? '' : 's'} over ${new Set(L.map(x => S.run.sats.find(w => x.d === w || x.d === add(w, 1)))).size} weekend${new Set(L.map(x => S.run.sats.find(w => x.d === w || x.d === add(w, 1)))).size === 1 ? '' : 's'}${S.forName ? ' · picked by LHQ for ' + e(S.forName) : ''}</p>
+      <div class="card">${L.map(x => `<div class="ss"><span class="t"><b data-info="${e(x.id)}">${dl(x.d)} · ${x.s} · ${e(x.topic)}<span class="md ${x.mode}">${x.mode === 'ip' ? 'IN PERSON' : 'ONLINE'}</span></b><small>${e(x.sub)}${x.tutor ? ' · ' + e(x.tutor) : ''}</small></span><b>${price(x.mode).toLocaleString('en-US')}</b><button class="ib noprint" data-pk="${e(x.id)}" aria-label="Remove">✕</button></div>`).join('') || '<p class="empty">Nothing picked yet.</p>'}</div>
+      ${dups.map(x => `<div class="warn">You've picked <b>${e(x.topic)}</b> twice. Keep both, or remove one?</div>`).join('')}
+      ${P.length ? `<div class="h2">Pamphlets for your reviews · one per chapter</div><div class="card">${P.map(p => `<div class="ss"><button class="cb${S.pams.has(p.id) ? ' on' : ''}" data-pam="${e(p.id)}"></button><span class="t"><b>${e(p.name)}</b><small>${e(p.sub)} · ${e(p.kind)} · Chapter: ${e(p.ch)}</small></span><b>${(+p.price).toLocaleString('en-US')}</b></div>`).join('')}</div>` : ''}
+      <div class="card"><div class="dr"><span>Sessions<small>${L.filter(x => x.mode === 'ip').length} in person, ${L.filter(x => x.mode === 'on').length} online</small></span><b>${sesT.toLocaleString('en-US')}</b></div>${S.pams.size ? `<div class="dr"><span>Pamphlets</span><b>${pamT.toLocaleString('en-US')}</b></div>` : ''}<div class="dr"><span><b>Total</b><small>one payment, the usual way</small></span><b>${mk(sesT + pamT)}</b></div></div>
+      <div class="h2">Your details</div>
+      <div class="r2"><div><label class="f">Student's first name and surname</label><input id="st" autocomplete="name" value="${e(S.forName)}"></div><div><label class="f">Year · school</label><input id="yr" placeholder="Year 11 · school"></div></div>
+      <div class="r2"><div><label class="f">Student's phone</label><input id="ph" inputmode="tel"></div><div><label class="f">Student's email</label><input id="em" inputmode="email"></div></div>
+      <label class="f">Parent or guardian</label><input id="pn" placeholder="Name"><div class="r2" style="margin-top:8px"><input id="pp" placeholder="Phone" inputmode="tel"><input id="pe" placeholder="Email" inputmode="email"></div>
+      <p class="sub" style="margin-top:12px">Places are held once paid: they go to whoever pays first. Can't make a session later? Swap it to the same topic on a later weekend before that weekend starts. No refunds. A pamphlet you already have isn't charged again.</p>`;
+    bar(true); }
+  async function book(){ const v = id => ($(id) || {}).value ? $(id).value.trim() : '', yrS = v('yr').split('·');
+    const b = $('bar').querySelector('button'); b.disabled = true;
+    try{ const j = await api('', {action: 'book', run: S.run.id, via: S.via, student: v('st'), yr: (yrS[0] || '').trim(), school: (yrS[1] || '').trim(), phone: v('ph'), email: v('em'), par: {name: v('pn'), phone: v('pp'), email: v('pe')}, items: pickL().map(x => ({k: x.k, mode: x.mode})), pams: [...S.pams]});
+      S.done = Object.assign(j, {student: v('st')}); draw(); scrollTo(0, 0); }catch(err){ b.disabled = false; alert(err.message); } }
+  function doneView(){ const L = pickL(); $('app').innerHTML = head + `<div class="ok"><b>Booked · invoice ${e(S.done.inv)}</b>${S.done.items} session${S.done.items === 1 ? '' : 's'}${S.done.pams ? ' + ' + S.done.pams + ' pamphlet' + (S.done.pams === 1 ? '' : 's') : ''} · ${mk(S.done.total)}<br>${e(S.done.pay)}${S.done.skipped ? `<br>${S.done.skipped} pamphlet${S.done.skipped === 1 ? '' : 's'} you already have ${S.done.skipped === 1 ? 'was' : 'were'} left off.` : ''}</div>
+      <div class="h2">Your schedule</div><div class="card">${L.map(x => `<div class="ss"><span class="t"><b>${dl(x.d)} · ${x.s}–${x.e} · ${e(x.topic)}<span class="md ${x.mode}">${x.mode === 'ip' ? 'IN PERSON' : 'ONLINE'}</span></b><small>${e(x.sub)}${x.tutor ? ' · ' + e(x.tutor) : ''}</small></span></div>`).join('')}</div>
+      <p class="sub">Once it's paid, LHQ sends your Marathon account: your sessions, what you'll learn, and your review dates. Questions? Call or WhatsApp +265 992 525 250.</p><button class="btn g noprint" onclick="print()">Download my schedule</button>`; $('bar').hidden = true; }
+  function bar(final){ const b = $('bar'), n = S.pick.size; if(!n && !S.pams.size && !final){ b.hidden = true; return; } b.hidden = false;
+    b.innerHTML = `<div class="in"><span class="t"><small>${n} session${n === 1 ? '' : 's'} this month${S.pams.size ? ' + ' + S.pams.size + ' pamphlet' + (S.pams.size === 1 ? '' : 's') : ''}</small><b>${mk(tot())}</b></span><button>${final ? 'Book · pay ' + mk(tot()) : 'All my picks ›'}</button></div>`;
+    b.querySelector('button').onclick = () => { if(final){ if(!n && !S.pams.size) return alert('Pick at least one session.'); return book(); } S.view = 'picks'; draw(); scrollTo(0, 0); }; }
+  function sheet(html){ $('sh').innerHTML = `<div class="scrim" data-scrim><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`; }
+  function closeSh(){ $('sh').innerHTML = ''; }
+  document.addEventListener('click', async ev => { const t = ev.target.closest('[data-mon],[data-wk],[data-day],[data-tog],[data-sub],[data-pk],[data-info],[data-swap],[data-pam],[data-back],[data-notsure],[data-close],[data-scrim]'); if(!t) return; const x = t.dataset;
+    if(x.scrim !== undefined && ev.target !== t) return;
+    if(x.mon){ const i = S.runs.findIndex(r => r.id === S.run.id) + +x.mon; if(S.runs[i]){ if(S.pick.size && !confirm('Picks are for one month at a time. Switch month and clear them?')) return; S.view = 'grid'; await open(S.runs[i].id); } return; }
+    if(x.wk){ S.wk = +x.wk; return draw(); } if(x.day){ S.day = x.day; return draw(); }
+    if(x.tog){ const o = Object.assign({}, S.modes); o[x.tog] = !o[x.tog]; if(!o.ip && !o.on) return; S.modes = o; ls.set('lhqMaraModes', o); return draw(); }
+    if(x.sub !== undefined && t.classList.contains('pill')){ S.sub = x.sub; return draw(); }
+    if(x.pk){ const s0 = byId(x.pk); if(S.pick.has(x.pk)) S.pick.delete(x.pk); else if(s0 && !takenAt(s0) && s0.left > 0) S.pick.set(x.pk, 1); closeSh(); return draw(); }
+    if(x.info) return info(x.info);
+    if(x.swap){ const [a, b] = x.swap.split('~'); S.pick.delete(b); S.pick.set(a, 1); closeSh(); return draw(); }
     if(x.pam){ S.pams.has(x.pam) ? S.pams.delete(x.pam) : S.pams.add(x.pam); return draw(); }
-    if(x.k){ if(t.classList.contains('full')) return; if(S.pick.get(x.k) === x.m) S.pick.delete(x.k); else S.pick.set(x.k, x.m); return draw(); } });
-  document.addEventListener('change', ev => { if(ev.target.id === 'sub'){ S.sub = ev.target.value; S.wk = 0; draw(); } });
+    if(x.back !== undefined){ S.view = 'grid'; return draw(); }
+    if(x.notsure !== undefined) return notSure();
+    if(x.close !== undefined || x.scrim !== undefined) return closeSh(); });
+  document.addEventListener('input', ev => { if(ev.target.id === 'q'){ const p = ev.target.selectionStart; S.q = ev.target.value; draw(); const q = $('q'); q.focus(); try{ q.setSelectionRange(p, p); }catch(_){} } });
+  document.addEventListener('keydown', ev => { if(ev.key === 'Escape') closeSh(); });
   start();
 })();
 </script></body></html>

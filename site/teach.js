@@ -491,7 +491,7 @@ window.TUT = (function(){
     if((!opened || Date.now() - (data.at || 0) > 60000) && !form){ opened = true; fetchData(); }   /* always fresh when the app opens */
     if(sub !== 'log') form = null; if(sub !== 'wa') wform = null; if(sub !== 'marks') mform = null; if(sub !== 'report') rform = null;
     if(!['', undefined, 'student'].includes(sub)) editing = null;
-    if(sub === 'mara') return window.MARAUI ? MARAUI.mine('#teach/cal') : '';
+    if(sub === 'mara') return window.MARA2 ? MARA2.tutorPage('#teach/cal') : '';
     if(sub === 'content') return window.CONTENTUI ? CONTENTUI.mine(a1) : '';
     if(sub === 'place') return window.TC ? TC.placePage(a1) : '';
     if(sub === 'cal') return calPage(a1, a2);

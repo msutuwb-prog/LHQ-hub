@@ -21,11 +21,34 @@
   const slotsOf = (r, which) => { const [a, b] = (which === 'sun' ? r.sun : r.sat) || DEF[which]; const L = []; for(let t = mins(a); t + (+r.len || 50) <= mins(b); t += (+r.len || 50) + (+r.brk || 10)) L.push(hm(t)); return L; };
   const days = r => (r.sats || []).flatMap(s => [{d: s, w: 'sat'}, {d: addD(s, 1), w: 'sun'}]);
   const key = (d, s, sub) => `${d}|${s}|${nk(sub)}`;
-  /* every session of a run (one per subject, date and slot; it runs in both modes) */
+  /* Mockup 32c: in person and online run their own topics at the same time. r.topm["k|ip"] / ["k|on"]; r.top[k] (older runs) is both.
+     A cancelled box (r.cx["k|mode"]) has no session. */
+  const topOf = (r, k, m) => { if((r.cx || {})[k + '|' + m]) return ''; const T = r.topm || {}; return Object.prototype.hasOwnProperty.call(T, k + '|' + m) ? T[k + '|' + m] || '' : (r.top || {})[k] || ''; };
+  /* every time slot of a run per subject (k), with each mode's topic */
   function sessions(r){ const out = [];
-    days(r).forEach(D => slotsOf(r, D.w).forEach(s => (r.subs || []).forEach(x => { const k = key(D.d, s, x.sub);
-      out.push({k, d: D.d, w: D.w, s, e: hm(mins(s) + (+r.len || 50)), sub: x.sub, topic: (r.top || {})[k] || '', tip: x.tip || '', ton: x.ton || '', wk: (r.sats || []).indexOf(D.w === 'sat' ? D.d : addD(D.d, -1))}); })));
+    days(r).forEach(D => slotsOf(r, D.w).forEach(s => (r.subs || []).forEach(x => { const k = key(D.d, s, x.sub), top = {ip: topOf(r, k, 'ip'), on: topOf(r, k, 'on')};
+      out.push({k, d: D.d, w: D.w, s, e: hm(mins(s) + (+r.len || 50)), sub: x.sub, top, topic: top.ip || top.on, tip: x.tip || '', ton: x.ton || '', wk: (r.sats || []).indexOf(D.w === 'sat' ? D.d : addD(D.d, -1))}); })));
     return out; }
+  /* every session: one per time slot, subject and mode, with its own topic and tutor */
+  const slots = r => sessions(r).flatMap(x => ['ip', 'on'].map(m => ({id: x.k + '|' + m, k: x.k, mode: m, d: x.d, w: x.w, s: x.s, e: x.e, sub: x.sub, topic: x.top[m], tutor: m === 'ip' ? x.tip : x.ton, wk: x.wk})));
+  /* the topics as one map, so editing writes per mode (older runs are converted on the first edit) */
+  const topm = r => { const T = Object.assign({}, r.topm || {}); if(!r.topm) Object.entries(r.top || {}).forEach(([k, v]) => { if(v){ T[k + '|ip'] = v; T[k + '|on'] = v; } }); return T; };
+  /* a weekend is ready to publish when every box has a topic (or is cancelled) and each subject has both tutors */
+  function ready(r, wk){ const S = slots(r).filter(x => x.wk === wk); return !!S.length && S.every(x => x.topic || (r.cx || {})[x.id]) && (r.subs || []).every(x => x.tip && x.ton); }
+  const pubW = r => r.st === 'pub' ? (Array.isArray(r.pubW) ? r.pubW : (r.sats || [])) : [];
+  /* topic library (Mockup 32): parts defined once and used every run. lib: {"IGCSE|mathematics": [{id, name, title, ch, syl, obj: [], know, bring, pam, pages, st: draft|review|ok, by, at}]} */
+  const libOf = (K, lv, sub) => ((K && K.lib) || {})[(lv || 'IGCSE') + '|' + nk(sub)] || [];
+  const partOf = (K, lv, sub, name) => libOf(K, lv, sub).find(p => nk(p.name) === nk(name)) || null;
+  /* reviews: the Learn & Study intervals (Learning Day, then 1, 3, 7, 14 days and a month) */
+  const REV = [0, 1, 3, 7, 14, 30];
+  const revDates = (d, iv) => (Array.isArray(iv) && iv.length ? iv : REV).map(n => addD(d, +n || 0));
+  /* live changes (Mockup 32d): proposals until Thursday 18:00, replies by Friday 18:00 (Settings › Marathon › Changes) */
+  const CHG = {pDay: -2, pAt: '18:00', rDay: -1, rAt: '18:00', silent: true, one: true, offer: true, sugg: '08:00', direct: false};
+  const chgConf = set => Object.assign({}, CHG, ((set || {}).mara || {}).chg || {});
+  const satOf = d => { const w = new Date(d + 'T12:00:00Z').getUTCDay(); return w === 0 ? addD(d, -1) : d; };
+  const stamp = (d, at) => d + 'T' + (at || '18:00');
+  const propUntil = (d, set) => { const c = chgConf(set); return stamp(addD(satOf(d), +c.pDay), c.pAt); };
+  const replyBy = (d, set) => { const c = chgConf(set); return stamp(addD(satOf(d), +c.rDay), c.rAt); };
   const priceOf = (r, mode) => +((r.price || DEF.price)[mode]) || 0;
   /* what's been paid on an invoice: the most a receipt says has been paid in total */
   function paidOf(invNo, docs){ const inv = (docs || []).find(d => d && !d.del && d.type === 'invoice' && nk(d.number) === nk(invNo)); if(!inv) return 0;
@@ -46,5 +69,5 @@
     return L.flatMap(t => typeof t === 'string' ? [t] : t && t.t ? ((t.sub || []).length ? t.sub.map(y => y.t || String(y)) : [t.t]) : []); }
   /* the chapter a topic belongs to (for pamphlets) */
   function chapterOf(r, sub, tk){ const T = (G.TOPICS || {})[r.lv || 'IGCSE'] || {}, k = Object.keys(T).find(n => nk(n) === nk(sub)); const L = k && T[k] && T[k].topics || []; const c = L.find(t => t && t.sub && t.sub.some(y => nk(y.t) === nk(tk))); return c ? c.t : ''; }
-  G.MARA = {chapterOf, DEF, SUBS, MODE, slotsOf, days, key, sessions, priceOf, paidOf, held, places, capOf, topicsOf, mins, hm, addD, nk};
+  G.MARA = {topOf, slots, topm, ready, pubW, libOf, partOf, REV, revDates, CHG, chgConf, satOf, propUntil, replyBy, chapterOf, DEF, SUBS, MODE, slotsOf, days, key, sessions, priceOf, paidOf, held, places, capOf, topicsOf, mins, hm, addD, nk};
 })(typeof window !== 'undefined' ? window : globalThis);

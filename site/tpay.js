@@ -143,8 +143,8 @@
     /* Marathon sessions taught this month (Mockup 29): the normal group rate, in person or online; only sessions someone paid for */
     if(G.MARA && ctx.mara && ctx.mara.runs){ const MR = G.MARA, BK = Object.values(ctx.mbk || {}), rows = []; let amt = 0;
       Object.values(ctx.mara.runs).filter(r => r && !r.del && r.st === 'pub').forEach(r => { const P = MR.places(r, BK, ctx.docs || []);
-        MR.sessions(r).forEach(x => ['ip', 'on'].forEach(md => { if(nk(md === 'ip' ? x.tip : x.ton) !== tn || x.d.slice(0, 7) !== m || x.d > (ctx.t || '9999') || !x.topic) return;
-          const n = ((P[x.k + '|' + md] || {}).paid || []).length; if(!n) return; const v = md === 'ip' ? +R.ginp || 0 : +R.gonl || 0; amt += v; rows.push({t: `${x.sub} · ${x.topic}`, s: `${x.d} ${x.s} · ${md === 'ip' ? 'in person' : 'online'} · ${n} student${n === 1 ? '' : 's'}`, v: n0(v)}); })); });
+        MR.sessions(r).forEach(x => ['ip', 'on'].forEach(md => { if(nk(md === 'ip' ? x.tip : x.ton) !== tn || x.d.slice(0, 7) !== m || x.d > (ctx.t || '9999') || !(x.top ? x.top[md] : x.topic)) return;
+          const n = ((P[x.k + '|' + md] || {}).paid || []).length; if(!n) return; const v = md === 'ip' ? +R.ginp || 0 : +R.gonl || 0; amt += v; rows.push({t: `${x.sub} · ${x.top ? x.top[md] : x.topic}`, s: `${x.d} ${x.s} · ${md === 'ip' ? 'in person' : 'online'} · ${n} student${n === 1 ? '' : 's'}`, v: n0(v)}); })); });
       if(rows.length) add('mara', 'top', 'Marathon sessions', `${rows.length} at the group rate`, amt, rows); }
     /* KPI bonuses the Director approved for this month (Mockup 27) */
     const KB = (((ctx.pay || {}).kpib || {})[tn + '|' + m]) || null;

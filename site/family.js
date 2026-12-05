@@ -334,7 +334,7 @@ window.FAM = (function(){
     if(!data) return emptyNoKids();
     if(sub0 === 'practice') return a1 === 'pack' ? takeHome() : practice();
     if(sub0 === 'calendar') return calendar(a1);
-    if(sub0 === 'mara' && window.MARAUI) return MARAUI.mine('#me/calendar');
+    if(sub0 === 'mara' && window.MARA2) return MARA2.famPage('#me/calendar');
     if(sub0 === 'tt' && window.TT){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + TT.famPage(k, isParent(), `<a class="crumb" href="#me/calendar">‹ Calendar</a>`); }
     if(sub0 === 'progress' || sub0 === 'sessions') return progress();
     if(sub0 === 'subject') return subject(decodeURIComponent(a1 || ''));

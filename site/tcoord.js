@@ -13,11 +13,12 @@
     ['trep', "Tutors' daily reports", ['tc', 'admin']],
     ['hol', 'Holiday decisions on term cards', ['tc', 'admin']],
     ['cmp', 'Complaints about tutoring', ['tc', 'admin', 'director']],
-    ['renew', 'Renewal conversation', ['tc', 'admin']]];
+    ['renew', 'Renewal conversation', ['tc', 'admin']],
+    ['mchg', 'Marathon changes (confirm)', ['tc', 'admin', 'director']]];
   const WHO = {tc: 'Tuition Coordinator', admin: 'Admin', director: 'Director'};
   /* Needs attention lines → the job they belong to */
   const JOB_OF = x => x.job === 'mu' ? 'mu' : x.g === 'disp' ? 'disp' : ['cant', 'seen', 'notutor', 'tell'].includes(x.g) || x.href === '#asks' ? 'tt'
-    : ['rprep', 'rguide', 'rweek', 'rnote', 'rmiss', 'flag', 'slip', 'late2', 'pkout'].includes(x.g) ? 'trep' : x.g === 'hol' ? 'hol' : x.g === 'tcint' ? 'intake' : x.g === 'tccmp' ? 'cmp' : x.g === 'tcrev' ? 'renew' : null;
+    : ['rprep', 'rguide', 'rweek', 'rnote', 'rmiss', 'flag', 'slip', 'late2', 'pkout'].includes(x.g) ? 'trep' : x.g === 'hol' ? 'hol' : x.g === 'tcint' ? 'intake' : x.g === 'tccmp' ? 'cmp' : x.g === 'tcrev' ? 'renew' : x.g === 'mchg' ? 'mchg' : x.g === 'mask' ? 'intake' : null;
   const owner = (set, job, hasTC) => hasTC ? (((set || {}).who || {})[job] || 'tc') : (job === 'intake' || job === 'cmp' || job === 'renew' ? 'admin' : 'admin');
   const STAGES = [['ready', 'Ready to enrol', 'BDO or admin'], ['place', 'Placement', 'tutor · within 3 days'], ['approve', 'Plan to approve', 'Coordinator'], ['quote', 'Quote and payment', 'admin'], ['first', 'First-week check', 'Coordinator · after week 1'], ['review', '4-week review', 'Coordinator']];
   /* who acts on a student-subject: falling marks while keeping the Learn & Study system → teaching; not keeping it → L&S */

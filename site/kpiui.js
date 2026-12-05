@@ -74,7 +74,7 @@ window.KPIUI = (function(){
     const m = C.t.slice(0, 7), rev = ((C.kpi.rev || {})[K().nk(name) + '|' + m]) || null;
     cur = {name, F, C};
     return `${crumb('#kpi', 'KPIs')}<div class="ph"><div class="tt"><h1>${esc(name)}</h1><p>${esc(subs.join(', '))} · ${F.students} student${F.students === 1 ? '' : 's'}</p></div></div>
-      ${page({name, st: s, F, L, c, label: K().rangeL(r), rev, m}, 'dir')}`;
+      ${window.MARA2 ? MARA2.kpiTabs(name) : ''}${window.MARA2 && MARA2.kpiOn(name) ? MARA2.kpiPage(name) : page({name, st: s, F, L, c, label: K().rangeL(r), rev, m}, 'dir')}`;
   }
   /* what's behind a figure */
   function drill(id, F, who, name){
