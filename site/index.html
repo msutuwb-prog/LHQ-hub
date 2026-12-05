@@ -84,6 +84,8 @@ if(/^#import=/.test(location.hash)) location.replace('doc.html' + location.hash)
 <script src="maraui.js"></script>
 <script src="mara2.js"></script>
 <script src="advisor.js"></script>
+<script src="bankp.js"></script>
+<script src="bankimp.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
@@ -472,6 +474,18 @@ a.ins-row:hover b{text-decoration:underline;text-underline-offset:2px}
 .tt-stamp{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--surface2,#f2f4f7);border:1px solid var(--line);color:var(--muted)}.tt-stamp.ed{background:var(--am-bg,#fdf3d9);color:var(--am,#7a5400);border-color:transparent}
 .tt-edbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .ma-g{display:grid;gap:5px;font-size:12.5px}.ma-h{font-size:11px;font-weight:800;text-transform:uppercase;color:var(--muted);padding:4px;border-bottom:2px solid var(--brand)}.ma-h small{display:block;text-transform:none;font-weight:700}.ma-day{grid-column:1/-1;font-size:12.5px;font-weight:800;color:var(--accent);margin-top:8px}.ma-tm{font-weight:800;color:var(--muted);padding-top:8px;font-size:11.5px}
+.bk-drop{display:block;border:2px dashed var(--line);border-radius:16px;padding:18px;text-align:center;color:var(--muted);font-size:13.5px;margin-bottom:12px;cursor:pointer;background:var(--surface)}.bk-drop:hover{border-color:var(--accent)}.bk-drop b{display:block;color:var(--ink);font-size:15px}.bk-drop.busy{cursor:progress;border-style:solid}
+.bk-row{display:flex;justify-content:space-between;align-items:center;gap:10px}.bk-yl{font-size:11.5px;font-weight:800;color:var(--muted);margin-top:8px}.bk-cov{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-top:4px}.bk-cov span{height:24px;border-radius:6px;background:var(--surface2);border:1px solid var(--line);font-size:10.5px;font-weight:800;color:var(--muted);display:grid;place-items:center}.bk-cov span.on{background:color-mix(in srgb,var(--ok) 14%,var(--surface));border-color:var(--ok);color:var(--ok)}.bk-cov span.now{outline:2px solid var(--accent)}
+.bk-chk{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:13.5px}.bk-chk i{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900;background:var(--ok);color:#fff}.bk-chk i.w{background:var(--gold);color:#14213d}.bk-chk b{overflow-wrap:anywhere}.bk-chk small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.bk-tot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}.bk-tot div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 11px;min-width:0}.bk-tot span{display:block;font-size:11.5px;color:var(--muted);font-weight:700}.bk-tot b{font-size:16px;white-space:nowrap}@media(max-width:760px){.bk-tot{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chips .chip em{font-style:normal;opacity:.7;margin-left:3px}
+.bk-rw{display:grid;grid-template-columns:84px minmax(0,1.5fr) 120px minmax(0,1.3fr);gap:10px;align-items:center;padding:9px 12px;border-top:1px solid var(--line2);font-size:13.5px}.bk-list>.bk-rw:first-child{border-top:0}.bk-rw.bk-done{background:color-mix(in srgb,var(--ok) 4%,transparent)}
+.bk-rw .dt{color:var(--muted);font-size:12.5px;white-space:nowrap}.bk-rw .nt{min-width:0;overflow-wrap:anywhere}.bk-rw .nt small{display:block;color:var(--muted);font-size:12px}.bk-rw .bk-am{font-weight:800;text-align:right;white-space:nowrap}.bk-rw .bk-am.bk-in{color:var(--ok)}
+.bk-rw .dec{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}.bk-rw .dec select.in{flex:1 1 150px;width:auto;min-width:0;margin:0}.bk-rw .dec input.in{flex:1 1 140px;width:auto;min-width:0;margin:0}.bk-why{display:block;font-size:11.5px;font-weight:800;color:var(--am)}.bk-rw .tag{margin-top:3px;display:inline-block}
+.bk-rem{flex:1 1 100%;display:flex;gap:6px;align-items:flex-start;font-size:12px;color:var(--muted);cursor:pointer}.bk-rem input{width:16px;height:16px;flex:none;margin:1px 0 0}.bk-rem span{flex:1;min-width:0}
+@media(max-width:760px){.bk-rw{grid-template-columns:minmax(0,1fr) auto}.bk-rw .dt{grid-column:1/-1;order:-1}.bk-rw .dec{grid-column:1/-1}}
+.bk-bar{height:9px;border-radius:99px;background:var(--line2);position:relative;margin:5px 0 2px}.bk-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#2b6cd4}.bk-bar.o i{background:#c98500}[data-theme=dark] .bk-bar i{background:#4f8ff0}[data-theme=dark] .bk-bar.o i{background:#c4880c}
+.bk-lg{display:flex;gap:12px;font-size:12px;color:var(--muted);margin-top:6px}.bk-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;background:#2b6cd4;margin-right:5px}.bk-lg i.o{background:#c98500}
 .avw{--av-s1:#2b6cd4;--av-s1w:rgba(43,108,212,.22);--av-ref:#6b7585;--av-good:#1d6b3f;--av-goodb:#e6f4ec;--av-warn:#7a5400;--av-warnb:#fdf3d9;--av-bad:#a1261b;--av-badb:#fdecea;--av-grid:#e9ecf1}
 [data-theme=dark] .avw,[data-theme=dark] #avDw{--av-s1:#4f8ff0;--av-s1w:rgba(79,143,240,.25);--av-ref:#93a0b3;--av-good:#8fd6ad;--av-goodb:#163223;--av-warn:#f4c35a;--av-warnb:#3a2e12;--av-bad:#f3a69e;--av-badb:#3a1714;--av-grid:#253246}
 #avDw{--av-s1:#2b6cd4;--av-good:#1d6b3f;--av-goodb:#e6f4ec;--av-warn:#7a5400;--av-warnb:#fdf3d9;--av-bad:#a1261b;--av-badb:#fdecea}
@@ -604,7 +618,7 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('sheet')
 
 /* links into the document page */
 const D = h => 'doc.html#' + h;
-const openLink = d => D('d=' + d.id);
+const openLink = d => d && d.bank ? '#bank' + (d.imp ? '/imp/' + d.imp : '') : D('d=' + d.id);
 const stuLink = (key, tab) => '#student/' + encodeURIComponent(key) + (tab ? '/' + tab : '');
 
 let saved = [];
@@ -670,7 +684,7 @@ function render(){
   if(me().role === 'tutor' && !['teach','settings','set','exams','annview'].includes(route.page)){ location.replace('#teach'); route = {page:'teach', args:[]}; }
   if(window.ADV && ADV.isAdv() && !window.VIEWAS && !['adv','board','plan','settings','set','annview'].includes(route.page)){ location.replace('#adv'); route = {page:'adv', args:[]}; }
   if(['student','parent'].includes(me().role) && !['me','settings','set','exams','annview'].includes(route.page)){ location.replace('#me'); route = {page:'me', args:[]}; }
-  const sec = route.page === 'me' ? ({practice:'mprac', calendar:'mcal', progress:'mprog', sessions:'mprog', subject:'mprog', payments:'mpay', more:'more', habits: me().role === 'parent' ? 'more' : 'mprog', day:'mcal', week:'mcal', year:'mcal', blk:'mcal', review:'mprog', school:'mprog', reflect:'mprog', sounds:'more', sharing:'more', callink:'more', focus:'mfocus', report:'mrep', reminders:'more', bar:'more'}[route.args[0]] || 'me') : route.page === 'adv' && window.ADV && ADV.isAdv() ? ({plan:'advplan', reports:'advrep', comments:'advcmt'}[route.args[0]] || 'adv') : route.page === 'board' && window.ADV && ADV.isAdv() ? 'advrep' : route.page === 'teach' && me().role === 'tutor' ? ({sra:'tsra', fu:'tsra', report:'trep', cal:'tcal', avail:'tcal', master:'tcal'}[route.args[0]] || 'teach') : {student:'students', set:'settings', person:'settings', new:'home', edithome:'home', biz:'business', perf:'reports', rep:'reports', srafig:'reports', fu:'reports', teach:'teach', tutors:'tutors', bookings:'tutors', reqs:'tutors', sessions:'tutors', confirm:'tutors', clashes:'tutors', content:'tutors', mara:'tutors', losses:'tutors', settle:'tutors', tmoney:'tutors', kpib:'tutors', master:'tutors', groups:'tutors', schoolcal:'tutors', calendar:'calendar', says:'tutors', more:'more'}[route.page] || route.page;
+  const sec = route.page === 'me' ? ({practice:'mprac', calendar:'mcal', progress:'mprog', sessions:'mprog', subject:'mprog', payments:'mpay', more:'more', habits: me().role === 'parent' ? 'more' : 'mprog', day:'mcal', week:'mcal', year:'mcal', blk:'mcal', review:'mprog', school:'mprog', reflect:'mprog', sounds:'more', sharing:'more', callink:'more', focus:'mfocus', report:'mrep', reminders:'more', bar:'more'}[route.args[0]] || 'me') : route.page === 'adv' && window.ADV && ADV.isAdv() ? ({plan:'advplan', reports:'advrep', comments:'advcmt'}[route.args[0]] || 'adv') : route.page === 'board' && window.ADV && ADV.isAdv() ? 'advrep' : route.page === 'teach' && me().role === 'tutor' ? ({sra:'tsra', fu:'tsra', report:'trep', cal:'tcal', avail:'tcal', master:'tcal'}[route.args[0]] || 'teach') : {student:'students', bank:'business', set:'settings', person:'settings', new:'home', edithome:'home', biz:'business', perf:'reports', rep:'reports', srafig:'reports', fu:'reports', teach:'teach', tutors:'tutors', bookings:'tutors', reqs:'tutors', sessions:'tutors', confirm:'tutors', clashes:'tutors', content:'tutors', mara:'tutors', losses:'tutors', settle:'tutors', tmoney:'tutors', kpib:'tutors', master:'tutors', groups:'tutors', schoolcal:'tutors', calendar:'calendar', says:'tutors', more:'more'}[route.page] || route.page;
   LHQNav.section(sec);
   const m = $('main');
   m.className = 'main' + (['edithome','new','tutors','teach'].includes(route.page) ? ' narrow' : '');
@@ -1033,6 +1047,7 @@ P.team = () => window.TODAY ? TODAY.teamPage() : '';
 P.plan = (a, b, c) => window.PLAN ? PLAN.page(a, b, c) : '';
 P.board = ym => window.PLAN ? PLAN.boardPage(ym) : '';
 P.adv = a => window.ADV ? ADV.route(a) : '';
+P.bank = (a, b) => window.BANK ? BANK.route(a, b) : '';
 P.enq = () => window.BDO ? BDO.enqPage() : '';
 P.enrol = () => window.ENROL ? ENROL.page() : '';
 P.fams = a => window.FAMS ? FAMS.page(a) : '';

@@ -106,7 +106,10 @@ window.MIN = (function(){
     const F = INS.facts(); if(memo.F === F) return memo;
     const pays = F.rcts.filter(r => num(r.received) > 0 && r.date).map(r => { const inv = F.invByNo.get(UP(r.ref)), w = inv || r, nm = w.student || w.name || 'Unknown';
       let part = ''; if(inv){ const tot = HD.total(inv), prev = num(r.prevPaid); part = prev > 0.5 ? (prev + num(r.received) >= tot - 0.5 ? 'balance' : 'part') : num(r.received) >= tot - 0.5 ? 'in full' : 'part'; }
-      return {d: r.date.slice(0, 10), a: num(r.received), r, k: sk(nm), name: nm, part}; }).sort((a, b) => a.d.localeCompare(b.d));
+      return {d: r.date.slice(0, 10), a: num(r.received), r, k: sk(nm), name: nm, part}; })
+      /* family payments read from a bank statement (the months before the Hub had receipts) count as tuition received */
+      .concat(BIZ.incomeLive().filter(e => e.cat === 'Fees (from bank)' && e.date && num(e.amount) > 0).map(e => { const nm = e.student || e.from || 'Unknown'; return {d: e.date.slice(0, 10), a: num(e.amount), r: {number: 'Bank statement', method: e.from ? 'from ' + e.from : '', bank: 1, imp: e.imp}, k: sk(nm), name: nm, part: ''}; }))
+      .sort((a, b) => a.d.localeCompare(b.d));
     const firstPay = {}; pays.forEach(x => { if(!firstPay[x.k]) firstPay[x.k] = x.d; });
     const rows = F.rows.filter(r => r.date).map(r => Object.assign({}, r, {d: r.date.slice(0, 10)}));
     const order = {}; DIMS.forEach(([dd]) => { if(dd === 'nr') return; const g = {}; rows.forEach(r => g[r[dd]] = (g[r[dd]] || 0) + r.amt); order[dd] = Object.entries(g).sort((a, b) => b[1] - a[1]).map(x => x[0]); });
@@ -119,7 +122,7 @@ window.MIN = (function(){
   const fxOn = () => window.FX && FX.active();
   const paysIn = p => { const L = data().pays.filter(x => inP(x, p)); return fxOn() ? L.map(x => Object.assign({}, x, {a: FX.adj(x.a, x.d)})) : L; };
   const rowsIn = p => { const L = data().rows.filter(x => inP(x, p)); return fxOn() ? L.map(r => Object.assign({}, r, {amt: FX.adj(r.amt, r.d)})) : L; };
-  const otherIn = p => BIZ.incomeLive().filter(e => e.date && e.date >= p.start && e.date <= endOf(p)).sort((a, b) => b.date.localeCompare(a.date));
+  const otherIn = p => BIZ.incomeLive().filter(e => e.cat !== 'Fees (from bank)' && e.date && e.date >= p.start && e.date <= endOf(p)).sort((a, b) => b.date.localeCompare(a.date));
   const sum = (L, f) => L.reduce((t, x) => t + (f ? f(x) : x.a), 0);
   const DIMS = [['prog','Programme'],['sub','Subject'],['level','Level'],['tutor','Tutor'],['school','School'],['nr','New or returning']];
   const dimOf = (r, dd, p) => dd === 'nr' ? (data().firstPay[r.stu] >= p.start ? 'New' : 'Returning') : r[dd];

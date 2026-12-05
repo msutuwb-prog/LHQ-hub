@@ -83,7 +83,7 @@ async function usesDbStore0() {
 /* compare two values whatever order their keys come in (the database keeps keys in its own order) */
 const canon = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x);
 
-const KV_KEYS = ["lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt", "lhq_groups", "lhq_schcal", "lhq_settle", "lhq_content", "lhq_mara", "lhq_mbk", "lhq_intake", "lhq_results", "lhq_cmp", "lhq_trev", "lhq_mask", "lhq_mchg", "lhq_mlog", "lhq_adv", "lhq_fund", "lhq_risk"];
+const KV_KEYS = ["lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt", "lhq_groups", "lhq_schcal", "lhq_settle", "lhq_content", "lhq_mara", "lhq_mbk", "lhq_intake", "lhq_results", "lhq_cmp", "lhq_trev", "lhq_mask", "lhq_mchg", "lhq_mlog", "lhq_adv", "lhq_fund", "lhq_risk", "lhq_bank"];
 
 /* ---------- roles and permissions ---------- */
 const PERMS = ["advisor", "acct", "content", "tcoord", "bdo", "ann", "quotes", "receipts", "cards", "delete", "restore", "students", "money", "tpay", "tutors", "msgs", "numbering", "backup", "classes", "moveclass", "spend", "pl"];
@@ -98,7 +98,7 @@ const KV_READ = { lhq_fam: p => isDirector(p) || can(p, "students") || can(p, "b
   lhq_sreports: p => isDirector(p) || can(p, "tutors"),
   lhq_prof: p => isDirector(p) || can(p, "students") || can(p, "tutors"),   // profiles hold health notes and pay: LHQ only
   lhq_kpi: p => isDirector(p) || can(p, "tutors") || can(p, "tcoord"),
-  lhq_pay: p => isDirector(p) || can(p, "tpay"), lhq_intake: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_results: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_cmp: p => isDirector(p) || can(p, "tcoord") || can(p, "tutors") || can(p, "students"), lhq_trev: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "quotes"), lhq_adv: p => isDirector(p) || isAdv(p) || can(p, "acct"), lhq_fund: p => isDirector(p) || isAdv(p) || can(p, "acct"), lhq_risk: p => isDirector(p) || isAdv(p) || can(p, "acct") || can(p, "tcoord"), lhq_mara: p => staff(p), lhq_mask: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_mchg: p => staff(p), lhq_mlog: p => staff(p), lhq_mbk: p => isDirector(p) || can(p, "students") || can(p, "tutors") || can(p, "money"), lhq_content: p => isDirector(p) || can(p, "content") || can(p, "tutors"), lhq_settle: p => isDirector(p) || can(p, "acct") || can(p, "money") || can(p, "tutors"), lhq_asks: p => isDirector(p) || can(p, "tutors"), lhq_school: p => isDirector(p) || can(p, "students") || can(p, "tutors"), lhq_fu: p => isDirector(p) || can(p, "tutors"), lhq_fx: p => isDirector(p) || can(p, "money") || can(p, "money") };   // tutor pay: rules, placements, items, payslips (tutors get their own payslips through /api/hub/pay)   // tutor KPIs: observations, reviews (admin sees them only when the Director switches it on)   // students' daily reports: never tutors (they get averages only)
+  lhq_pay: p => isDirector(p) || can(p, "tpay"), lhq_intake: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_results: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_cmp: p => isDirector(p) || can(p, "tcoord") || can(p, "tutors") || can(p, "students"), lhq_trev: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "quotes"), lhq_adv: p => isDirector(p) || isAdv(p) || can(p, "acct"), lhq_bank: p => isDirector(p) || can(p, "acct"), lhq_fund: p => isDirector(p) || isAdv(p) || can(p, "acct"), lhq_risk: p => isDirector(p) || isAdv(p) || can(p, "acct") || can(p, "tcoord"), lhq_mara: p => staff(p), lhq_mask: p => isDirector(p) || can(p, "tcoord") || can(p, "students") || can(p, "tutors"), lhq_mchg: p => staff(p), lhq_mlog: p => staff(p), lhq_mbk: p => isDirector(p) || can(p, "students") || can(p, "tutors") || can(p, "money"), lhq_content: p => isDirector(p) || can(p, "content") || can(p, "tutors"), lhq_settle: p => isDirector(p) || can(p, "acct") || can(p, "money") || can(p, "tutors"), lhq_asks: p => isDirector(p) || can(p, "tutors"), lhq_school: p => isDirector(p) || can(p, "students") || can(p, "tutors"), lhq_fu: p => isDirector(p) || can(p, "tutors"), lhq_fx: p => isDirector(p) || can(p, "money") || can(p, "money") };   // tutor pay: rules, placements, items, payslips (tutors get their own payslips through /api/hub/pay)   // tutor KPIs: observations, reviews (admin sees them only when the Director switches it on)   // students' daily reports: never tutors (they get averages only)
 const MERGED = ["lhq_spend", "lhq_income"];   // recorded on several devices at once: merged entry by entry
 /* Spending is recorded on several devices at once, so entries are merged one by one (newest wins) instead of the whole list being replaced.
    Deleting marks an entry del:true, so a device that hasn't heard about it yet can't bring it back. */
@@ -351,6 +351,8 @@ async function checkSync(me, upserts, deletes, kv) {
       if (canon((v || {}).ref) !== canon(old.ref) && old.ref) return "Only the Director sets referral discounts.";
     } else if (k === "lhq_away") {
       if (changedKeys(old, v).length && !isDirector(me)) return "Only the Director marks someone away.";
+    } else if (k === "lhq_bank") {
+      if (changedKeys(old, v).length) return "Bank statements are added through Bank statements.";
     } else if (k === "lhq_adv") {
       if (changedKeys(old, v).length) return "Comments and actions are saved by the Hub.";
     } else if (["lhq_fund", "lhq_risk"].includes(k)) {
@@ -2987,6 +2989,60 @@ async function planPost(req, me) {
 /* ===== The Business Advisor (Mockups 33–33c): comments on figures, actions, and the board report sent on the 1st or the 3rd =====
    lhq_adv {c: {id: {fig, label, ym, text, by, byId, at, parent, st: open|answered}}, a: {id: {t, owner, ownerId, due, from, st: open|done, at, by, doneAt}}} */
 async function advIds() { return (await peopleWhere(p => isAdv(p))).map(p => p.id); }
+
+/* ---------- bank statements (Mockup 34, approved 5 Dec 2026) ----------
+   The page reads the PDF and the Director or the Accountant reviews it; this adds the result in one go:
+   money out → lhq_spend, money in → lhq_income (family payments as "Fees (from bank)"), month-end balances → lhq_bal (never over a
+   figure someone entered), the import, rules and known payers → lhq_bank {imp: {id: {...}}, rules: [...], payers: {payer: student}}.
+   Entries carry src "bank" and imp <id>, so an import can be undone. Rows already in (same id) are skipped, so a statement that
+   overlaps an earlier one adds nothing twice. */
+const BANK_IN = { "Family payment": "Fees (from bank)", "Sublet income (ended)": "Rent from tenant", "Owner money in": "Owner investment", "Loan received": "Loan received", "Other income": "Other income" };
+async function bankPost(req, me) {
+  if (!(isDirector(me) || can(me, "acct"))) return fail("For the Director and the Accountant.", 403);
+  const b = await req.json().catch(() => ({})), now = Date.now(), txt = (v, n = 200) => String(v == null ? "" : v).trim().slice(0, n);
+  const book = (await store().get("kv/lhq_bank", { type: "json" })) || {};
+  const cleanRules = L => (Array.isArray(L) ? L : []).slice(0, 200).map(x => ({ id: txt(x.id, 30), w: txt(x.w, 200), c: txt(x.c, 60), kind: x.kind === "in" ? "in" : "out", on: ["type", "key"].includes(x.on) ? x.on : "note", x: txt(x.x, 80) })).filter(x => x.id && x.w && x.c);
+  const cleanPay = o => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).slice(0, 2000).map(([k, v]) => [txt(k, 80).toLowerCase(), txt(v, 80)]).filter(([k, v]) => k && v));
+  if (b.action === "book") {
+    await writeKv("lhq_bank", o => Object.assign({}, o, b.rules ? { rules: cleanRules(b.rules) } : {}, b.payers ? { payers: cleanPay(b.payers) } : {}));
+    return json({ ok: true });
+  }
+  if (b.action === "add") {
+    const I = b.imp || {}, id = "im" + crypto.randomBytes(4).toString("hex"), rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 6000), acct = txt(b.acct, 40);
+    if (!rows.length) return fail("Nothing to add.");
+    if (rows.some(r => !r || !/^\d{4}-\d{2}-\d{2}$/.test(r.d || "") || !isFinite(+r.amt) || !r.cat || !r.id)) return fail("Some lines have no date, amount or category.");
+    const spend = {}, inc = {}; let nS = 0, nI = 0, skip = 0, tIn = 0, tOut = 0;
+    const [oldS, oldI] = await Promise.all(["lhq_spend", "lhq_income"].map(k => store().get("kv/" + k, { type: "json" }).then(v => v || {})));
+    for (const r of rows) {
+      const eid = txt(r.id, 60), amt = Math.round(Math.abs(+r.amt) * 100) / 100;
+      if (r.cat === "Not LHQ money" || r.match) { skip++; continue; }
+      if ((oldS[eid] && !oldS[eid].del) || (oldI[eid] && !oldI[eid].del)) { skip++; continue; }
+      const e = { id: eid, date: r.d, amount: amt, what: txt(r.n, 160), method: "Bank transfer", acct, src: "bank", imp: id, by: me.name, at: now };
+      if (+r.amt > 0) { const cat = BANK_IN[r.cat]; if (!cat) { skip++; continue; } inc[eid] = Object.assign(e, { cat, student: txt(r.stu, 80), from: txt(r.payer, 80) }); nI++; tIn += amt; }
+      else { spend[eid] = Object.assign(e, { cat: txt(r.cat, 60), to: txt(r.who, 80) }); nS++; tOut += amt; }
+    }
+    if (nS) await writeKv("lhq_spend", o => Object.assign({}, o, spend));
+    if (nI) await writeKv("lhq_income", o => Object.assign({}, o, inc));
+    let nB = 0;
+    if (acct && b.ends && typeof b.ends === "object") await writeKv("lhq_bal", o => { const n = mergeBal(o, {}); Object.values(b.ends).slice(0, 120).forEach(x => { if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(x.d || "") || !isFinite(+x.v)) return; const day = n.d[x.d] = Object.assign({}, n.d[x.d]); if (!day[acct] || day[acct].v == null) { day[acct] = { v: +x.v, by: me.name + " (bank statement)", at: now }; nB++; } }); return n; });
+    const rec = { id, from: txt(I.from, 10), to: txt(I.to, 10), open: +I.open || 0, close: +I.close || 0, lines: +I.lines || 0, rev: +I.rev || 0, chgN: +I.chgN || 0, file: txt(I.file, 120), bank: txt(I.bank, 40) || "NBM", acct, nS, nI, nB, skip, tIn, tOut, at: now, by: me.name };
+    await writeKv("lhq_bank", o => Object.assign({}, o, { imp: Object.assign({}, (o || {}).imp, { [id]: rec }) }, b.rules ? { rules: cleanRules(b.rules) } : {}, b.payers ? { payers: Object.assign({}, (o || {}).payers, cleanPay(b.payers)) } : {}));
+    await act(me, "money", "bank.import", `Added a bank statement · ${rec.from} to ${rec.to} · ${nI} in (${money(tIn)}), ${nS} out (${money(tOut)})${skip ? " · " + skip + " already in" : ""}`, "money", id);
+    return json({ ok: true, id, nS, nI, nB, skip });
+  }
+  if (b.action === "undo") {
+    const rec = ((book.imp || {})[b.id]);
+    if (!rec || rec.undone) return fail("Not found.");
+    if (now - rec.at > 30 * 864e5) return fail("Imports can be undone for 30 days.");
+    const gone = o => { const n = Object.assign({}, o); Object.entries(n).forEach(([k, e]) => { if (e && e.imp === b.id && !e.del) n[k] = Object.assign({}, e, { del: true, at: now }); }); return n; };
+    await writeKv("lhq_spend", gone); await writeKv("lhq_income", gone);
+    await writeKv("lhq_bal", o => { const n = mergeBal(o, {}); Object.keys(n.d || {}).forEach(d => { Object.entries(n.d[d] || {}).forEach(([a, x]) => { if (x && x.v != null && x.at === rec.at && /bank statement/.test(x.by || "")) { n.d[d] = Object.assign({}, n.d[d], { [a]: { v: null, by: me.name + " (undone)", at: now } }); } }); }); return n; });
+    await writeKv("lhq_bank", o => { const n = Object.assign({}, o); n.imp = Object.assign({}, n.imp, { [b.id]: Object.assign({}, rec, { undone: now, undoneBy: me.name }) }); return n; });
+    await act(me, "money", "bank.undo", `Undid the bank statement ${rec.from} to ${rec.to}`, "money", b.id);
+    return json({ ok: true });
+  }
+  return fail("Unknown action.");
+}
 async function advPost(req, me) {
   if (!(isAdv(me) || isDirector(me) || can(me, "acct"))) return fail("For the Director and the Advisor.", 403);
   const b = await req.json().catch(() => ({})), txt = (v, n = 1500) => String(v || "").trim().slice(0, n), now = Date.now(), A = (await store().get("kv/lhq_adv", { type: "json" })) || {};
@@ -3129,6 +3185,7 @@ async function handle(req, context) {
     if (req.method === "GET" && path === "team") return await teamGet(req, me);
     if (req.method === "GET" && path === "mara") { if (!(await gOn("mara", me))) return NOT_ON(); if (isTutor(me) || ["student", "parent"].includes(me.role)) return await maraGet(me); return json({ ses: await maraFor(me.name, "tutor") }); }
     if (req.method === "POST" && path === "advc") return await advPost(req, me);
+    if (req.method === "POST" && path === "bank") return await bankPost(req, me);
     if (req.method === "POST" && path === "mara") { if (!(await gOn("mara", me))) return NOT_ON(); return await maraPost(req, me); }
     if (req.method === "POST" && path === "team") return await teamPost(req, me);
     if (req.method === "GET" && path === "gates") { const G = await gate(); return json({ g: Object.fromEntries(G.F.map(f => [f.k, { on: G.on(f.k, me), st: G.stage(f.k) }])) }); }

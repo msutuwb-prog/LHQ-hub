@@ -80,7 +80,7 @@
   /* ---------- actual figures from the Hub (never typed) ---------- */
   function actuals(y){
     const ms = fyMonths(y), from = ms[0] + '-01', to = ms[11] + '-31', docs = window.HD ? HD.load() : [], kv = k => (HD.store.get(k, null) || {});
-    const R = docs.filter(x => x.type === 'receipt' && !x.del && x.date >= from && x.date <= to), inv = docs.filter(x => x.type === 'invoice');
+    const R = docs.filter(x => x.type === 'receipt' && !x.del && x.date >= from && x.date <= to).concat(Object.values(kv('lhq_income')).filter(e => e && !e.del && e.cat === 'Fees (from bank)' && e.date >= from && e.date <= to).map(e => ({type: 'receipt', date: e.date, received: e.amount, student: e.student || e.from || '', what: e.what, number: 'Bank', bank: 1}))), inv = docs.filter(x => x.type === 'invoice');
     const L = Object.values((kv('lhq_logs').e) || {}).filter(e => e && !e.x && e.ty === 's'), onlBy = {};
     L.forEach(e => { const st = String(e.k || '').split('|')[0], o = onlBy[st] = onlBy[st] || [0, 0]; o[e.md === 'o' || /o$/.test(e.fmt || '') ? 1 : 0]++; });
     const S = streams(), nk = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -92,7 +92,7 @@
       return {r, s: m, mode, why: m && m.match && m.match.split(',').some(w => w.trim() && txt.includes(nk(w))) ? `"${m.match}" on the invoice` : `${mode === 'onl' ? 'most sessions online' : 'sessions in person'}`}; };
     const T = R.map(tag), amt = r => +String(r.received || 0).replace(/[^\d.]/g, '') || 0;
     const byS = {}; T.forEach(t => { const k = t.s ? t.s.id : '_'; (byS[k] = byS[k] || {amt: 0, L: []}).amt += amt(t.r); byS[k].L.push(t); });
-    const sp = Object.values(kv('lhq_spend')).filter(e => e && !e.del && e.date >= from && e.date <= to).filter(e => !/transfer|savings/i.test(e.cat || '')), C = costs(), byC = {}, other = {amt: 0, L: []};
+    const sp = Object.values(kv('lhq_spend')).filter(e => e && !e.del && e.date >= from && e.date <= to).filter(e => !/transfer|savings|owner drawings|loan repayment/i.test(e.cat || '')), C = costs(), byC = {}, other = {amt: 0, L: []};
     sp.forEach(e => { const c = C.find(c => (c.cats || []).some(k => nk(k) === nk(e.cat))); const o = c ? (byC[c.id] = byC[c.id] || {amt: 0, L: []}) : other; o.amt += +String(e.amount || 0).replace(/[^\d.]/g, '') || 0; o.L.push(e); });
     const slips = Object.entries((kv('lhq_pay').slips) || {}).filter(([k, v]) => ms.includes(k.split('|')[1]) && v && ['confirmed','signed'].includes(v.st)), tp = slips.reduce((a, [, v]) => a + (+((v.snap || {}).total) || 0), 0);
     const inc = T.reduce((a, t) => a + amt(t.r), 0), cost = Object.values(byC).reduce((a, x) => a + x.amt, 0) + other.amt + tp;

@@ -15,7 +15,7 @@ export async function start(port, url) {
   hubM._setStore({ get: async k => blobs.has(k) ? blobs.get(k).v : null, getWithMetadata: async k => blobs.has(k) ? { data: blobs.get(k).v, etag: blobs.get(k).e } : null,
     setJSON: async (k, v, o = {}) => { const c = blobs.get(k); if (o.onlyIfMatch && (!c || c.e !== o.onlyIfMatch)) return { modified: false }; if (o.onlyIfNew && c) return { modified: false }; blobs.set(k, { v, e: "e" + (++n) }); return { modified: true, etag: "e" + n }; },
     delete: async k => { blobs.delete(k); }, list: async ({ prefix = "" } = {}) => ({ blobs: [...blobs.keys()].filter(k => k.startsWith(prefix)).map(key => ({ key })) }) });
-  const T = { html: "text/html", js: "text/javascript", css: "text/css", png: "image/png", json: "application/json", webmanifest: "application/manifest+json" };
+  const T = { html: "text/html", js: "text/javascript", mjs: "text/javascript", css: "text/css", png: "image/png", json: "application/json", webmanifest: "application/manifest+json" };
   const srv = http.createServer(async (req, res) => {
     const up = req.url.split("?")[0];
     if (up.startsWith("/api/hub/") || up.startsWith("/api/v2/")) {

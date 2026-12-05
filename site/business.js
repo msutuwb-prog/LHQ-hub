@@ -10,7 +10,7 @@
 window.BIZ = (function(){
   const MONL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const ONEOFF = ['Renovations','Purchases'];
-  const NOT_COST = ['Loan repayment'];   // money going out that isn't a cost of running LHQ (paying back a loan)
+  const NOT_COST = ['Loan repayment', 'Owner drawings'];   // owner drawings: the owner's own spending paid from LHQ's account (bank statements, 5 Dec 2026)   // money going out that isn't a cost of running LHQ (paying back a loan)
   const INCOME_TYPES = ['Rent from tenant','Loan received','Owner investment','Grant or sponsorship','Refund received','Other income'];
   const NOT_INCOME = ['Loan received','Owner investment'];   // money in that isn't earned: never counted as revenue or profit
   const ym = iso => String(iso || '').slice(0, 7);
@@ -63,12 +63,13 @@ window.BIZ = (function(){
   const amt = (v, d) => window.FX ? FX.adj(num(v), d) : num(v);   // MK / $: a dated amount at its own month's rate
   function figures(ms){
     const rcts = saved.filter(d => d.type === 'receipt' && ms.includes(ym(d.date)));
-    const inc = rcts.reduce((a, r) => a + amt(r.received, r.date), 0);
+    const fees = incomeLive().filter(e => e.cat === 'Fees (from bank)' && inPeriod(e, ms));   // family payments read from a bank statement (before the Hub had receipts)
+    const inc = rcts.reduce((a, r) => a + amt(r.received, r.date), 0) + fees.reduce((a, e) => a + amt(e.amount, e.date), 0);
     const invoiced = saved.filter(d => d.type === 'invoice' && ms.includes(ym(d.date))).reduce((a, i) => a + amt(HD.total(i), i.date), 0);
     const all = spendLive().filter(e => inPeriod(e, ms)), sp = all.filter(e => !NOT_COST.includes(e.cat)), byCat = {};
     sp.forEach(e => byCat[e.cat] = (byCat[e.cat] || 0) + amt(e.amount, e.date));
     const exp = sp.reduce((a, e) => a + amt(e.amount, e.date), 0), oneoff = ONEOFF.reduce((a, c) => a + (byCat[c] || 0), 0);
-    const ins = incomeLive().filter(e => inPeriod(e, ms)), byType = {};
+    const ins = incomeLive().filter(e => inPeriod(e, ms) && e.cat !== 'Fees (from bank)'), byType = {};
     ins.forEach(e => byType[e.cat] = (byType[e.cat] || 0) + amt(e.amount, e.date));
     const other = ins.filter(e => !NOT_INCOME.includes(e.cat)).reduce((a, e) => a + amt(e.amount, e.date), 0);
     const capital = ins.filter(e => NOT_INCOME.includes(e.cat)).reduce((a, e) => a + amt(e.amount, e.date), 0);
@@ -215,7 +216,7 @@ window.BIZ = (function(){
       return `<div class="ph"><div class="tt"><h1>Business</h1><p>Financial year ${fyLabel(fy)}${isDir() ? '' : ' · shared with you by the Director'}</p></div>${acts}</div>
         ${periodBar('home', period)}
         ${window.PC ? PC.block('biz', {period}, 'Your cards') : ''}
-        <div class="h2">All sections</div><div class="bz-secs">${isDir() || (window.PLAN && (PLAN.data() || {}).vis && Object.values(PLAN.data().vis).some(Boolean)) ? '<a href="#plan">Business plan<span>›</span></a>' : ''}${isDir() ? '<a href="#board">Board reports<span>›</span></a>' : ''}${T.map(([k, l]) => `<a href="#biz/${k}/${k === 'owed' ? '' : period}">${esc(l)}<span>›</span></a>`).join('')}</div>
+        <div class="h2">All sections</div><div class="bz-secs">${isDir() || (window.PLAN && (PLAN.data() || {}).vis && Object.values(PLAN.data().vis).some(Boolean)) ? '<a href="#plan">Business plan<span>›</span></a>' : ''}${isDir() ? '<a href="#board">Board reports<span>›</span></a>' : ''}${window.BANK && BANK.may() && (!window.GATEUI || GATEUI.okHref('#bank')) ? '<a href="#bank">Bank statements<span>›</span></a>' : ''}${T.map(([k, l]) => `<a href="#biz/${k}/${k === 'owed' ? '' : period}">${esc(l)}<span>›</span></a>`).join('')}</div>
         ${can('pl') ? `<p class="note" style="margin-top:14px">Reports to download or send are under <a href="#reports">Reports</a>.</p>` : ''}`;
     }
     if(tab === 'cat' && T.some(x => x[0] === 'spending')){ /* a payment category's own page */ }
