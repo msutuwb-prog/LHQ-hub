@@ -325,7 +325,14 @@
     mountAccount();
     if(window.hubReady) window.hubReady();
   }
-  function signedOut(msg){ rawDel(SESSION); showSignIn(msg); }
+  /* signed out by the Hub (the sign-in ran out, the device was signed out, or the account was switched off): the Hub's
+     copy on this phone goes too, unless there are changes that haven't uploaded yet (kept until someone signs in again) */
+  function signedOut(msg){
+    const queued = (() => { try{ return (JSON.parse(localStorage.getItem('lhq_teach_q') || '[]') || []).length; }catch(e){ return 0; } })();
+    rawDel(SESSION);
+    if(!get(DIRTY, false) && !queued){ [BASE, KVHASH, REV, DIRTY, EPOCH, DOCS, 'lhq_draft', ...KV].forEach(k => rawDel(k)); clearPersonal(); }
+    showSignIn(msg);
+  }
 
   /* ---------- signing in with a password (the shared records' database is on) ---------- */
   const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';

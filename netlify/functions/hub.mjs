@@ -94,7 +94,11 @@ const TYPE_PERM = { quote: "quotes", invoice: "quotes", receipt: "receipts", car
 // settings fields: lists and wording can be given to admins; everything else (bank, contact, payment rules) is the Director's
 const LIST_FIELDS = ["subjects", "levels", "methods", "includes", "tutors", "grades", "gradeBasis", "sessionLengths", "spendCats", "heardFrom", "districts"];
 /* Business: who may read each part. Spending goes to whoever records it or sees profit and loss; budgets with profit and loss. */
-const KV_READ = { lhq_fam: p => isDirector(p) || can(p, "students") || can(p, "bdo"),   // families: Director, admin with students, the BDO (agreed 22 Nov)
+/* teaching records (session logs, daily reports, reviews ticked, targets, follow-ups, notices, make-ups): not on the phones of
+   staff whose work doesn't touch teaching (a BDO-only account, the Business Advisor) — Group B step 3 */
+const TEACH_READ = p => isDirector(p) || ["tutors", "students", "cards", "classes", "tcoord", "lsc", "tpay", "pl", "money", "quotes", "receipts"].some(k => can(p, k)) || isTutor(p);
+const KV_READ = { lhq_logs: TEACH_READ, lhq_treps: TEACH_READ, lhq_sradone: TEACH_READ, lhq_targets: TEACH_READ, lhq_fu: TEACH_READ, lhq_notices: TEACH_READ, lhq_makeups: TEACH_READ, lhq_confirmer: TEACH_READ, lhq_obj: TEACH_READ,
+  lhq_fam: p => isDirector(p) || can(p, "students") || can(p, "bdo"),   // families: Director, admin with students, the BDO (agreed 22 Nov)
   lhq_bk: p => isDirector(p), lhq_bal: p => isDirector(p) || can(p, "acct") || can(p, "pl"),   // money accounts and their daily balances
   lhq_spend: p => can(p, "spend") || can(p, "pl"), lhq_income: p => can(p, "spend") || can(p, "pl"), lhq_budget: p => can(p, "pl"),
   lhq_sreports: p => isDirector(p) || can(p, "tutors"),
