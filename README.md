@@ -9,7 +9,7 @@ and student and parent accounts.
 ## How it runs
 - `site/` — the app: plain HTML, CSS and JavaScript, no build step. `index.html` is the single-page app (hash routes);
   `doc.html` edits documents; `marathon.html` and `checklist.html` are public.
-- `netlify/functions/hub.mjs` — the API (`/api/hub/*`). `v2.mjs` — shared records (`/api/v2/*`, mostly unused).
+- `netlify/functions/hub.mjs` — the API entry (`/api/hub/*`); the server code is split by area in `netlify/lib/hub/` (core, people, tutors, data, team, tc, lists, features, pay with the router, push). `v2.mjs` — shared records (`/api/v2/*`, mostly unused).
   `send-email.mjs`, `send-whatsapp.mjs`, `push-schedule.mjs` (every 15 minutes).
 - `netlify/lib/` — database (`db.mjs`, `pgstore.mjs`, `schema.mjs`), sign-in (`auth.mjs`), access rules (`access.mjs`).
 - Data: Postgres (Supabase) through `DATABASE_URL`. The live Hub refuses to start without it.
