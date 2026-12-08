@@ -17,7 +17,7 @@ test("pack: reviews after the last session, handed over that day, none lost", ()
   assert.ok(P.every(x => x.giveOn === "2026-12-11" && x.status === "pack"), "all handed over on the last session");
   assert.ok(P.every(x => x.doOn > "2026-12-11"), "only reviews after it");
   const q = P.filter(x => x.topic === "Quadratics").map(x => x.stage);
-  assert.deepEqual(q, [3, 4, 5], "Quadratics R3 (14 Dec), R4, R5 go home; R1, R2 are given in sessions");
+  assert.deepEqual(q, [3, 4, 5, 6], "Quadratics stages 3–6 (Reviews 4–7) go home; the earlier ones are given in sessions");
   assert.equal(L.filter(x => x.topic === "Quadratics" && x.stage === 2)[0].pack, undefined);
   const days = {}; P.forEach(x => { days[x.doOn] = (days[x.doOn] || 0) + 1; });
   assert.ok(Object.values(days).every(n => n <= 2), "at most 2 a day");
@@ -66,4 +66,37 @@ test("an SRA never handed out goes off Give today after 7 days, or once the topi
   assert.equal(st("2026-10-13", 0), "missed", "7 days on");
   const T = R.today(at("2026-11-30").filter(x => !x.paused), "2026-11-30");
   assert.ok(T.give.every(x => x.giveOn >= "2026-11-23"), "nothing older than a week on Give today: " + T.give.map(x => x.giveOn));
+});
+
+test("the 6 Dec rule: 7 reviews; due the day after; not handed in; late with a reason (Weekend excused); only the tutor moves a date; Secure after Review 7", () => {
+  const it = { k: "jo|maths", days: ["Mo", "Tu", "We", "Th", "Fr", "Sa"], a: "2026-09-01", b: "2027-06-30", st: "Jo", sub: "Maths" };
+  const base = { k: "jo|maths", st: "Jo", sub: "Maths" };
+  const E = [Object.assign({ id: "s1", ty: "s", d: "2026-09-07", a: "attended", fin: ["Fractions"] }, base)];
+  let L = R.build([it], E, "2026-09-07").filter(x => x.topic === "Fractions");
+  assert.deepEqual(L.map(x => x.label), ["Review 1", "Review 2", "Review 3", "Review 4", "Review 5", "Review 6", "Review 7"]);
+  assert.deepEqual(L.map(x => x.doOn), ["2026-09-07", "2026-09-08", "2026-09-10", "2026-09-14", "2026-09-21", "2026-10-07", "2026-11-06"], "Learning Day, then +1, +3, +7, +14, +30, +60");
+  /* Review 2 given Mon 7th for Tue 8th: due Wed 9th; on Thu 10th still out: not handed in, its date unchanged */
+  E.push(Object.assign({ id: "g1", ty: "g", tk: "Fractions", rv: 1, d: "2026-09-07" }, base));
+  let x = R.build([it], E, "2026-09-10").find(y => y.stage === 1);
+  assert.equal(x.due, "2026-09-09"); assert.equal(x.status, "late"); assert.equal(x.doOn, "2026-09-08");
+  /* handed in Fri 11th: late 2 days with a reason; Weekend is excused, Forgot isn't */
+  E.push(Object.assign({ id: "r1", ty: "r", v: 2, tk: "Fractions", rv: 1, d: "2026-09-11", sc: 7, mx: 10, h: "l", why: "Forgot" }, base));
+  x = R.build([it], E, "2026-09-11").find(y => y.stage === 1);
+  assert.equal(x.status, "in"); assert.equal(x.lateBy, 2); assert.equal(x.why, "Forgot"); assert.equal(x.onTime, false);
+  E[E.length - 1].why = "Weekend"; x = R.build([it], E, "2026-09-11").find(y => y.stage === 1);
+  assert.equal(x.excused, true); assert.equal(x.onTime, true, "excused counts as on time");
+  assert.equal(R.lateDefault("2026-09-12"), "Weekend", "due on a Saturday: Weekend is picked for you");
+  /* the tutor couldn't give Review 3: it moves, with why; the others keep their dates */
+  E.push(Object.assign({ id: "m1", ty: "g", tk: "Fractions", rv: 2, d: "2026-09-10", mv: "2026-09-15", why: "I was away" }, base));
+  L = R.build([it], E, "2026-09-11").filter(y => y.topic === "Fractions").sort((a, b) => a.stage - b.stage);
+  assert.equal(L[2].doOn, "2026-09-15"); assert.equal(L[2].moved.from, "2026-09-10"); assert.equal(L[2].moved.why, "I was away");
+  assert.equal(L[3].doOn, "2026-09-14", "Review 4 keeps its date");
+  /* Review 7 at 60%: not Secure, an extra review 30 days later; the extra at 80%: Secure */
+  E.push(Object.assign({ id: "g7", ty: "g", tk: "Fractions", rv: 6, d: "2026-11-06" }, base), Object.assign({ id: "r7", ty: "r", v: 2, tk: "Fractions", rv: 6, d: "2026-11-07", sc: 6, mx: 10, h: "o" }, base));
+  L = R.build([it], E, "2026-11-08").filter(y => y.topic === "Fractions").sort((a, b) => a.stage - b.stage);
+  assert.equal(L[6].secure, false); assert.equal(L.length, 8); assert.equal(L[7].label, "Extra review"); assert.equal(L[7].doOn, "2026-12-07");
+  assert.equal(R.topics(L)[0].secure, false);
+  E.push(Object.assign({ id: "g8", ty: "g", tk: "Fractions", rv: 7, d: "2026-12-07" }, base), Object.assign({ id: "r8", ty: "r", v: 2, tk: "Fractions", rv: 7, d: "2026-12-08", sc: 8, mx: 10, h: "o" }, base));
+  L = R.build([it], E, "2026-12-08").filter(y => y.topic === "Fractions").sort((a, b) => a.stage - b.stage);
+  assert.equal(L.length, 8, "no more extras once one passes"); assert.equal(R.topics(L)[0].secure, true);
 });

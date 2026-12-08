@@ -8,7 +8,7 @@ window.REV = (function(){
   const mins = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : null; };
   const dur = m => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}` : `${m} min`;
   const esc = v => String(v == null ? '' : v).replace(/^Mathematics$/i, 'Maths').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const T = () => (window.HD ? HD.today() : iso(Date.now())), R = n => n ? 'R' + n : 'LD', avg = L => L.length ? Math.round(L.reduce((a, b) => a + b, 0) / L.length) : null;
+  const T = () => (window.HD ? HD.today() : iso(Date.now())), R = n => 'R' + (+n + 1), avg = L => L.length ? Math.round(L.reduce((a, b) => a + b, 0) / L.length) : null;
   const isParent = () => ((window.hub && hub.session && (hub.session() || {}).me) || {}).role === 'parent';
   const terms0 = L => { L = (L || []).filter(t => t && t[1] && t[2]).slice().sort((a, b) => a[1].localeCompare(b[1])); const dup = n => L.filter(x => x[0] === n).length > 1, sy = d => { const y = +d.slice(0, 4) - (+d.slice(5, 7) < 9 ? 1 : 0); return y + '–' + String(y + 1).slice(2); };
     return L.map(t => [dup(t[0]) ? `${t[0]} ${sy(t[1])}` : t[0], t[1], t[2]]); };

@@ -1,11 +1,21 @@
-/* LHQ Hub › spaced review (SRA) schedule. One schedule, worked out the same way for tutors, students, parents and LHQ.
-   A topic's Learning Day is the session where the tutor marked it finished. Its SRAs are on the Learning Day itself and
-   then 1, 3, 7 and 14 days and a month later ("do on"). An SRA for a day with no session is handed out at the session
-   before ("give on"). SRAs come back at the first session after they are given and after their do-on day; one not handed in moves to the
-   next session day and shows as late, it isn't counted as missed.
+/* LHQ Hub › the LHQ Learn and Study System's spaced review. One schedule, worked out the same way for tutors, students, parents and LHQ.
+   A topic's Learning Day is the session where the tutor marked it finished. It is Review 1; Reviews 2–7 come 1, 3, 7, 14, 30 and 60
+   days later ("do on"). Each review is the topic's Active Recall Sheet (ARS, the same each time) and that review's Spaced
+   Repetition Assessment (SRA 1–7). A sheet for a day with no session is handed out at the session before ("give on").
+   Rule of 6 Dec 2026: due the day after its date (or after it was given, if later). Not in by then: not handed in.
+   Handed in later: late, with a reason; "Weekend" is excused. Dates never move, except when the tutor couldn't give it:
+   the tutor moves that review and says why. Review 7 at or above the Secure mark: the topic is Secure. Below it: one
+   extra review 30 days later, until it passes.
    Works on plain data so any page can use it: entries (tutors' logs) and roster items ({k, days, card period}). */
 (typeof window !== "undefined" ? window : globalThis).SRA = (function(){
-  const STAGES = [{n: 0, l: 'Learning Day', d: 0}, {n: 1, l: 'Review 1', d: 1}, {n: 2, l: 'Review 2', d: 3}, {n: 3, l: 'Review 3', d: 7}, {n: 4, l: 'Review 4', d: 14}, {n: 5, l: 'Review 5', m: 1}];
+  const STAGES = [{n: 0, l: 'Review 1', d: 0}, {n: 1, l: 'Review 2', d: 1}, {n: 2, l: 'Review 3', d: 3}, {n: 3, l: 'Review 4', d: 7}, {n: 4, l: 'Review 5', d: 14}, {n: 5, l: 'Review 6', d: 30}, {n: 6, l: 'Review 7', d: 60}];
+  const LAST = 6, EXTRA = 30;
+  /* late hand-in reasons; excused ones don't count against the student. Settings can replace both (lhq_settings.sraLate). */
+  const REASONS = ['Weekend', 'Sick', 'School workload', 'Forgot', 'Lost the sheet', 'Other'], EXCUSED = ['Weekend'], SECURE = 70;
+  let CONF = {reasons: REASONS, excused: EXCUSED, secure: SECURE};
+  const setConf = c => { c = c || {}; CONF = {reasons: Array.isArray(c.reasons) && c.reasons.length ? c.reasons : REASONS, excused: Array.isArray(c.excused) ? c.excused : EXCUSED, secure: +c.secure > 0 ? +c.secure : SECURE}; return CONF; };
+  const excused = why => !!why && CONF.excused.includes(why);
+  const pcOf = r => r && r.sc != null && r.sc !== '' && +r.mx > 0 ? Math.round(+r.sc / +r.mx * 100) : null;
   const DAYC = ['Su','Mo','Tu','We','Th','Fr','Sa'];
   const iso = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
   const parse = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
@@ -14,7 +24,7 @@
   const add = (s, n) => { const k = s + '|' + n; let v = ADD.get(k); if(v === undefined){ const d = parse(s); d.setDate(d.getDate() + n); v = iso(d); if(ADD.size > 50000) ADD.clear(); ADD.set(k, v); } return v; };
   const addMonth = s => { const d = parse(s), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); };
   const dow = s => { let v = DOW.get(s); if(v === undefined){ v = DAYC[parse(s).getDay()]; DOW.set(s, v); } return v; };
-  const label = n => (STAGES[n] || {}).l || 'Review ' + n;
+  const label = n => (STAGES[n] || {}).l || 'Review ' + (n + 1);
 
   /* is this a session day for the item? (its days, inside its tuition period) */
   const isDay = (it, d) => (it.days || []).includes(dow(d)) && (!it.a || d >= it.a) && (!it.b || d <= it.b);
@@ -66,33 +76,44 @@
     const outs = new Map();    // packs handed over (ty 'p'): by k + the last session's day
     live.filter(e => e.ty === 'p' && e.k && e.on).forEach(e => outs.set(e.k + '\u0001' + e.on, e));
     const marks = new Map();   // given (ty 'g') and handed in (ty 'r') by k + topic + stage
-    live.filter(e => e.ty === 'g' || (e.ty === 'r' && e.v === 2)).sort((a, b) => (a.d || '').localeCompare(b.d || '') || (a.at || 0) - (b.at || 0)).forEach(e => { const key = e.k + '\u0001' + e.tk + '\u0001' + e.rv; const m = marks.get(key) || {}; if(e.ty === 'g') m.g = e; else m.r = e; marks.set(key, m); });   // the latest wins
+    const mv = new Map();      // the tutor couldn't give it: that review moves (ty 'g' with mv = the new date, why)
+    live.filter(e => e.ty === 'g' && e.mv).sort((a, b) => (a.at || 0) - (b.at || 0)).forEach(e => mv.set(e.k + '\u0001' + e.tk + '\u0001' + e.rv, e));
+    live.filter(e => (e.ty === 'g' && !e.mv) || (e.ty === 'r' && e.v === 2)).sort((a, b) => (a.d || '').localeCompare(b.d || '') || (a.at || 0) - (b.at || 0)).forEach(e => { const key = e.k + '\u0001' + e.tk + '\u0001' + e.rv; const m = marks.get(key) || {}; if(e.ty === 'g') m.g = e; else m.r = e; marks.set(key, m); });   // the latest wins
     LD.forEach(x => {
       const it = byK.get(x.k) || {k: x.k, days: [], st: x.st, sub: x.sub};
       const pk = packFor(it, x.d);
-      STAGES.forEach(S => {
-        const doOn = S.m ? addMonth(x.d) : add(x.d, S.d);
+      /* Review 7 below the Secure mark: one extra review 30 days after it was handed in, again until one passes */
+      const ST = STAGES.slice();
+      for(let n = LAST, guard = 0; guard < 12; n++, guard++){ const r = (marks.get(x.k + '\u0001' + x.topic + '\u0001' + n) || {}).r, p = r && r.h !== 'm' ? pcOf(r) : null;
+        if(p == null || p >= CONF.secure) break; ST.push({n: n + 1, l: 'Extra review', from: r.d, d: EXTRA, extra: true}); }
+      ST.forEach(S => {
+        const mvE = mv.get(x.k + '\u0001' + x.topic + '\u0001' + S.n);
+        const doOn0 = S.from ? add(S.from, S.d) : S.m ? addMonth(x.d) : add(x.d, S.d), doOn = mvE && mvE.mv > doOn0 ? mvE.mv : doOn0;
         const m = marks.get(x.k + '\u0001' + x.topic + '\u0001' + S.n) || {};
         /* in the take-home pack: after the last session, before any next period, and not given on its own */
         if(pk && S.n > 0 && doOn > pk.on && (!pk.until || doOn < pk.until) && !m.g){
           const o = outs.get(x.k + '\u0001' + pk.on) || null, r = m.r && m.r.h !== 'm' ? m.r : null;
-          out.push({k: x.k, st: it.st || x.st, sub: it.sub || x.sub, topic: x.topic, stage: S.n, label: label(S.n), learnt: x.d, doOn, giveOn: pk.on, due: null,
+          out.push({k: x.k, st: it.st || x.st, sub: it.sub || x.sub, topic: x.topic, stage: S.n, label: S.extra ? S.l : label(S.n), learnt: x.d, doOn, giveOn: pk.on, due: null,
             status: r ? 'in' : o ? 'home' : 'pack', pack: {on: pk.on, until: pk.until, out: o ? {d: o.d, by: o.tutor || '', at: o.at || 0} : null},
             score: r && r.sc != null && r.sc !== '' ? {sc: r.sc, mx: r.mx} : null, moved: null, given: null, handed: r, paused: false});
           return;
         }
-        const giveOn = S.n === 0 ? x.d : isDay(it, doOn) ? doOn : prevDay(it, doOn, x.d);
+        const giveOn = S.n === 0 ? x.d : isDay(it, doOn) ? doOn : prevDay(it, doOn, mvE ? add(doOn, -14) : x.d);
         const after = !!(it.b && doOn > it.b && !m.g && !m.r);   // after the tuition period: waits for the next one
         // it comes back at the first session after it was given and after its do-on day (given early, it keeps its day)
-        let st = 'upcoming', due = m.g ? (m.g.due && m.g.due >= m.g.d ? m.g.due : nextDay(it, add(m.g.d > doOn ? m.g.d : doOn, 1))) : null, moved = null;   // the tutor can set the due date when handing it out
+        /* due the day after its date, or after the day it was given if that was later; the tutor can set another due date when handing it out */
+        let st = 'upcoming', due = m.g ? (m.g.due && m.g.due >= m.g.d ? m.g.due : add(m.g.d > doOn ? m.g.d : doOn, 1)) : null, moved = mvE ? {from: doOn0, why: mvE.why || '', by: mvE.tutor || ''} : null;
         if(m.r && m.r.h !== 'm') st = 'in';
-        else if(m.g){ if(m.r && m.r.h === 'm' && m.r.d >= m.g.d){ moved = m.r.d; due = nextDay(it, add(m.r.d, 1)); } st = today > due || moved ? (today >= due ? 'late' : 'given') : today === due ? 'collect' : 'given'; }
+        else if(m.g){ if(m.r && m.r.h === 'm' && m.r.d >= m.g.d) due = nextDay(it, add(m.r.d, 1));   // older "moved to the next session" marks still read
+          st = today > due ? 'late' : today === due ? 'collect' : 'given'; }   // 'late' = past due and not in: not handed in
         else if(after) st = 'after';
         else if(giveOn < today) st = 'overdue';
         else if(giveOn === today) st = 'give';
         /* late: handed in after the due date, or still out after it; whole days */
         const hIn = m.r && m.r.h !== 'm' ? m.r.d : null, lateBy = due ? Math.max(0, dayGap(due, hIn || (st === 'late' ? today : due))) : 0;
-        out.push({k: x.k, st: it.st || x.st, sub: it.sub || x.sub, topic: x.topic, stage: S.n, label: label(S.n), learnt: x.d, doOn, giveOn, due, status: st, lateBy,
+        const why = hIn && lateBy ? (m.r.why || '') : '', exc = excused(why), pc = hIn ? pcOf(m.r) : null;
+        out.push({k: x.k, st: it.st || x.st, sub: it.sub || x.sub, topic: x.topic, stage: S.n, label: S.extra ? S.l : label(S.n), learnt: x.d, doOn, giveOn, due, status: st, lateBy, why, excused: exc,
+          onTime: !!hIn && (!lateBy || exc), extra: !!S.extra, secure: S.n >= LAST && pc != null ? pc >= CONF.secure : null,
           score: m.r && m.r.h !== 'm' && m.r.sc != null && m.r.sc !== '' ? {sc: m.r.sc, mx: m.r.mx} : null, moved, given: m.g || null, handed: m.r || null, paused: !!(it.b && it.b < today && !it.next)});
       });
     });
@@ -122,5 +143,11 @@
     const groups = {}; print.forEach(x => { const g = groups[x.topic + '\u0001' + x.stage] = groups[x.topic + '\u0001' + x.stage] || {topic: x.topic, stage: x.stage, label: x.label, sub: x.sub, students: []}; g.students.push(x); });
     return {give, collect, print: Object.values(groups), printDay};
   }
-  return {STAGES, build, today, label, add, addMonth, isDay, nextDay, packs, packFor};
+  /* each topic's state: secure once Review 7 (or an extra review) passes the Secure mark */
+  function topics(list){ const by = new Map();
+    list.forEach(x => { const key = x.k + '\u0001' + x.topic; const o = by.get(key) || {k: x.k, st: x.st, sub: x.sub, topic: x.topic, learnt: x.learnt, done: 0, of: 0, secure: false, last: null};
+      o.of++; if(x.status === 'in') o.done++; if(x.secure === true) o.secure = true; if(x.stage >= LAST && x.status === 'in') o.last = x; by.set(key, o); });
+    return [...by.values()]; }
+  const lateDefault = due => due ? (['Sa', 'Su'].includes(dow(due)) ? 'Weekend' : '') : '';
+  return {STAGES, LAST, build, today, label, add, addMonth, isDay, nextDay, packs, packFor, topics, setConf, conf: () => CONF, excused, lateDefault, dow, pcOf};
 })();

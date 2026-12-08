@@ -71,7 +71,7 @@ window.FUP = (function(){
   /* Needs attention: follow-ups past their date with no result */
   function overdue(){ const D = data(); return D.open.filter(f => f.by < D.t); }
   /* ---------- students and parents: their follow-ups (k.sx.fu) against their own SRA marks (k.marks.r: sub, tk, rv, d, p) ---------- */
-  const R5 = rv => +rv ? 'R' + rv : 'LD';
+  const R5 = rv => 'R' + (+rv + 1);
   function afterR(f, R){
     if(f.act === 'retest') return f.res ? {pc: f.res.pc, d: f.res.d, src: 'Retest'} : null;
     const L = (R || []).filter(x => !x.self && x.p != null && nk(x.sub) === nk(f.sub) && nk(x.tk) === nk(f.tk) && x.d > f.set).sort((a, b) => a.d.localeCompare(b.d));

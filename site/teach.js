@@ -63,7 +63,9 @@ window.TUT = (function(){
 .t-warn .acts{margin-top:10px}
 .t-segw{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--surface);margin:0 0 14px}
 .t-segw a{text-align:center;text-decoration:none;font-weight:700;padding:9px 0;color:var(--muted)}.t-segw a.on{background:var(--accent);color:var(--onaccent)}
-.t-chips6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:8px}
+.t-sec{font-size:11px;font-weight:800;padding:2px 7px;border-radius:7px;background:var(--ok-bg,#e6f6ee);color:var(--ok);margin-left:6px;vertical-align:1px}.t-sec.no{background:var(--am-bg,#fff4dc);color:var(--am)}
+.t-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.t-chips .chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 12px;font:inherit;font-weight:800;font-size:12.5px;color:var(--muted);cursor:pointer}.t-chips .chip.on{background:var(--accent);border-color:var(--accent);color:var(--onaccent,#fff)}
+.t-chips6{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
 .t-chips6 button{min-width:0;overflow-wrap:anywhere;border:0;padding:5px 2px;text-align:center;line-height:1.25;font:inherit;font-size:10.5px;font-weight:800;border-radius:6px;cursor:pointer}
 .t-chips6 button span{display:block;font-size:10px;opacity:.8}
 .t-chips6 button.tag{white-space:normal;padding:5px 1px;letter-spacing:0;overflow:hidden}
@@ -242,7 +244,7 @@ window.TUT = (function(){
     W.forEach(e => { const g = e.wid || e.id; if(ws.has(g)) return; ws.add(g); const G = W.filter(x => (x.wid || x.id) === g), done = G.some(x => x.sc != null && x.sc !== '' || x.abs);
       if(!done) return; out.push({kind:'w', id:g, c:Math.min(...G.map(x => x.mc || x.c || x.at || 0)), at:Math.max(...G.map(x => x.at || 0)), ic:'A', col:'am', b:`${G.length > 1 ? G.map(x => short(x.st)).join(', ') : short(e.st)} · weekly assessment marks`, s:`${(e.tp || []).join(', ') || e.sub} · out of ${e.mx || '?'}`}); });
     const gs = E.filter(e => e.ty === 'g' && e.d === d && !e.grp);
-    if(gs.length) out.push({kind:'g', id:'g', c:Math.min(...gs.map(x => x.c || x.at || 0)), at:0, ic:'G', col:'gr', b:`SRAs and ARS handed out · ${gs.length}`, s:gs.map(x => short(x.st) + ' ' + x.tk + ' ' + (x.rv ? 'R' + x.rv : 'LD')).join(', ')});
+    if(gs.length) out.push({kind:'g', id:'g', c:Math.min(...gs.map(x => x.c || x.at || 0)), at:0, ic:'G', col:'gr', b:`SRAs and ARS handed out · ${gs.length}`, s:gs.map(x => short(x.st) + ' ' + x.tk + ' ' + ('R' + (+x.rv + 1))).join(', ')});
     const rep = d === today() ? todayRep() : null;
     out.forEach(x => { if(rep && x.at > rep.sent && x.c < rep.sent) x.s += ' · edited ' + hm(x.at); });
     return out.sort((a, b) => a.c - b.c);
@@ -253,7 +255,7 @@ window.TUT = (function(){
     const due = I.filter(it => isDay(it, t) && !logged(it)), inCls = new Set();
     (data.classes || []).forEach(c => { const M = due.filter(it => c.stu.includes(stuOf(it.k)) && nk(it.sub) === nk(c.sub)); if(M.length >= 2){ M.forEach(m => inCls.add(m.k)); g.push({href:'#teach/log/' + encodeURIComponent('class:' + c.id), b:`${tStart(M[0], dow) || ''} ${c.name} · session not logged`.trim(), s:c.sub}); } });
     due.filter(it => !inCls.has(it.k)).forEach(it => g.push({href:'#teach/log/' + encodeURIComponent(it.k), b:`${tStart(it, dow) || ''} ${short(it.st)} · session not logged`.trim(), s:it.sub}));
-    SRA.today(sras(), t).collect.forEach(x => g.push({href:'#teach/marks/' + ref(x), b:`${short(x.st)} · ${x.topic} ${x.label}`, s: x.status === 'late' ? `Late · ${x.lateBy} day${x.lateBy === 1 ? '' : 's'} · marks not entered` : 'SRA due back today · marks not entered'}));
+    SRA.today(sras(), t).collect.forEach(x => g.push({href:'#teach/marks/' + ref(x), b:`${short(x.st)} · ${x.topic} ${x.label}`, s: x.status === 'late' ? `Not handed in · due ${nice(x.due)}` : 'ARS and SRA due back today · marks not entered'}));
     SRA.packs(sras(), t, 0).filter(p => !p.out && p.on <= t && p.on >= addDays(t, -3)).forEach(p => g.push({href:'#teach/sra/pack', b:`${short(p.st)} · take-home pack`, s:`${p.sub} · ${p.sheets.length} sheet${p.sheets.length === 1 ? '' : 's'} · ${p.on === t ? 'last session today' : 'last session ' + nice(p.on)} · not ticked as handed over`}));
     pendingWa().filter(w => w.d < t).forEach(w => g.push({href:'#teach/wa/' + encodeURIComponent(w.id), b:`${w.name} · ${atyL(w.ak).toLowerCase()} assessment`, s:`Given ${nice(w.d)} · marks not entered`}));
     return g;
@@ -402,7 +404,7 @@ window.TUT = (function(){
     if(!T0.length) return '';
     const T1 = T0.filter((e, i) => e.a > nowM && T0.findIndex(y => y.a === e.a && nk(y.student) === nk(e.student)) === i);
     T1.forEach(ev => { const give = S.filter(x => x.k === ev.k && x.giveOn === d && ['give','upcoming'].includes(x.status)), back = S.filter(x => x.k === ev.k && x.due === d && ['collect','late','given'].includes(x.status)), dt = datesOn(ev.student, d);
-      out.push({a: ev.a - 15, b: ev.a - 5, t: 'Prepare: ' + short(ev.student), s: [give.length ? 'Give ' + give.map(x => x.topic + ' ' + (x.stage ? 'R' + x.stage : 'LD')).join(', ') : '', back.length ? 'Collect ' + back.map(x => x.topic + ' ' + (x.stage ? 'R' + x.stage : 'LD')).join(', ') : '', dt.length ? '★ ' + dt.map(x => x.name).join(', ') : ''].filter(Boolean).join(' · ') || 'Topic and notes for today'}); });
+      out.push({a: ev.a - 15, b: ev.a - 5, t: 'Prepare: ' + short(ev.student), s: [give.length ? 'Give ' + give.map(x => x.topic + ' ' + ('R' + (x.stage + 1))).join(', ') : '', back.length ? 'Collect ' + back.map(x => x.topic + ' ' + ('R' + (x.stage + 1))).join(', ') : '', dt.length ? '★ ' + dt.map(x => x.name).join(', ') : ''].filter(Boolean).join(' · ') || 'Topic and notes for today'}); });
     const last = Math.max(...T0.map(e => e.b || e.a + 50)), mark = S.filter(x => x.status === 'in' && !x.score).length, wa = live().filter(e => e.ty === 'w' && (e.sc == null || e.sc === '')).length;
     if(mark + wa) out.push({a: last + 10, b: last + 40, t: 'Mark: ' + [wa ? wa + ' assessment' + (wa === 1 ? '' : 's') : '', mark ? mark + ' SRA' + (mark === 1 ? '' : 's') : ''].filter(Boolean).join(' · '), s: 'Waiting for marks'});
     out.push({a: last + (mark + wa ? 40 : 10), b: last + (mark + wa ? 55 : 25), t: 'Daily report', s: 'Before you leave'});
@@ -631,7 +633,7 @@ window.TUT = (function(){
         <p class="note" style="margin:4px 0 12px">${S.behind ? `<b style="color:var(--am)">${S.behind} behind</b> where ${esc(it.st.split(' ')[0])} should be by today (${S.expected}).` : 'On track for today.'}</p>
         <div class="t-kv"><span>Missed · student absent</span><b>${S.absent}</b><span>Missed · cancelled</span><b>${S.cancelled}</b><span>Make-ups had</span><b>${S.made}</b><span>Make-ups owed</span><b>${S.owed}</b></div></div>`,
       sra: () => `<div class="card pad" style="margin:0"><div class="cap">SRA scores by review <small style="text-transform:none;letter-spacing:0">· %</small></div>
-        ${byT.size ? `<div class="t-sgrid"><span></span>${['LD','R1','R2','R3','R4','R5'].map(h => `<span class="h">${h}</span>`).join('')}${[...byT.entries()].map(([t, X]) => `<span class="t t-tl" role="button" tabindex="0" data-ttop="${esc(JSON.stringify({k, tk: t}))}">${esc(t)} ›</span>${[0,1,2,3,4,5].map(i => cell(X.find(x => x.stage === i))).join('')}`).join('')}</div>
+        ${byT.size ? `<div class="t-sgrid"><span></span>${['R1','R2','R3','R4','R5','R6','R7'].map(h => `<span class="h">${h}</span>`).join('')}${[...byT.entries()].map(([t, X]) => `<span class="t t-tl" role="button" tabindex="0" data-ttop="${esc(JSON.stringify({k, tk: t}))}">${esc(t)} ›</span>${[0,1,2,3,4,5].map(i => cell(X.find(x => x.stage === i))).join('')}`).join('')}</div>
         ${window.FUP ? FUP.tutRetests(data.fu || [], live(), k) : ''}
         <p class="note">Lower than the review before: dropping. Tap a topic to follow it up.</p>${(n => n ? `<a class="it" href="#teach/fu" style="padding:8px 0"><span class="t"><b>Follow-ups</b><small>${n} open</small></span><span class="chev">›</span></a>` : '')((data.fu || []).filter(f => f.k === k && !f.x && !FUP.after(f, live())).length)}` : '<p class="empty" style="margin:0">No topics finished yet.</p>'}</div>`,
       wa: () => `<div class="card pad" style="margin:0"><div class="cap">Assessments</div>${W.length ? `<div style="display:flex;align-items:flex-end;gap:8px;height:90px">${W.map((e, i) => { const p = Math.round(e.sc / e.mx * 100); return `<div style="flex:1;text-align:center;font-size:11.5px;font-weight:800;color:var(--muted)" title="${nice(e.d)}"><div style="height:${Math.max(4, p * .7)}px;background:${i === W.length - 1 ? 'var(--gold)' : 'var(--bl-bg)'};border-radius:6px 6px 2px 2px;margin-bottom:4px"></div>${p}%</div>`; }).join('')}</div>` : '<p class="empty" style="margin:0">No marks yet.</p>'}</div>`,
@@ -916,11 +918,11 @@ window.TUT = (function(){
     if(tab === 'students'){
       const f = read('lhq_teach_sraw', ''), C = data.classes || [], I = items();
       const keys = f.startsWith('class:') ? (() => { const c = C.find(x => x.id === f.slice(6)); return c ? I.filter(it => c.stu.includes(stuOf(it.k)) && nk(it.sub) === nk(c.sub)).map(it => it.k) : []; })() : f ? [f] : I.map(it => it.k);
-      const TAG = {in:['ok', x => Math.round(x.score.sc / x.score.mx * 100) + '%' + (x.lateBy ? ' · late ' + x.lateBy + 'd' : '')], collect:['bl', () => 'due back'], late:['am', x => 'late · ' + x.lateBy + 'd'], given:['bl', x => 'back ' + HD.parseISO(x.due).getDate()], give:['am', () => 'today'], overdue:['rd', () => 'not given'], missed:['gr', () => 'missed'], upcoming:['gr', x => nice(x.giveOn).replace(/ \d{4}$/, '')], after:['gr', () => 'next period'], pack:['gr', () => 'pack'], home:['bl', () => 'at home']};
+      const TAG = {in:['ok', x => Math.round(x.score.sc / x.score.mx * 100) + '%' + (x.lateBy ? ' · late ' + x.lateBy + 'd' : '')], collect:['bl', () => 'due back'], late:['rd', () => 'not in'], given:['bl', x => 'back ' + HD.parseISO(x.due).getDate()], give:['am', () => 'today'], overdue:['rd', () => 'not given'], missed:['gr', () => 'missed'], upcoming:['gr', x => nice(x.giveOn).replace(/ \d{4}$/, '')], after:['gr', () => 'next period'], pack:['gr', () => 'pack'], home:['bl', () => 'at home']};
       body = `<div class="card pad"><label class="f" style="margin:0"><span>Show</span><select class="in" data-tsraw aria-label="Show"><option value="">All students</option>${C.map(c => `<option value="class:${c.id}" ${f === 'class:' + c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}${I.map(it => `<option value="${esc(it.k)}" ${f === it.k ? 'selected' : ''}>${esc(it.st)} · ${esc(it.sub)}</option>`).join('')}</select></label></div>` +
         keys.map(k => { const it = itemOf(k); if(!it) return ''; const X = L.filter(x => x.k === k), byT = new Map(); X.forEach(x => { if(!byT.has(x.topic)) byT.set(x.topic, []); byT.get(x.topic).push(x); });
-          return `<div class="h2">${esc(it.st)} <em>${esc(it.sub)}</em></div><div class="card">${[...byT.entries()].map(([tp, R]) => `<div class="it" style="display:block"><b style="display:block">${esc(tp)}</b><small style="color:var(--muted);font-size:12.5px">Learning Day ${nice(R[0].learnt)}</small>
-            <div class="t-chips6">${R.sort((a, b) => a.stage - b.stage).map(x => `<button type="button" class="tag ${TAG[x.status][0]}" data-tsdet="${esc(ref(x))}" aria-label="${x.label}"><span>${x.stage ? 'R' + x.stage : 'LD'}</span>${TAG[x.status][1](x)}</button>`).join('')}</div></div>`).join('') || '<p class="empty">No topics finished yet.</p>'}</div>`; }).join('') +
+          return `<div class="h2">${esc(it.st)} <em>${esc(it.sub)}</em></div><div class="card">${[...byT.entries()].map(([tp, R]) => `<div class="it" style="display:block"><b style="display:block">${esc(tp)}${R.some(x => x.secure === true) ? ' <span class="t-sec">Secure</span>' : R.some(x => x.extra) ? ' <span class="t-sec no">Not secure yet</span>' : ''}</b><small style="color:var(--muted);font-size:12.5px">Learning Day ${nice(R[0].learnt)}</small>
+            <div class="t-chips6">${R.sort((a, b) => a.stage - b.stage).map(x => `<button type="button" class="tag ${TAG[x.status][0]}" data-tsdet="${esc(ref(x))}" aria-label="${x.label}"><span>R${x.stage + 1}</span>${TAG[x.status][1](x)}</button>`).join('')}</div></div>`).join('') || '<p class="empty">No topics finished yet.</p>'}</div>`; }).join('') +
         '<p class="note">LD · R1–R5 · green in · blue out · amber due · red missed</p>';
     } else if(tab === 'pack'){
       body = packTab();
@@ -984,30 +986,43 @@ window.TUT = (function(){
     el.querySelector('[data-pkx]').onclick = close; el.querySelector('[data-pkp]').onclick = () => window.print(); window.addEventListener('hashchange', close);
   }
   function sraSheet(x){
-    const ST = {in:'Handed in', collect:'Due back today', late:'Late', given:'Out with the student', give:'Give today', overdue:'Not handed out yet · give it at the next session', missed:'Missed · not handed out within 7 days, or the next review came round', upcoming:'Coming up', after:'After this tuition period · waits for the next one', pack:'In the take-home pack', home:'At home · in the take-home pack'};
+    const ST = {in:'Handed in', collect:'Due back today', late:'Not handed in', given:'Out with the student', give:'Give today', overdue:'Not handed out yet · give it at the next session', missed:'Missed · not handed out within 7 days, or the next review came round', upcoming:'Coming up', after:'After this tuition period · waits for the next one', pack:'In the take-home pack', home:'At home · in the take-home pack'};
     openSheet(`<div class="hx"><h3>${esc(short(x.st))} · ${esc(x.topic)} · ${x.label}</h3><button class="ib" data-close>✕</button></div>
-      <div class="t-kv" style="margin-bottom:14px"><span>Learning Day</span><b>${nice(x.learnt)}</b><span>Do on</span><b>${nice(x.doOn)}</b><span>Give on</span><b>${nice(x.giveOn)}${x.giveOn !== x.doOn ? ' (no session that day)' : ''}</b><span>Status</span><b>${ST[x.status]}</b>${x.given ? `<span>Given</span><b>${nice(x.given.d)}</b><span>Due back</span><b>${nice(x.due)}</b>` : ''}${x.lateBy ? `<span>Late</span><b style="color:var(--rd)">${x.lateBy} day${x.lateBy === 1 ? '' : 's'}</b>` : ''}${x.score ? `<span>Score</span><b>${x.score.sc}/${x.score.mx} · ${pct(x.score.sc, x.score.mx)}</b>` : ''}</div>
+      <div class="t-kv" style="margin-bottom:14px"><span>Learning Day</span><b>${nice(x.learnt)}</b><span>Do on</span><b>${nice(x.doOn)}</b><span>Give on</span><b>${nice(x.giveOn)}${x.giveOn !== x.doOn ? ' (no session that day)' : ''}</b><span>Status</span><b>${ST[x.status]}</b>${x.given ? `<span>Given</span><b>${nice(x.given.d)}</b><span>Due back</span><b>${nice(x.due)}</b>` : ''}${x.lateBy ? `<span>${x.status === 'in' ? 'Late' : 'Not handed in'}</span><b style="color:${x.excused ? 'var(--am)' : 'var(--rd)'}">${x.lateBy} day${x.lateBy === 1 ? '' : 's'}${x.why ? ' · ' + esc(x.why) + (x.excused ? ' (excused)' : '') : ''}</b>` : ''}${x.moved ? `<span>Moved</span><b>from ${nice(x.moved.from)}${x.moved.why ? ' · ' + esc(x.moved.why) : ''}</b>` : ''}${x.score ? `<span>Score</span><b>${x.score.sc}/${x.score.mx} · ${pct(x.score.sc, x.score.mx)}</b>` : ''}</div>
       ${x.given && ['collect','late','given'].includes(x.status) ? `<label class="f" style="margin:0 0 12px"><span>Change the due date</span><input class="in" type="date" id="tsDue" value="${x.due}" min="${x.given.d}"></label><p class="note" style="margin:-6px 0 12px">Due on the next session day. Change it for a student who comes less often.</p>` : ''}
-      ${['give','overdue','missed'].includes(x.status) ? `<button class="btn n full" type="button" data-tgive="${ref(x)}">Mark as given today</button>` : x.status === 'upcoming' ? `<button class="btn n full" type="button" data-tgive="${ref(x)}" data-early="1">Give early, today</button>` : ['collect','late','given'].includes(x.status) ? `<button class="btn n full" type="button" data-tin="${ref(x)}">Handed in? Enter marks</button>` : x.status === 'home' ? `<a class="btn n full" href="#teach/marks/${ref(x)}">Brought back? Enter marks</a>` : x.pack ? `<a class="btn full" href="#teach/sra/pack">Take-home pack</a>` : ''}`);
+      ${['give','overdue','missed'].includes(x.status) ? `<button class="btn n full" type="button" data-tgive="${ref(x)}">Mark as given today</button><button class="btn full" type="button" data-tmove="${ref(x)}" style="margin-top:8px">Couldn't give it? Move the date</button>` : x.status === 'upcoming' ? `<button class="btn n full" type="button" data-tgive="${ref(x)}" data-early="1">Give early, today</button>` : ['collect','late','given'].includes(x.status) ? `<button class="btn n full" type="button" data-tin="${ref(x)}">Handed in? Enter marks</button>` : x.status === 'home' ? `<a class="btn n full" href="#teach/marks/${ref(x)}">Brought back? Enter marks</a>` : x.pack ? `<a class="btn full" href="#teach/sra/pack">Take-home pack</a>` : ''}`);
     bindSheet();
     const dueIn = $('tsDue'); if(dueIn) dueIn.onchange = () => { const v = dueIn.value; if(!v || v < x.given.d) return;
       saveEntries([Object.assign({}, x.given, {due: v})], true).then(ok => { if(ok){ closeSheet(); toast('Due ' + nice(v)); render(); } }); };
   }
   function handInSheet(x){
-    const nxt = SRA.nextDay(itemOf(x.k) || {days: []}, addDays(today(), 1));
-    openSheet(`<div class="hx"><h3>${esc(short(x.st))} · ${esc(x.topic)} · ${x.label}</h3><button class="ib" data-close>✕</button></div><p class="sp">Given ${nice(x.given.d)} · due back ${nice(x.due)}</p>
-      <div class="cap">Marks</div><div class="t-score"><input class="in" id="thSc" inputmode="decimal" aria-label="Marks"><span>/</span><input class="in" id="thMx" inputmode="decimal" value="10" aria-label="Out of"><b id="thPc"></b></div>
+    const late = !!(x.due && today() > x.due), R = SRA.conf().reasons, said = (data.sradone || {})[[x.k, x.topic, x.stage].join('|')] || {}, f = {why: late ? (said.why || SRA.lateDefault(x.due)) : '', wn: said.wn || ''};
+    openSheet(`<div class="hx"><h3>${esc(short(x.st))} · ${esc(x.topic)} · ${x.label}</h3><button class="ib" data-close>✕</button></div><p class="sp">Given ${nice(x.given.d)} · due ${nice(x.due)}${late ? ` · <b style="color:var(--rd)">late</b>` : ''}</p>
+      <div class="cap">SRA ${x.stage + 1}</div><div class="t-score"><input class="in" id="thSc" inputmode="decimal" aria-label="Marks"><span>/</span><input class="in" id="thMx" inputmode="decimal" value="10" aria-label="Out of"><b id="thPc"></b></div>
       <div id="thArs"></div>
-      <button class="btn n full" type="button" id="thGo" style="margin-top:14px">Handed in · save marks</button>
-      <button class="btn full" type="button" id="thNo" style="margin-top:8px">Not handed in · due ${nice(nxt)}</button>
-      <p class="note">Not handed in: moves to the next session, marked late.</p>`);
+      ${late ? `<div class="cap" style="margin-top:12px">Why late</div><div class="t-chips" id="thWhy">${R.map(r => `<button type="button" class="chip${f.why === r ? ' on' : ''}" data-why="${esc(r)}">${esc(r)}${SRA.excused(r) ? ' · excused' : ''}</button>`).join('')}</div>
+        <input class="in" id="thWn" placeholder="A note (optional)" style="margin-top:8px" value="${esc(f.wn)}">${said.why ? `<p class="note" style="margin:6px 0 0">${esc(short(x.st))} said: ${esc(said.why)}</p>` : ''}` : ''}
+      <button class="btn n full" type="button" id="thGo" style="margin-top:14px">Handed in · save marks</button>`);
     const up = () => $('thPc').textContent = pct($('thSc').value, $('thMx').value); $('thSc').oninput = up; $('thMx').oninput = up;
     const A = {ars: null, ao: aoOf(x.topic), na: false, osub: x.sub, otk: x.topic}, drawA = () => { const b = $('thArs'); if(!b) return; b.innerHTML = arsHTML(A, false); bindArs(b, A, drawA); }; drawA();
+    document.querySelectorAll('#thWhy [data-why]').forEach(b => b.onclick = () => { f.why = b.dataset.why; document.querySelectorAll('#thWhy [data-why]').forEach(y => y.classList.toggle('on', y === b)); });
     const base = {ty:'r', v:2, k:x.k, st:x.st, sub:x.sub, d:today(), tk:x.topic, rv:x.stage};
     $('thGo').onclick = () => { const sc = $('thSc').value.trim(), mx = $('thMx').value.trim(); if(!pct(sc, mx)){ toast('Check the marks'); return; }
       if(!arsOk(A)){ toast(+A.ao > 0 ? 'Add the ARS score, or tick No ARS' : 'Add what the ARS is out of'); return; }
-      saveEntries([arsTo(Object.assign({id: uid(), h: x.due && today() > x.due ? 'l' : 'o', sc:+sc, mx:+mx}, base), A)], true).then(ok => { if(ok){ closeSheet(); toast('Marks saved · ' + pct(sc, mx) + (A.na ? ' · no ARS' : ' · ARS ' + pct(A.ars, A.ao))); } }); };
-    $('thNo').onclick = () => saveEntries([Object.assign({id: uid(), h:'m'}, base)], true).then(ok => { if(ok){ closeSheet(); toast('Moved to ' + nice(nxt) + ' · not counted as missed'); } });
+      if(late && !f.why){ toast('Say why it\'s late'); return; }
+      const wn = late && $('thWn') ? $('thWn').value.trim().slice(0, 200) : '';
+      saveEntries([arsTo(Object.assign({id: uid(), h: late ? 'l' : 'o', sc:+sc, mx:+mx}, late ? {why: f.why} : {}, wn ? {wn} : {}, base), A)], true).then(ok => { if(ok){ closeSheet(); toast('Marks saved · ' + pct(sc, mx) + (A.na ? ' · no ARS' : ' · ARS ' + pct(A.ars, A.ao))); } }); };
+  }
+  /* the tutor couldn't give it: that one review moves to a new date, with a reason (shows in the tutor's KPIs) */
+  function moveSheet(x){
+    const W = ['I was away', 'No session that day', 'Student absent', 'Sheets not printed', 'Other'], f = {why: ''};
+    openSheet(`<div class="hx"><h3>Move ${esc(x.label)}</h3><button class="ib" data-close>✕</button></div><p class="sp">${esc(short(x.st))} · ${esc(x.topic)} · was ${nice(x.doOn)}</p>
+      <label class="f"><span>New date</span><input class="in" type="date" id="tmD" min="${addDays(today(), 0)}" value="${addDays(today(), 1)}"></label>
+      <div class="cap">Why</div><div class="t-chips" id="tmW">${W.map(r => `<button type="button" class="chip" data-mw="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+      <button class="btn n full" type="button" id="tmGo" style="margin-top:14px">Move it</button><p class="note">Only this review moves. The others keep their dates.</p>`);
+    document.querySelectorAll('#tmW [data-mw]').forEach(b => b.onclick = () => { f.why = b.dataset.mw; document.querySelectorAll('#tmW [data-mw]').forEach(y => y.classList.toggle('on', y === b)); });
+    $('tmGo').onclick = () => { const d = $('tmD').value; if(!d || d < today()){ toast('Choose a date from today'); return; } if(!f.why){ toast('Say why'); return; }
+      saveEntries([{id: uid(), ty:'g', k:x.k, st:x.st, sub:x.sub, d:today(), tk:x.topic, rv:x.stage, mv:d, why:f.why}], true).then(ok => { if(ok){ closeSheet(); toast('Moved to ' + nice(d)); render(); } }); };
   }
 
   /* ---------- the daily report ---------- */
@@ -1106,6 +1121,7 @@ window.TUT = (function(){
   const curForm = () => location.hash.startsWith('#teach/log') ? form : location.hash.startsWith('#teach/marks') ? mform : location.hash.startsWith('#teach/wa') ? wform : location.hash.startsWith('#teach/assess') ? aform : location.hash.startsWith('#teach/report') ? rform : null;
   function giveEntries(L){ return L.map(x => ({id: uid(), ty:'g', k:x.k, st:x.st, sub:x.sub, d:today(), tk:x.topic, rv:x.stage})); }
   function bindSheet(){
+    document.querySelectorAll('#sheet [data-tmove]').forEach(el => el.onclick = () => { const x = unref(el.dataset.tmove); if(x){ closeSheet(); moveSheet(x); } });
     document.querySelectorAll('#sheet [data-tgive]').forEach(el => el.onclick = () => { const x = unref(el.dataset.tgive); if(!x) return; closeSheet(); saveEntries(giveEntries([x]), true).then(ok => ok && toast(el.dataset.early ? 'Given early · still done on its review day' : 'Marked as given')); });
     document.querySelectorAll('#sheet [data-tin]').forEach(el => el.onclick = () => { const x = unref(el.dataset.tin); if(x) handInSheet(x); });
   }
@@ -1226,7 +1242,7 @@ window.TUT = (function(){
   const isTutor = () => me().role === 'tutor' || !!me().tutor;
   /* search: what's in this tutor's account (students, topics, SRAs, logged sessions, classes, make-ups, assessments) */
   function searchGroups(){
-    const I = items(), seen = new Set(), stuK = it => '#teach/student/' + encodeURIComponent(it.k), R = n => n ? 'R' + n : 'LD', E = live();
+    const I = items(), seen = new Set(), stuK = it => '#teach/student/' + encodeURIComponent(it.k), R = n => 'R' + (+n + 1), E = live();
     const T = [], tk = new Set(); E.filter(e => e.ty === 's' && Array.isArray(e.tp)).forEach(e => e.tp.forEach(x => { const t = x.t || x, key = e.k + '|' + t; if(!tk.has(key) && typeof t === 'string'){ tk.add(key); T.push({t: t + ' · ' + short(e.st), s: e.sub + (x.f ? ' · finished ' + nice(e.d) : ''), href: '#teach/student/' + encodeURIComponent(e.k)}); } }));
     return [{g: 'Topics', items: T},
       {g: 'SRAs', items: sras().filter(x => x.status !== 'upcoming' || x.giveOn <= HD.addDays(today(), 7)).slice(0, 400).map(x => ({t: `${x.topic} ${R(x.stage)} · ${short(x.st)}`, s: `${x.sub} · ${x.status === 'in' && x.score ? 'handed in · ' + Math.round(x.score.sc / x.score.mx * 100) + '%' : x.status === 'give' ? 'give today' : 'do on ' + nice(x.doOn)}`, k: x.st, href: '#teach/sra/students'}))},

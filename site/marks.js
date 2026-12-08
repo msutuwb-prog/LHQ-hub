@@ -25,8 +25,8 @@ window.MARKS = (function(){
       /* a cell: the tutor's mark (a number), a self-marked take-home sheet ({p, self}), or a sheet still at home ('P'); the tutor's mark wins */
       /* a cell per review, Learning Day to R5: {p, a} the tutor's SRA % and the ARS % (-1 none), {p, self} self-marked, {pk} still at home in the pack */
       const T = {}, row = tk => (T[tk] = T[tk] || [null, null, null, null, null, null]);
-      (M.p || []).filter(x => x.sub === sub && x.rv >= 0 && x.rv <= 5).forEach(x => { const r = row(x.tk); if(r[x.rv] == null) r[x.rv] = {pk: 1}; });
-      (M.r || []).filter(x => x.sub === sub && x.rv >= 0 && x.rv <= 5).sort((a, b) => (a.self ? 0 : 1) - (b.self ? 0 : 1) || a.d.localeCompare(b.d)).forEach(x => { row(x.tk)[x.rv] = x.self ? {p: x.p, self: 1} : {p: x.p, a: x.a == null ? -1 : x.a}; });
+      (M.p || []).filter(x => x.sub === sub && x.rv >= 0 && x.rv <= 12).forEach(x => { const r = row(x.tk); if(r[x.rv] == null) r[x.rv] = {pk: 1}; });
+      (M.r || []).filter(x => x.sub === sub && x.rv >= 0 && x.rv <= 12).sort((a, b) => (a.self ? 0 : 1) - (b.self ? 0 : 1) || a.d.localeCompare(b.d)).forEach(x => { row(x.tk)[x.rv] = x.self ? {p: x.p, self: 1} : {p: x.p, a: x.a == null ? -1 : x.a}; });
       const last = w.length ? w[w.length - 1].p : null, prev = w.length > 1 ? w[w.length - 2].p : null;
       return {sub, w, last, diff: last != null && prev != null ? last - prev : null, sra: Object.entries(T).slice(-8)};
     });
@@ -62,14 +62,14 @@ window.MARKS = (function(){
   }
   const step = v => v >= 85 ? 5 : v >= 70 ? 4 : v >= 55 ? 3 : v >= 40 ? 2 : 1;
   /* SRAs card: ARS average · SRA average · ARS with SRA (tap one), as a grid or a graph (not for ARS with SRA) */
-  const ST = {}, CACHE = {}, HDR = ['LD', 'R1', 'R2', 'R3', 'R4', 'R5'], TCOL = ['#2f6fdf', '#d68a00', '#0f9b8e', '#c03dbb', '#7a5af8', '#e5484d', '#5b8c00', '#8a6d3b'];
+  const ST = {}, CACHE = {}, HDR = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7'], TCOL = ['#2f6fdf', '#d68a00', '#0f9b8e', '#c03dbb', '#7a5af8', '#e5484d', '#5b8c00', '#8a6d3b'];
   const mean = L => L.length ? Math.round(L.reduce((a, b) => a + b, 0) / L.length) : null;
   const stats = s => { const C = s.sra.flatMap(([, a]) => a).filter(c => c && c.p != null && !c.self), A = C.filter(c => c.a >= 0);
     return {ars: mean(A.map(c => c.a)), sra: mean(C.map(c => c.p)), k: A.length, n: C.length}; };
   const ICG = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5.5" height="5.5" rx="1"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1"/></svg>';
   const ICL = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17l5-4 4 2 7-10"/></svg>';
   function cellH(c, m, tp, i){
-    const lab = `${esc(tp)} · ${HDR[i] === 'LD' ? 'Learning Day' : 'review ' + i}`;
+    const lab = `${esc(tp)} · review ${i + 1}${i === 0 ? ' (Learning Day)' : ''}`;
     if(!c) return '<td class="no">–</td>';
     if(c.pk) return `<td class="pk" title="${lab} · in the take-home pack">P</td>`;
     if(c.self) return m === 'sra' ? `<td class="sm" title="${lab} · ${c.p}% · self-marked, not in averages">${c.p}</td>` : `<td class="no" title="${lab} · self-marked">·</td>`;

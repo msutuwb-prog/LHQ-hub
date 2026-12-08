@@ -55,7 +55,7 @@ window.FDOC = (function(){
     const R = range(k, per, t), m = model(k, R, t), N = first(k.name);
     const tr = v => v == null || Math.abs(v) < 3 ? '' : v > 0 ? ' <span class="up">▲</span>' : ' <span class="dn">▼</span>';
     const rows = m.P.map(x => `<tr><td><b>${esc(x.sub)}</b></td><td class="c">${x.held ? `${x.att}/${x.held}` : '–'}</td><td class="c">${x.wk != null ? x.wk + '%' + tr(x.trend) : '–'}</td><td class="c">${pcs(x.mo)}</td><td class="c">${pcs(x.pp)}</td><td class="c">${x.due ? `${x.on}/${x.due}` : '–'}</td><td class="c">${pcs(x.ars)}</td></tr>`).join('');
-    const grids = m.grid.filter(g => g.sra.length).map(g => `<div class="fd-g"><h4>${esc(g.sub)}</h4><table><tr><th>Topic</th>${['LD','R1','R2','R3','R4','R5'].map(h => `<th>${h}</th>`).join('')}</tr>${g.sra.map(([tp, a]) => `<tr><td class="tp">${esc(tp)}</td>${a.map(cellG).join('')}</tr>`).join('')}</table></div>`).join('');
+    const grids = m.grid.filter(g => g.sra.length).map(g => `<div class="fd-g"><h4>${esc(g.sub)}</h4><table><tr><th>Topic</th>${['R1','R2','R3','R4','R5','R6','R7'].map(h => `<th>${h}</th>`).join('')}</tr>${g.sra.map(([tp, a]) => `<tr><td class="tp">${esc(tp)}</td>${a.map(cellG).join('')}</tr>`).join('')}</table></div>`).join('');
     const cms = m.P.map(x => { const c = m.cm.find(y => y.sub === x.sub); if(!c) return ''; return `<p><b>${esc(x.sub)} · ${short(c.d)}:</b> ${[lab('Doing well: ', c.cs), lab('To work on: ', c.ci), lab('Next: ', c.cn)].filter(Boolean).map(esc).join(' · ')}</p>`; }).join('')
       + m.notes.slice(0, 4).map(x => `<p><b>${esc(x.sub)} · ${short(x.d)}:</b> ${esc(x.n)}</p>`).join('');
     const tp = m.P.filter(x => x.topics.length).map(x => `<p><b>${esc(x.sub)}:</b> ${x.topics.map(esc).join(', ')}</p>`).join('');

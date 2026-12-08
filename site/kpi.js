@@ -140,7 +140,7 @@
     /* ARS collected with the SRAs they marked (handed in) */
     { const R = []; let ok = 0, n = 0;
       mineE.filter(x => x.ty === 'r' && x.v === 2 && x.h !== 'm' && x.d >= r.a && x.d <= e).forEach(x => { const has = !x.na && +x.ao > 0 && x.ars != null && x.ars !== ''; n++; if(has) ok++;
-        R.push(row(has ? 'ok' : 'bad', `${x.tk} ${x.rv ? 'R' + x.rv : 'LD'} · ${x.st}`, has ? `ARS ${x.ars}/${x.ao}` : 'no ARS', '', x.d)); });
+        R.push(row(has ? 'ok' : 'bad', `${x.tk} ${'R' + (+x.rv + 1)} · ${x.st}`, has ? `ARS ${x.ars}/${x.ao}` : 'no ARS', '', x.d)); });
       out.ars = {id: 'ars', k: ok, n, val: n ? `${ok} of ${n}` : '–', num: n ? ok / n * 100 : null, rows: R.sort((x, y) => (x.mk === 'ok') - (y.mk === 'ok') || y.sort.localeCompare(x.sort))}; }
     out.students = new Set(its.map(it => it.k.split('|')[0])).size;
     /* KPIs the Director added: from a Hub figure, or a score entered for the month */

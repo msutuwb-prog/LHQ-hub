@@ -951,7 +951,7 @@ async function familyData(me, opt = {}) {
     const sraIts = S.items(cards, t, 45).filter(it => nk(it.st) === kid.key && subOk(it.sub));
     const allS = SR.build(sraIts.map(it => ({ k: it.k, days: it.days, a: it.pa, b: it.b, st: it.st, sub: it.sub, periods: it.periods })), ent, t);
     const sras = allS.filter(x => x.pack ? x.pack.on <= t && SR.add(x.doOn, 7) >= t : x.given && x.status !== "in").map(x => { const id = [x.k, x.topic, x.stage].join("|"), dn = (done || {})[id];
-        return Object.assign({ id, sub: x.sub, topic: x.topic, label: x.label, stage: x.stage, doOn: x.doOn, due: x.due, status: x.status, lateBy: x.lateBy || 0, done: !!dn || x.status === "in" },
+        return Object.assign({ id, sub: x.sub, topic: x.topic, label: x.label, stage: x.stage, doOn: x.doOn, due: x.due, status: x.status, lateBy: x.lateBy || 0, done: !!dn || x.status === "in", why: (dn && dn.why) || "", wd: SR.lateDefault(x.due) },
           x.pack ? { pack: { on: x.pack.on, out: !!x.pack.out, from: x.from || null }, self: dn && dn.sc != null ? { sc: dn.sc, mx: dn.mx || 10 } : null, score: x.score } : {}); });
     /* absence and late notices: on each session they cover (only live ones: not undone) */
     const told = Object.values(nts || {}).filter(n => n && !n.x && n.st === kid.key && n.d >= S.addDays(t, -14));
@@ -1039,6 +1039,13 @@ async function familyPost(req, me) {
     if (me.role !== "student") return fail("Only the student ticks SRAs done.", 403);
     const id = String(b.id || ""); if (!kids.some(k => id.split("|")[0] === k.key)) return fail("That SRA isn't yours.", 403);
     await writeKv("lhq_sradone", old => { const o = Object.assign({}, old); if (b.done) o[id] = Object.assign({}, o[id], { at: now }); else delete o[id]; return o; });
+    return json({ ok: true });
+  }
+  if (b.action === "why") {   // the student says why a review is late (the tutor sees it when marking, and can change it)
+    if (me.role !== "student") return fail("Only the student says why.", 403);
+    const id = String(b.id || ""); if (!kids.some(k => id.split("|")[0] === k.key)) return fail("That review isn't yours.", 403);
+    const why = txt(b.why, 40), wn = txt(b.wn, 200); if (!why) return fail("Pick a reason.");
+    await writeKv("lhq_sradone", old => { const o = Object.assign({}, old); o[id] = Object.assign({}, o[id], { why, wn, whyAt: now }); return o; });
     return json({ ok: true });
   }
   if (b.action === "notice" || b.action === "unnotice") return noticePost(b, me, kids, now);

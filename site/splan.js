@@ -9,7 +9,7 @@ window.SPLAN = (function(){
   const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   const dur = m => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}` : `${m} min`;
   const esc = v => String(v == null ? '' : v).replace(/^Mathematics$/i, 'Maths').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const T = () => (window.HD ? HD.today() : iso(Date.now())), R = n => n ? 'R' + n : 'LD';
+  const T = () => (window.HD ? HD.today() : iso(Date.now())), R = n => 'R' + (+n + 1);
   const isParent = () => ((window.hub && hub.session && (hub.session() || {}).me) || {}).role === 'parent';
   const rd = (k, d) => { try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; }catch(e){ return d; } }, wr = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
   const BT = [['study','Study'],['rev','Revision'],['school','School'],['act','Activity'],['rest','Rest'],['other','Other']], DT = [['exam','Exam paper'],['season','Exam season'],['school','School date'],['hol','Holiday'],['other','Other']];

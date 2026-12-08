@@ -1,7 +1,7 @@
 /* LHQ Hub › SRA figures for LHQ: averages at each review (with the ARS before it), topics whose marks drop between reviews,
    each student's SRAs; cards on a student's Overview. Every figure opens the SRAs behind it. From the tutors' marks (lhq_logs). */
 window.SRAFIG = (function(){
-  const HDR = ['LD','R1','R2','R3','R4','R5'];
+  const HDR = ['R1','R2','R3','R4','R5','R6','R7'];
   const pc = e => e.sc !== '' && e.sc != null && +e.mx > 0 ? Math.round(+e.sc / +e.mx * 100) : null;
   const ars = e => !e.na && +e.ao > 0 && e.ars != null && e.ars !== '' ? Math.round(+e.ars / +e.ao * 100) : null;
   const avg = L => L.length ? Math.round(L.reduce((a, b) => a + b, 0) / L.length) : null;
