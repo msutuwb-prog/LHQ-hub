@@ -43,6 +43,7 @@ if(/^#import=/.test(location.hash)) location.replace('doc.html' + location.hash)
 <script src="perf.js"></script>
 <script src="cards.js"></script>
 <script src="sra.js"></script>
+<script src="sread.js"></script>
 <script src="attn.js"></script>
 <script src="examdata.js"></script>
 <script src="exams.js"></script>
@@ -481,6 +482,9 @@ a.ins-row:hover b{text-decoration:underline;text-underline-offset:2px}
 .tt-edbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .ma-g{display:grid;gap:5px;font-size:12.5px}.ma-h{font-size:11px;font-weight:800;text-transform:uppercase;color:var(--muted);padding:4px;border-bottom:2px solid var(--brand)}.ma-h small{display:block;text-transform:none;font-weight:700}.ma-day{grid-column:1/-1;font-size:12.5px;font-weight:800;color:var(--accent);margin-top:8px}.ma-tm{font-weight:800;color:var(--muted);padding-top:8px;font-size:11.5px}
 .ls-pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap}.ls-pill.g{background:color-mix(in srgb,var(--ok) 14%,var(--surface));color:var(--ok)}.ls-pill.w{background:color-mix(in srgb,var(--gold) 22%,var(--surface));color:var(--am,#7a5400)}.ls-pill.b{background:color-mix(in srgb,var(--rd) 14%,var(--surface));color:var(--rd)}.ls-pill.n{background:var(--surface2);color:var(--muted)}
+.band{display:inline-block;font-size:11.5px;font-weight:800;border-radius:7px;padding:2px 8px;white-space:nowrap;flex:none}.b-strong{background:rgba(31,122,77,.12);color:#1f7a4d}.b-ok{background:#e8f0fb;color:#1d4f91}.b-shaky{background:rgba(244,178,35,.18);color:#7a5400}.b-weak{background:rgba(180,35,24,.1);color:#b42318}
+[data-theme=dark] .b-strong{color:#6ee7a8}[data-theme=dark] .b-ok{background:rgba(96,165,250,.15);color:#93c5fd}[data-theme=dark] .b-shaky{color:#f4b223}[data-theme=dark] .b-weak{color:#fca5a5}
+.sr-ip{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:10px 12px;margin:12px 0 0}.sr-ip.g{border-left-color:#1f7a4d}.sr-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.sr-ip ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5}.sr-ip small{display:block;color:var(--muted);font-size:12.5px;margin-top:6px}.sr-sg{font-style:normal;font-size:10.5px;font-weight:800;color:#1f7a4d;background:rgba(31,122,77,.12);border-radius:6px;padding:1px 6px;margin-left:4px}
 .ls-ns{border-top:1px solid var(--line2);padding:10px 0}.ls-ns:first-child{border-top:0;padding-top:0}.ls-ns .r2{margin-top:6px}.ls-ns .lnk{font-size:12.5px;padding:6px 0 0}
 .ls-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 12px}@media(max-width:760px){.ls-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}.ls-tile{display:block;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;color:var(--ink);text-decoration:none;min-width:0}.ls-tile:hover{border-color:var(--accent)}.ls-tile span{display:block;font-size:12px;font-weight:700;color:var(--muted)}.ls-tile b{font-size:21px;display:block}.ls-tile small{display:block;font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
 .ls-ck{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none;display:inline-grid;place-items:center;font-size:11px;font-weight:900}.ls-ck.done{background:var(--ok);border-color:var(--ok);color:#fff}.ls-ck.due{border-color:var(--gold)}.ls-ck.rd{border-color:var(--rd)}
@@ -699,7 +703,7 @@ async function fillAsk(){
 /* SRAs follow Settings (late reasons, Secure mark) and each subject's first paper (the run-up) */
 let sraKey = '';
 function sraSetup(){ if(!window.SRA) return; const st = settingsKV() || {}, tg = store.get('lhq_targets', {}) || {}, k = JSON.stringify([st.sraLate || null, st.examFix || null, tg]);
-  if(k === sraKey) return; sraKey = k; if(!['student','parent'].includes(me().role)) SRA.setConf(st.sraLate || {});
+  if(k === sraKey + '' && window.SREAD && SREAD._k === JSON.stringify(st.sraRead || null)) return; sraKey = k; if(window.SREAD){ SREAD.setConf(st.sraRead || {}); SREAD._k = JSON.stringify(st.sraRead || null); } if(!['student','parent'].includes(me().role)) SRA.setConf(st.sraLate || {});
   if(window.EXAMS){ const memo = new Map(), t = today(); SRA.useExams(it => { if(memo.has(it.k)) return memo.get(it.k); let v = null; try{ const c = EXAMS.choice(it.k, tg, it.x); if(c && c.code){ const p = EXAMS.firstPaper(c, st, t); v = p ? p.a : null; } }catch(e){} memo.set(it.k, v); return v; }); } }
 function render(){
   load(); parse(); try{ sraSetup(); }catch(e){}
@@ -1956,7 +1960,37 @@ S.sraset = () => { const c = SRA.conf(), R = c.reasons;
       <label class="f"><span>Exam run-up · Secure topics come back</span><select class="in" data-srac="runUp">${[[0, 'Off'], [14, 'In the 2 weeks before the first paper'], [21, 'In the 3 weeks before the first paper'], [28, 'In the 4 weeks before the first paper'], [42, 'In the 6 weeks before the first paper']].map(([v, l]) => `<option value="${v}"${+c.runUp === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
     <div class="h2"><span>Late reasons</span><span>tap to excuse</span></div>
     <div class="card pad"><div class="chips">${R.map(r => `<span class="chip${c.excused.includes(r) ? ' on' : ''}" style="display:inline-flex;gap:6px;align-items:center"><button type="button" data-srax="${esc(r)}" style="background:none;border:0;padding:0;font:inherit;color:inherit">${esc(r)}${c.excused.includes(r) ? ' · excused' : ''}</button><button type="button" data-srarm="${esc(r)}" aria-label="Remove ${esc(r)}" style="background:none;border:0;padding:0;color:var(--muted)">✕</button></span>`).join('')}</div>
-      <div class="r2" style="margin-top:10px"><input class="in" id="sraNew" placeholder="Add a reason"><button type="button" class="btn" data-sraadd>Add</button></div></div>`; };
+      <div class="r2" style="margin-top:10px"><input class="in" id="sraNew" placeholder="Add a reason"><button type="button" class="btn" data-sraadd>Add</button></div></div>${window.SREAD ? sraReadSet() : ''}`; };
+/* reading scores (Mockup 39): bands, rules, interventions, comment chips, what families see */
+function sraReadSet(){ const c = SREAD.conf(), sec = SRA.conf().secure, sel = (k, L, v, f) => `<select class="in" data-srr="${k}">${L.map(x => `<option value="${x}"${+v === x ? ' selected' : ''}>${f ? f(x) : x}</option>`).join('')}</select>`;
+  return `<div class="h2"><span>Reading scores · bands</span></div><div class="card pad">
+      <label class="f"><span><span class="band b-strong">Strong</span> from</span>${sel('strong', [75, 80, 85, 90, 95], c.strong, x => x + '%')}</label>
+      <p class="note" style="margin:0 0 8px"><span class="band b-ok">On track</span> from ${sec}% · the Secure mark above</p>
+      <label class="f"><span><span class="band b-shaky">Shaky</span> from · below it is <span class="band b-weak">Weak</span></span>${sel('shaky', [40, 45, 50, 55, 60, 65], c.shaky, x => x + '%')}</label></div>
+    <div class="h2"><span>Rules</span></div><div class="card pad">
+      <label class="f"><span>Dropping · below the review before by</span>${sel('drop', [5, 10, 15, 20], c.drop, x => x + ' points or more')}</label>
+      <label class="f"><span>Not learnt yet · below the Secure mark at</span>${sel('early', [1, 2, 3], c.early, x => x === 1 ? 'Review 1' : 'Review 1–' + x)}</label>
+      <label class="f"><span>Can't recall or can't apply · the low side is under</span>${sel('low', [50, 55, 60, 65], c.low, x => x + '%')}</label></div>
+    <div class="h2"><span>Interventions</span><button type="button" class="btn sm" data-sriadd>+ Add</button></div><div class="card pad">${c.iv.map((v, i) => `<div class="sr-ivr"><div class="r2"><input class="in" data-sriv="${i}|l" value="${esc(v.l)}" aria-label="Name"><input class="in" data-sriv="${i}|d" value="${esc(v.d || '')}" aria-label="What it is"></div>
+      <div class="toggle"><div class="t"><b>${v.off ? 'Off' : 'On'}</b><small>${SREAD.IV0.some(x => x[0] === v.k) ? 'built in' : 'your own · closes with the next SRA'}</small></div><button class="sw-t ${v.off ? '' : 'on'}" data-srioff="${i}" role="switch" aria-checked="${!v.off}" aria-label="${esc(v.l)} on"></button></div></div>`).join('')}</div>
+    <div class="h2"><span>Comment chips</span></div><div class="card pad"><div class="chips">${c.chips.map(x => `<span class="chip" style="display:inline-flex;gap:6px">${esc(x)}<button type="button" data-srchx="${esc(x)}" aria-label="Remove ${esc(x)}" style="background:none;border:0;padding:0;color:var(--muted)">✕</button></span>`).join('')}</div>
+      <div class="r2" style="margin-top:10px"><input class="in" id="srChN" placeholder="Add a chip" maxlength="40"><button type="button" class="btn" data-srchadd>Add</button></div></div>
+    <div class="h2"><span>What families see</span><span>last 3 reviews</span></div><div class="card pad">${c.fam.map((f, i) => `<div class="r2" style="margin-bottom:8px"><input class="in" data-srfam="${i}|l" value="${esc(f.l)}" aria-label="Words"><select class="in" data-srfam="${i}|p">${[0, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90].map(x => `<option value="${x}"${+f.p === x ? ' selected' : ''}>${x ? x + '% and up' : 'below that'}</option>`).join('')}</select></div>`).join('')}</div>`; }
+const srrSave = patch => { const c = SREAD.conf(); saveSettings({sraRead: Object.assign({strong: c.strong, shaky: c.shaky, drop: c.drop, early: c.early, low: c.low, iv: c.iv, chips: c.chips, fam: c.fam}, patch)}); };
+document.addEventListener('change', e => { const t = e.target; if(!t || !t.dataset || !window.SREAD) return; const c = SREAD.conf();
+  if(t.dataset.srr){ srrSave({[t.dataset.srr]: +t.value}); render(); }
+  else if(t.dataset.sriv){ const [i, f] = t.dataset.sriv.split('|'), L = c.iv.map(x => Object.assign({}, x)); L[+i][f] = t.value.trim().slice(0, 60) || L[+i][f]; srrSave({iv: L}); }
+  else if(t.dataset.srfam){ const [i, f] = t.dataset.srfam.split('|'), L = c.fam.map(x => Object.assign({}, x)); L[+i][f] = f === 'p' ? +t.value : (t.value.trim().slice(0, 40) || L[+i].l); srrSave({fam: L}); render(); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-srioff],[data-sriadd],[data-srchx],[data-srchadd]'); if(!b || !window.SREAD) return; const c = SREAD.conf();
+  if(b.dataset.srioff){ const L = c.iv.map(x => Object.assign({}, x)), v = L[+b.dataset.srioff]; if(!v.off && L.filter(x => !x.off).length < 2) return toast('Keep at least one on'); v.off = !v.off; srrSave({iv: L}); }
+  else if(b.hasAttribute('data-sriadd')) srrSave({iv: c.iv.concat({k: 'c' + Date.now().toString(36), l: 'New intervention', d: ''})});
+  else if(b.dataset.srchx) srrSave({chips: c.chips.filter(x => x !== b.dataset.srchx)});
+  else { const v = ($('srChN').value || '').trim(); if(!v || c.chips.includes(v)) return; srrSave({chips: c.chips.concat(v)}); }
+  render(); });
+/* a topic's reviews and what each says (Mockup 39): from the tutor's own data, or the Hub's logs for staff */
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-srtopic]'); if(!b || !window.SREAD) return; const [k, ...rest] = b.dataset.srtopic.split('|'), tk = rest.slice(1).join('|'), kk = k + '|' + rest[0];
+  const tut = window.TUT && route.page === 'teach', E = tut ? TUT.live() : Object.values((store.get('lhq_logs', {e: {}}) || {}).e || {}).filter(x => x && !x.x), F = tut ? TUT.fu() : Object.values(store.get('lhq_fu', {}) || {});
+  openSheet(`<div class="hx"><h3>${esc(tk)}</h3><button class="ib" data-close>✕</button></div><p class="sp">${esc((E.find(x => x.k === kk) || {}).st || '')} · ${esc(rest[0] ? (E.find(x => x.k === kk) || {}).sub || '' : '')}</p>${SREAD.topicHTML(E, kk, tk, F)}`); });
 const sraSave = patch => { const c = SRA.conf(); saveSettings({sraLate: Object.assign({reasons: c.reasons, excused: c.excused, secure: c.secure, runUp: c.runUp}, patch)}); };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-srax],[data-srarm],[data-sraadd]'); if(!b) return; const c = SRA.conf();
   if(b.dataset.srax){ const r = b.dataset.srax; sraSave({excused: c.excused.includes(r) ? c.excused.filter(x => x !== r) : c.excused.concat(r)}); }

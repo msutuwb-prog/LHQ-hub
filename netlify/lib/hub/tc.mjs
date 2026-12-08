@@ -251,12 +251,12 @@ export async function tutorPost(req, me) {
     return json({ ok: true });
   }
   if (b.action === "fu") {   // a follow-up on a weak topic: reteach next session, retest, or take-home sheets; earlier SRA marks never change
-    const all = (await store().get("kv/lhq_fu", { type: "json" })) || {}, ACT = { reteach: "Reteach next session", retest: "Retest", take: "Take-home" };
+    const all = (await store().get("kv/lhq_fu", { type: "json" })) || {}, ACT = { reteach: "Reteach next session", retest: "Retest", take: "Take-home", recall: "Recall practice", qs: "Practice questions", extra: "Extra review" };
     if (b.op === "add") {
       const k = String(b.k || ""); if (!d.keys.has(k)) return fail("That student isn't on your cards.", 403);
-      if (!ACT[b.act]) return fail("Which follow-up?");
+      const lab = txt0(b.lab, 60); if (!ACT[b.act] && !(/^c[a-z0-9]{2,12}$/.test(String(b.act || "")) && lab)) return fail("Which follow-up?"); if (!ACT[b.act]) ACT[b.act] = lab;
       const by = /^\d{4}-\d{2}-\d{2}$/.test(String(b.by || "")) ? b.by : ""; if (!by) return fail("By when?");
-      const id = "f" + now.toString(36), f = { id, k, st: txt0(b.st, 80), sub: txt0(b.sub, 60), tk: txt0(b.tk, 120), act: b.act, tutor: me.name, set: mwToday(), by, foc: txt0(b.foc, 120), before: Math.max(0, Math.min(100, Math.round(Number(b.before) || 0))), at: now };
+      const id = "f" + now.toString(36), f = { id, k, st: txt0(b.st, 80), sub: txt0(b.sub, 60), tk: txt0(b.tk, 120), act: b.act, tutor: me.name, set: mwToday(), by, foc: txt0(b.foc, 120), before: Math.max(0, Math.min(100, Math.round(Number(b.before) || 0))), at: now, ...(lab && !["reteach", "retest", "take", "recall", "qs", "extra"].includes(b.act) ? { lab } : {}), ...(b.from ? { from: txt0(b.from, 60) } : {}) };
       await writeKv("lhq_fu", old => Object.assign({}, old, { [id]: f }));
       await act(me, "teaching", "fu.add", `Follow-up · ${ACT[f.act]} · ${f.st} · ${f.sub} · ${f.tk} · by ${dayL(by)}`, "logs", id);
       return json({ ok: true, id, f });

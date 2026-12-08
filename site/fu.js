@@ -2,7 +2,7 @@
    Before = the latest SRA mark on the topic when the follow-up was set. After = the retest, or for reteach and take-home the next SRA on the topic.
    Take-home sheets keep their own mark and never change an SRA. Earlier SRA marks never change. Worked = up 10 points or more. */
 window.FUP = (function(){
-  const ACT = {reteach: 'Reteach next session', retest: 'Retest', take: 'Take-home'};
+  const ACT = {reteach: 'Reteach next session', retest: 'Retest', take: 'Take-home', recall: 'Recall practice', qs: 'Practice questions', extra: 'Extra review'};
   const nk = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const pc = e => e && e.sc !== '' && e.sc != null && +e.mx > 0 ? Math.round(+e.sc / +e.mx * 100) : null;
   const marked = (E, k, tk) => E.filter(e => e && !e.x && e.ty === 'r' && e.k === k && nk(e.tk) === nk(tk) && e.h !== 'm' && pc(e) != null).sort((a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0));
@@ -28,7 +28,7 @@ window.FUP = (function(){
   const first = n => window.lhqFirst ? lhqFirst(n) : String(n || '').split(' ')[0];
   const MK = {worked: ['ok', '✓'], not: ['am', '–'], overdue: ['rd', '!'], open: ['am', '!']};
   const line = (f, E, t) => { const s = state(f, E, t), a = after(f, E);
-    return {s, a, sub: `${ACT[f.act]} · ${a ? f.before + '% → ' + a.pc + '%' : (s === 'overdue' ? 'overdue · ' : 'by ') + dl(f.by)}`}; };
+    return {s, a, sub: `${(ACT[f.act] || f.lab || 'Follow-up')} · ${a ? f.before + '% → ' + a.pc + '%' : (s === 'overdue' ? 'overdue · ' : 'by ') + dl(f.by)}`}; };
   /* one follow-up, from start to result */
   function detail(f, E, t){
     const a = after(f, E), s = state(f, E, t), r = (l, m, v, c) => `<div class="sf-dl ${c || ''}"><span>${l}</span><b>${v}</b><small>${m}</small></div>`;
@@ -56,7 +56,7 @@ window.FUP = (function(){
   const sheet = (t, sub, body) => openSheet(`<div class="hx"><h3>${t}</h3><button class="ib" data-close>✕</button></div>${sub ? `<p class="sp">${sub}</p>` : ''}<div class="card">${body || '<p class="empty">Nothing here.</p>'}</div>`);
   const rowF = (f, D) => { const l = line(f, D.E, D.t); return `<button class="sf-row" data-fuo="${esc(f.id)}"><span><b>${esc(f.tk)} · ${esc(first(f.st))}</b><small>${l.sub} · ${esc(f.tutor)}</small></span><span class="${l.s === 'overdue' ? 'dn' : ''}">${l.s === 'worked' ? 'worked' : l.s === 'not' ? 'not yet' : l.s}</span><span class="chev">›</span></button>`; };
   function one(id){ const D = last || data(), f = D.F.find(x => x.id === id) || Object.values(store.get('lhq_fu', {}) || {}).find(x => x && x.id === id); if(!f) return;
-    const a = after(f, D.E); sheet(`${esc(f.tk)} · ${esc(first(f.st))}`, `${esc(f.sub)} · ${ACT[f.act]} · ${esc(f.tutor)}${a ? ` · ${a.pc - f.before >= 0 ? '+' : ''}${a.pc - f.before} points` : ''}`, detail(f, D.E, D.t)); }
+    const a = after(f, D.E); sheet(`${esc(f.tk)} · ${esc(first(f.st))}`, `${esc(f.sub)} · ${(ACT[f.act] || f.lab || 'Follow-up')} · ${esc(f.tutor)}${a ? ` · ${a.pc - f.before >= 0 ? '+' : ''}${a.pc - f.before} points` : ''}`, detail(f, D.E, D.t)); }
   function bind(){
     const D = last || data();
     document.querySelectorAll('[data-fud]').forEach(b => b.onclick = () => { const k = b.dataset.fud;

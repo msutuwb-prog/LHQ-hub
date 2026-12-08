@@ -1012,3 +1012,21 @@ test("L&S 38: a session's next steps land with the student, the parent (ticked i
   assert.equal((await pgStore.get("kv/lhq_settings")).lsc.bys[0].n, "Ruler (30 cm)");
   assert.ok(tj && tj.what.includes("Joshua Mbozi"));
 });
+
+test("Mockup 39: a marked SRA's comment (shared), its intervention as a follow-up, and the family's plain words per topic", async () => {
+  const tok = (await call("signin", { id: "emmanuel.mkwamba", password: "Maths!2026x" })).j.token;
+  const me = (await call("tutor", null, tok, "GET")).j.me.name;
+  const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  await call("sync", { upserts: [{ doc: { id: "tc39", type: "card", number: "TC-0039", student: "Joshua Mbozi", periodStart: day(-60), periodEnd: day(30), subjects: [{ name: "Mathematics", tutor: me, days: ["Mo", "We"], start: "15:00", end: "16:00" }] } }] }, DIR);
+  const k = "joshua mbozi|mathematics";
+  const E = [{ id: "e39a", ty: "r", v: 2, k, st: "Joshua Mbozi", sub: "Mathematics", tk: "Fractions", rv: 0, d: day(-40), sc: 9, mx: 10, ars: 8, ao: 9, h: "o" },
+    { id: "e39b", ty: "r", v: 2, k, st: "Joshua Mbozi", sub: "Mathematics", tk: "Fractions", rv: 4, d: day(-1), sc: 5, mx: 10, ars: 5, ao: 9, h: "o", ch: ["Rushed"], cmt: "Skipped Q4", sh: 1, iv: { act: "recall" }, rd: { b: "shaky", k: "forget" } }];
+  const s = await call("tutor", { action: "entries", entries: E }, tok); assert.equal(s.status, 200, JSON.stringify(s.j));
+  const fu = await call("tutor", { action: "fu", op: "add", k, st: "Joshua Mbozi", sub: "Mathematics", tk: "Fractions", act: "recall", by: day(3), before: 50, from: "Review 5" }, tok);
+  assert.equal(fu.status, 200, JSON.stringify(fu.j)); assert.equal(fu.j.f.act, "recall");
+  assert.equal((await call("tutor", { action: "fu", op: "add", k, st: "Joshua Mbozi", sub: "Mathematics", tk: "Ratio", act: "cxyz1", lab: "Peer teaching", by: day(3), before: 50 }, tok)).j.f.lab, "Peer teaching", "the Director's own interventions");
+  assert.equal((await call("tutor", { action: "fu", op: "add", k, st: "Joshua Mbozi", sub: "Mathematics", tk: "Ratio", act: "bogus", by: day(3), before: 50 }, tok)).status, 400);
+  const par = (await call("signin", { id: "grace.mbozi", password: "Lilongwe#2026G" })).j.token;
+  const f = await call("family", null, par, "GET"); const T = f.j.kids[0].topics, t = T.find(x => x.tk === "Fractions");
+  assert.ok(t, JSON.stringify(T)); assert.equal(t.word, "Going well", "the last 3 average (90, 50) = 70"); assert.equal(t.fu.l, "Recall practice"); assert.equal(t.cmt, "Rushed · Skipped Q4");
+});

@@ -428,6 +428,13 @@ export async function stuView(key, me) {
   delete k.pay; delete k.toConfirm; delete k.answers;
   return json({ ok: true, k });
 }
+/* Mockup 39: each topic in plain words (the last 3 reviews), the open intervention, and the tutor's comment when shared */
+export async function famTopics(ent, key, set) {
+  await import("../../../site/sread.js"); const R = globalThis.SREAD; R.setConf((set || {}).sraRead || {});
+  const FU = Object.values((await store().get("kv/lhq_fu", { type: "json" })) || {}).filter(f => f && !f.x && String(f.k || "").split("|")[0] === key);
+  return R.topics(ent, key, FU).map(t => { const sh = t.R.map(x => x.e).filter(e => e.sh && (e.cmt || (e.ch || []).length)).pop(), f = t.fu && !t.fu.res && !t.R.some(x => x.e.d > t.fu.set) ? t.fu : null;
+    return { sub: t.sub, tk: t.tk, word: t.word, wc: R.famClass(t.word), fu: f ? { l: f.lab || (R.ivOf(f.act) || {}).l || "Follow-up", by: f.by, tutor: f.tutor } : null, cmt: sh ? [...(sh.ch || []), sh.cmt].filter(Boolean).join(" · ") : "", d: t.last.e.d }; });
+}
 export async function familyData(me, opt = {}) {
   const kids = opt.kids || await familyOf(me);
   if (!kids.length) return { kids: [] };
@@ -522,7 +529,7 @@ export async function familyData(me, opt = {}) {
         n: ent.filter(e => e.ty === "s" && e.n).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 8).map(e => ({ d: e.d, sub: e.sub, n: e.n })) },
       terms: (set && set.terms) || null, payDates: (set && set.payDates) || {}, payInfo: ["bank", "accname", "branch", "accno", "mobile", "phone", "email"].reduce((o, k) => (o[k] = (set && set[k]) || SETTINGS_DEFAULT[k] || "", o), {}) };
     if (extra.hist && me.role === "parent") extra.hist.s = ent.filter(e => e.ty === "s").map(e => [e.d, e.sub, e.a || "attended", e.tp || [], e.cb || ""]);
-    return Object.assign({}, kid, extra, { exam, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, secure: SR.topics(allS).filter(o => o.secure).map(o => ({ sub: o.sub, topic: o.topic })), week, tt, changes, makeups, pay, report, marks, coming, lhqPhone: String((set && set.phone) || SETTINGS_DEFAULT.phone).replace(/\D/g, "") });
+    return Object.assign({}, kid, extra, { exam, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, secure: SR.topics(allS).filter(o => o.secure).map(o => ({ sub: o.sub, topic: o.topic })), topics: await famTopics(ent, kid.key, set), week, tt, changes, makeups, pay, report, marks, coming, lhqPhone: String((set && set.phone) || SETTINGS_DEFAULT.phone).replace(/\D/g, "") });
   })) };
 }
 export async function familyGet(me) {

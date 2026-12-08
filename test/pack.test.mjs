@@ -119,3 +119,24 @@ test("the exam run-up: Secure topics come back once, spread over the weeks befor
   assert.deepEqual(R.conf().reasons, ["Sick"]);
   R.setConf({}); R.useExams(null);
 });
+
+test("Mockup 39: reading a score — bands, not learnt, forgotten, can't apply, can't recall, dropping, plain words for families", async () => {
+  await import("../site/sread.js"); const Q = globalThis.SREAD; Q.setConf({});
+  let r = Q.read({ p: 36, a: 33, stage: 1, hist: [50] });
+  assert.equal(r.band[1], "Weak"); assert.equal(r.flag, true); assert.equal(r.sug, "reteach"); assert.ok(r.lines.some(l => /isn't learnt yet/.test(l))); assert.ok(r.lines.some(l => /Down 14/.test(l)));
+  r = Q.read({ p: 50, a: 56, stage: 4, hist: [86, 86, 79, 71] }); assert.equal(r.kind, "forget"); assert.equal(r.sug, "recall", "forgotten with a low ARS: recall practice");
+  r = Q.read({ p: 50, a: 89, stage: 3, hist: [79, 79, 71] }); assert.equal(r.kind, "apply"); assert.equal(r.sug, "qs");
+  r = Q.read({ p: 86, a: 44, stage: 3, hist: [86, 93, 86] }); assert.equal(r.kind, "recall"); assert.equal(r.flag, true);
+  r = Q.read({ p: 93, a: 89, stage: 4, hist: [86, 93, 86, 93] }); assert.equal(r.flag, false); assert.equal(r.band[1], "Strong"); assert.ok(r.lines.includes("No action needed."));
+  r = Q.read({ p: 75, a: 80, stage: 3, hist: [90] }); assert.equal(r.flag, true, "dropping flags even on track"); assert.equal(r.band[1], "On track");
+  assert.equal(Q.read({ p: 80, a: null, stage: 0, hist: [], self: true }).caveat.join(","), "self-marked,first review");
+  assert.equal(Q.plain([50, 60, 90, 95, 92]), "Holding well"); assert.equal(Q.plain([40, 45]), "Needs another look");
+  Q.setConf({ strong: 90, shaky: 60, iv: [{ k: "retest", l: "Retest", d: "" }, { k: "reteach", l: "Reteach", d: "", off: true }] });
+  r = Q.read({ p: 40, a: 30, stage: 0, hist: [] }); assert.equal(r.sug, "retest", "an intervention switched off isn't suggested"); assert.equal(Q.read({ p: 85, stage: 3, hist: [85] }).band[1], "On track");
+  /* a student's topics: latest reading first when flagged */
+  Q.setConf({});
+  const E = [{ id: "a", ty: "r", v: 2, k: "jo|maths", tk: "Fractions", rv: 0, d: "2026-10-05", sc: 9, mx: 10, ars: 8, ao: 9, sub: "Maths" }, { id: "b", ty: "r", v: 2, k: "jo|maths", tk: "Fractions", rv: 4, d: "2026-10-20", sc: 5, mx: 10, ars: 5, ao: 9, sub: "Maths", cmt: "Rushed", sh: 1 },
+    { id: "c", ty: "r", v: 2, k: "jo|maths", tk: "Ratio", rv: 1, d: "2026-10-07", sc: 9, mx: 10, sub: "Maths" }];
+  const T = Q.topics(E, "jo", []); assert.equal(T[0].tk, "Fractions"); assert.equal(T[0].last.r.kind, "forget"); assert.equal(T[1].last.r.flag, false);
+  assert.match(Q.topicHTML(E, "jo|maths", "Fractions", []), /Rushed.*shared with the family/);
+});

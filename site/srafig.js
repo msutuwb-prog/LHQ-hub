@@ -112,11 +112,11 @@ window.SRAFIG = (function(){
     const inR = L.filter(e => e.d >= r.a), inn = inR.filter(e => e.h !== 'm'), A = inn.filter(e => ars(e) != null);
     const fad = fading(L);
     const SR = (store.get('lhq_sreports', null) || {})[key], says = SR && window.SREP ? SREP.stats(SREP.rows({[key]: SR}).filter(x => x.d >= r.a)) : null;
-    if(!inR.length && !fad.length && !says) return '';
+    if(!inR.length && !fad.length && !says && !L.length) return '';
     return `<div class="h2">SRAs and what they say <em>last 4 weeks</em></div><div class="sf-kv">
       <button data-sfc="sra" data-k="${esc(key)}"><span>SRAs handed in</span><b>${inR.length ? `${inn.length}/${inR.length}` : '–'}</b></button>
       <button data-sfc="fade" data-k="${esc(key)}"><span>Topics dropping</span><b>${fad.length}</b></button>
-      <button data-sfc="says" data-k="${esc(key)}"><span>Prepared</span><b>${says ? says.prep + '%' : '–'}</b></button></div>`;
+      <button data-sfc="says" data-k="${esc(key)}"><span>Prepared</span><b>${says ? says.prep + '%' : '–'}</b></button></div>${window.SREAD ? SREAD.topicsHTML(L, key, Object.values(store.get('lhq_fu', {}) || {}), {max: 12}) : ''}`;
   }
   function fading(L){
     const byT = {}; L.filter(e => e.h !== 'm' && pc(e) != null).forEach(e => { (byT[e.k + '|' + e.tk] = byT[e.k + '|' + e.tk] || []).push(e); });
