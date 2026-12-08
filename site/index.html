@@ -2209,7 +2209,7 @@ async function addPersonPw(){
         addDraft = null;
         /* a tutor: LHQ's part of the profile first, then the setup code (shown at the end, or on Skip) */
         if((r.role === 'tutor' || F.tutor) && (isDir() || can('tutors')) && window.PROF){ window.lhqPendingCode = Object.assign({name:r.name, role:r.role}, r); closeSheet(); location.hash = '#tprof/' + encodeURIComponent(r.name) + '/setup'; return; }
-        render(); codeSheet(Object.assign({name:r.name, role:r.role}, r), true);
+        render(); codeSheet(Object.assign({name:r.name, role:r.role, children: (F.kids || []).map(id => ((HD.students ? HD.students() : []).find(x => x.id === id) || {}).name).filter(Boolean)}, r), true);
       }catch(e){ toast(e.message); } };
   };
   draw();
@@ -2217,15 +2217,36 @@ async function addPersonPw(){
 window.lhqCodeSheet = (r, added) => codeSheet(r, added);
 function codeSheet(r, added){
   const fr = first(r.name), until = new Date(r.expires).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
-  const msg = `Hello ${fr}, welcome to LHQ Hub.\n\n1. Open ${location.origin}\n2. Tap "First time here? I have a setup code"\n3. Code: ${r.code} (works once, until ${until})\n\nYour username is ${r.username}.`;
+  const msg = `Hello ${fr}, welcome to LHQ Hub.\n\n1. Open ${location.origin}\n2. Tap "First time here? I have a setup code"\n3. Code: ${r.code} (works once, until ${until})\n4. Add LHQ Hub to your home screen and follow the welcome tour. Stuck later? Tap ? on any page.\n\nYour username is ${r.username}.`;
   openSheet(`<div class="hx"><h3>${added ? `${esc(r.name)} is added` : `New code for ${esc(fr)}`}</h3><button class="ib" data-close>✕</button></div>
     <p class="sp">${HD.ROLE[r.role] || ''} · username <b>${esc(r.username)}</b>. Give them this code: they choose their own password with it. It's shown only now.</p>
     <div class="codebox"><small>Setup code</small><b>${esc(r.code)}</b><small>Works once · until ${until}</small></div>
     <div class="wa-msg">${esc(msg)}</div>
     <a class="btn n full" style="background:#1f9d55;border-color:#1f9d55;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Send on WhatsApp</a>
     <button class="btn full" id="cdCopy" style="margin-top:8px">Copy the message</button>
+    <button class="btn full" id="cdSheet" style="margin-top:8px">Welcome sheet · image to send or print</button>
     ${added && !r.fromSetup && r.role === 'tutor' && (isDir() || can('tutors')) ? `<a class="btn n full" style="margin-top:8px;text-decoration:none" href="#tprof/${encodeURIComponent(r.name)}/setup" data-close>Next · set up ${esc(fr)}'s profile ›</a><p class="note">Subjects and levels, availability, placement and pay. ${esc(fr)} adds the rest at first sign-in.</p>` : ''}`);
-  bind(); $('cdCopy').onclick = async () => { try{ await navigator.clipboard.writeText(msg); toast('Message copied'); }catch(e){ toast('Copy didn\'t work: select the message and copy it'); } };
+  bind(); $('cdSheet').onclick = () => welcomeSheet(r, until);
+  $('cdCopy').onclick = async () => { try{ await navigator.clipboard.writeText(msg); toast('Message copied'); }catch(e){ toast('Copy didn\'t work: select the message and copy it'); } };
+}
+/* the Welcome sheet (Mockup 37d, frame 8): one page with the setup code, as an image for WhatsApp or to print */
+async function welcomeSheet(r, until){
+  const W = 1080, Hh = 1400, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const g = cv.getContext('2d');
+  const F = (w, z) => `${w} ${z}px Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, Hh); g.fillStyle = '#073763'; g.fillRect(0, 0, W, 14);
+  try{ const im = new Image(); im.src = 'logo.png'; await im.decode(); const h = 96, w = im.width * h / im.height; g.drawImage(im, 80, 70, w, h); }catch(e){ g.fillStyle = '#073763'; g.font = F(800, 72); g.fillText('LHQ', 80, 150); }
+  const kids = (r.children || []).map(c => c.name || c).filter(Boolean), who = r.role === 'parent' ? `For the ${String(r.name).trim().split(/\s+/).pop()} family${kids.length ? ' · ' + kids.map(k => String(k).split(' ')[0]).join(', ') : ''}` : `For ${r.name}`;
+  g.fillStyle = '#14213d'; g.font = F(800, 64); g.fillText('Welcome to LHQ Hub', 80, 270); g.fillStyle = '#6b7585'; g.font = F(500, 34); g.fillText(who, 80, 325);
+  const steps = [['Open the Hub', location.host], ['Enter your setup code', 'and choose your own password'], ['Add it to your home screen', 'and turn on notifications'], ['Follow the welcome tour', 'Questions later? Tap ? on any page']];
+  steps.forEach(([a, b], i) => { const y = 420 + i * 130; g.fillStyle = '#073763'; g.beginPath(); g.arc(112, y - 12, 32, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = F(800, 34); g.textAlign = 'center'; g.fillText(String(i + 1), 112, y); g.textAlign = 'left';
+    g.fillStyle = '#14213d'; g.font = F(700, 38); g.fillText(a, 170, y - 10); g.fillStyle = '#6b7585'; g.font = F(500, 30); g.fillText(b, 170, y + 32); });
+  g.fillStyle = '#f4f6f9'; g.strokeStyle = '#f4b223'; g.lineWidth = 4; const bx = 80, by = 960, bw = W - 160, bh = 230; g.beginPath(); g.roundRect ? g.roundRect(bx, by, bw, bh, 28) : g.rect(bx, by, bw, bh); g.fill(); g.stroke();
+  g.fillStyle = '#6b7585'; g.font = F(600, 30); g.fillText(`Your setup code · works once, until ${until}`, bx + 40, by + 62); g.fillStyle = '#073763'; g.font = F(800, 96); g.fillText(r.code, bx + 40, by + 170);
+  g.fillStyle = '#6b7585'; g.font = F(500, 28); g.fillText(`Username: ${r.username}`, 80, 1260); g.fillText('LHQ Learning Solutions · Area 47, Sector 4, Lilongwe · 0992 525 250', 80, 1320);
+  const url = cv.toDataURL('image/png'), fn = `LHQ Hub welcome - ${r.name}.png`;
+  openSheet(`<div class="hx"><h3>Welcome sheet</h3><button class="ib" data-close>✕</button></div><img src="${url}" alt="Welcome sheet for ${esc(r.name)}" style="width:100%;border:1px solid var(--line);border-radius:12px">
+    <div class="r2" style="margin-top:10px"><a class="btn n" download="${esc(fn)}" href="${url}">Download image</a><button type="button" class="btn" id="wsPrint">Print</button></div>`);
+  $('wsPrint').onclick = () => { const w = window.open('', '_blank'); if(!w) return toast('Allow pop-ups to print'); w.document.write(`<title>${esc(fn)}</title><style>@page{size:A4;margin:12mm}body{margin:0}img{width:100%}</style><img src="${url}" onload="setTimeout(()=>print(),200)">`); w.document.close(); };
 }
 async function peopleCall(body, msg){
   try{ const r = await hub.api('people', {method:'POST', body:JSON.stringify(body)}); store.set('lhq_people', r.people); render(); if(msg) toast(msg); return true; }
@@ -2412,7 +2433,7 @@ function bind(){
   document.querySelectorAll('[data-acode]').forEach(el => el.onclick = async () => { try{ const r = await hub.api('people', {method:'POST', body: JSON.stringify({action:'code', id: el.dataset.acode})}); store.set('lhq_people', r.people); codeSheet(r); }catch(e){ toast(e.message); } });
   document.querySelectorAll('[data-aconf]').forEach(el => el.onclick = async () => { const s0 = HD.students().find(x => x.key === route.args[0]) || {}; try{ await hub.api('confirmer', {method:'POST', body: JSON.stringify({key: s0.name, name: s0.name, who: el.dataset.aconf})}); await hub.pull(); render(); toast('Saved'); }catch(e){ toast(e.message); } });
   document.querySelectorAll('[data-aadd]').forEach(el => el.onclick = () => { const s0 = HD.students().find(x => x.key === route.args[0]) || {}, role = el.dataset.aadd;
-    const go = async (name, email) => { try{ const r = await hub.api('people', {method:'POST', body: JSON.stringify(Object.assign({action:'add', name, role, email}, role === 'parent' ? {childNames:[s0.name]} : {}))}); store.set('lhq_people', r.people); render(); codeSheet(Object.assign({name:r.name, role:r.role}, r), true); }catch(e){ toast(e.message); } };
+    const go = async (name, email) => { try{ const r = await hub.api('people', {method:'POST', body: JSON.stringify(Object.assign({action:'add', name, role, email}, role === 'parent' ? {childNames:[s0.name]} : {}))}); store.set('lhq_people', r.people); render(); codeSheet(Object.assign({name:r.name, role:r.role, children: (F.kids || []).map(id => ((HD.students ? HD.students() : []).find(x => x.id === id) || {}).name).filter(Boolean)}, r), true); }catch(e){ toast(e.message); } };
     if(role === 'student') return go(s0.name, '');
     const others = HD.people().filter(p => p.role === 'parent');
     openSheet(`<div class="hx"><h3>Add a parent</h3><button class="ib" data-close>✕</button></div>
