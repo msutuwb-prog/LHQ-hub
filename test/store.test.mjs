@@ -907,3 +907,40 @@ test("Group B step 2: renaming a student or a tutor changes every link at once; 
   const act = await one("SELECT summary FROM activity WHERE action = 'student.rename' ORDER BY created_at DESC LIMIT 1");
   assert.match(act.summary, /Renamed Thoko Banda to Thoko M\. Banda/);
 });
+
+test("trackers 36d: 7 reviews and auto limit by default; spacing suggested, decided by the Director (or the TC once switched), copied to the student's trackers", async () => {
+  const { pgStore } = await import("../netlify/lib/pgstore.mjs");
+  const S0 = (await pgStore.get("kv/lhq_settings")) || {};
+  await pgStore.setJSON("kv/lhq_settings", Object.assign({}, S0, { gate: Object.assign({}, S0.gate, { trk: { st: "on" } }), trk: {} }));
+  const tok = (await call("signin", { id: "emmanuel.mkwamba", password: "Maths!2026x" })).j.token;
+  const sv = await call("trk", { action: "save", st: "Mwai Phiri", sub: "Physics", first: "2026-12-14", gap: 1, capMode: "auto", topics: ["Waves", "Light", "Sound", "Forces", "Energy", "Motion"].map(t => ({ t })) }, tok);
+  assert.equal(sv.status, 200, JSON.stringify(sv.j));
+  const T = sv.j.trk; assert.deepEqual(T.rev, [0, 1, 3, 7, 14, 30, 60]); assert.equal(T.capMode, "auto"); assert.ok(T.cap >= 2 && T.cap <= 6);
+  assert.equal((await call("trk", { action: "mark", id: T.id, i: 0, n: 6, sra: 8, sraOf: 10 }, tok)).status, 200, "Review 7 can be marked");
+  /* a tutor suggests; the Director decides while "Director approves" is on */
+  const sg = await call("trk", { action: "suggest", id: T.id, level: "trk", rev: [0, 2, 5, 10, 20], why: "exams soon" }, tok);
+  assert.equal(sg.status, 200, JSON.stringify(sg.j)); assert.equal(sg.j.applied, false); assert.equal(sg.j.req.st, "wait");
+  assert.equal((await call("trk", { action: "decide", rid: sg.j.req.id, ok: true }, tok)).status, 403, "a tutor only suggests");
+  assert.equal((await call("trk", { action: "decide", rid: sg.j.req.id, ok: false }, DIR)).status, 400, "declining needs a reason");
+  assert.equal((await call("trk", { action: "decide", rid: sg.j.req.id, ok: true }, DIR)).status, 200);
+  let g = await call("trk", null, tok, "GET"); let T2 = g.j.trk.find(x => x.id === T.id);
+  assert.deepEqual(T2.rev, [0, 2, 5, 10, 20]); assert.ok(T2.rp, "marked to print again");
+  assert.equal((await call("trk", { action: "printed", id: T.id }, tok)).status, 200);
+  assert.equal((await call("trk", null, tok, "GET")).j.trk.find(x => x.id === T.id).rp, undefined);
+  /* the Director sets the LHQ default directly */
+  const d = await call("trk", { action: "suggest", level: "lhq", rev: [0, 1, 3, 7, 14, 30, 60, 90] }, DIR);
+  assert.equal(d.j.applied, true); assert.deepEqual((await pgStore.get("kv/lhq_settings")).trk.rev, [0, 1, 3, 7, 14, 30, 60, 90]);
+  assert.equal((await call("trk", { action: "suggest", level: "lhq", rev: [0, 2, 4] , why: "x" }, tok)).j.applied, false, "a tutor's LHQ change waits for the Director");
+  /* "Director approves" off: the Tuition Coordinator decides a student's spacing */
+  const S1 = await pgStore.get("kv/lhq_settings"); await pgStore.setJSON("kv/lhq_settings", Object.assign({}, S1, { trk: Object.assign({}, S1.trk, { dirOK: false }) }));
+  const add = await call("people", { action: "add", name: "Grace Tembo", role: "admin" }, DIR); const c = await call("code", { code: add.j.code });
+  const TC = (await call("password", { ticket: c.j.ticket, password: "Coord#2026x" })).j.token;
+  await one("UPDATE people SET perms = '[\"tcoord\",\"tutors\"]'::jsonb WHERE id = $1", [add.j.person ? add.j.person.id : add.j.id]);
+  const s2 = await call("trk", { action: "suggest", id: T.id, level: "stu", target: "Mwai Phiri", rev: [0, 1, 4, 9], why: "busy at school" }, tok);
+  assert.equal(s2.j.applied, false);
+  assert.equal((await call("trk", { action: "decide", rid: s2.j.req.id, ok: true }, TC)).status, 200, "the TC decides once the switch is off");
+  g = await call("trk", null, tok, "GET");
+  assert.deepEqual(g.j.trk.find(x => x.id === T.id).rev, [0, 1, 4, 9], "the student's trackers follow");
+  const sv2 = await call("trk", { action: "save", st: "Mwai Phiri", sub: "Chemistry", first: "2026-12-20", gap: 2, capMode: "custom", cap: 2, topics: [{ t: "Acids" }] }, tok);
+  assert.deepEqual(sv2.j.trk.rev, [0, 1, 4, 9], "a new tracker for the student gets the student's spacing"); assert.equal(sv2.j.trk.cap, 2);
+});

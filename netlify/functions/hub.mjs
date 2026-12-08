@@ -3161,10 +3161,30 @@ async function bankPost(req, me) {
 async function trkLib() { await import("../../site/trk.js"); return globalThis.TRK; }
 const trkMay = me => staff(me) && (isDirector(me) || can(me, "lsc") || can(me, "tutors") || can(me, "students") || can(me, "tcoord"));
 function trkSees(T, me, kids) { if (!T || T.del) return false; if (["student", "parent"].includes(me.role)) return !!T.key && kids.includes(T.key); if (trkMay(me)) return true; return isTutor(me) && (nk(T.tutor) === nk(me.name) || T.by === me.name); }
+/* an approved spacing: the LHQ default and programmes in Settings; a student's in lhq_trkset (their trackers follow, marked to
+   reprint); a tracker's on the tracker itself. Marks already in keep their review. */
+async function trkApply(r, me, set) {
+  if (r.level === "lhq" || r.level === "prog") {
+    await writeKv("lhq_settings", o => { const n2 = Object.assign({}, o), t = Object.assign({}, n2.trk); if (r.level === "lhq") t.rev = r.rev; else t.prog = Object.assign({}, t.prog, { [r.target]: r.rev }); n2.trk = t; return n2; });
+    return;
+  }
+  if (r.level === "stu") await writeKv("lhq_trkset", o => { const n2 = Object.assign({ stu: {}, req: {} }, o); n2.stu = Object.assign({}, n2.stu, { [r.target]: { rev: r.rev, by: me.name, at: Date.now() } }); return n2; });
+  await writeKv("lhq_trk", o => { const n2 = Object.assign({}, o);
+    Object.values(n2).forEach(T => { if (!T || T.del) return; if ((r.level === "trk" && T.id === r.target) || (r.level === "stu" && T.key === r.target)) n2[T.id] = Object.assign({}, T, { rev: r.rev, rp: Date.now() }); });
+    return n2; });
+}
 async function trkGet(req, me) {
   const A = (await store().get("kv/lhq_trk", { type: "json" })) || {}, kids = kidsOf(me).map(nk);
-  return json({ trk: Object.values(A).filter(T => trkSees(T, me, kids)) });
+  const S = (await store().get("kv/lhq_trkset", { type: "json" })) || {}, set = ((await store().get("kv/lhq_settings", { type: "json" })) || {}).trk || {};
+  const fam = ["student", "parent"].includes(me.role), R = Object.values(S.req || {});
+  const reqs = fam ? [] : R.filter(r => r.byId === me.id || (r.st === "wait" && trkDecider(r, set) === "dir" && isDirector(me)) || (r.st === "wait" && trkDecider(r, set) === "tc" && (can(me, "tcoord") || isDirector(me))) || isDirector(me)).sort((a, b) => b.at - a.at).slice(0, 100);
+  return json({ trk: Object.values(A).filter(T => trkSees(T, me, kids)), reqs, stu: fam ? {} : (S.stu || {}), conf: { rev: TRKDEF(set), prog: set.prog || {}, dirOK: set.dirOK !== false, copyMe: set.copyMe !== false } });
 }
+/* spacing (Mockup 36c, agreed 6 Dec): LHQ default and programme spacing belong to the Director; a student's or a tracker's is the
+   Tuition Coordinator's call, unless "Director approves" is on (the default until the TC takes the role fully) or the TC is
+   proposing for their own student. The L&S Coordinator and tutors suggest. */
+const TRKDEF = set => Array.isArray(set.rev) && set.rev.length >= 2 ? set.rev : [0, 1, 3, 7, 14, 30, 60];
+function trkDecider(r, set) { if (r.level === "lhq" || r.level === "prog") return "dir"; if (set.dirOK !== false || r.own) return "dir"; return "tc"; }
 async function trkPost(req, me) {
   const b = await req.json().catch(() => ({})), now = Date.now(), txt = (v, n = 120) => String(v == null ? "" : v).trim().slice(0, n), TR = await trkLib(), t = mwToday(), kids = kidsOf(me).map(nk);
   const A = (await store().get("kv/lhq_trk", { type: "json" })) || {}, T0 = A[txt(b.id, 40)];
@@ -3177,11 +3197,16 @@ async function trkPost(req, me) {
     const topics = (Array.isArray(b.topics) ? b.topics : []).map(x => ({ t: txt(x.t, 100), s: D(x.s), pg: txt(x.pg, 80) })).filter(x => x.t).slice(0, 80);
     if (!topics.length) return fail("Add the topics.");
     const people = await getPeople(), acct = people.find(p => p && p.role === "student" && nk(p.name) === nk(st));
-    const T = { id: T0 ? T0.id : "tk" + crypto.randomBytes(4).toString("hex"), st, key: nk(st), acct: acct ? 1 : 0, sub: txt(b.sub, 60), tutor: txt(b.tutor, 80) || (isTutor(me) && !staff(me) ? me.name : ""), src: b.src === "marathon" ? "marathon" : "tutor", bk: txt(b.bk, 40),
+    const TS = (await store().get("kv/lhq_trkset", { type: "json" })) || {}, prog = txt(b.prog, 60);
+    const rev = T0 && TR.okRev(T0.rev) ? T0.rev : T0 ? TR.OLD : (((TS.stu || {})[nk(st)] || {}).rev || (prog && (set.prog || {})[prog]) || TRKDEF(set));
+    const T = { id: T0 ? T0.id : "tk" + crypto.randomBytes(4).toString("hex"), st, key: nk(st), acct: acct ? 1 : 0, rev, prog: prog || (T0 || {}).prog || "", capMode: b.capMode === "custom" ? "custom" : "auto", sub: txt(b.sub, 60), tutor: txt(b.tutor, 80) || (isTutor(me) && !staff(me) ? me.name : ""), src: b.src === "marathon" ? "marathon" : "tutor", bk: txt(b.bk, 40),
       gap: Math.max(1, Math.min(7, +b.gap || 2)), cap: Math.max(1, Math.min(8, +b.cap || (b.src === "marathon" ? +set.capM || 4 : +set.cap || 3))), off: (Array.isArray(b.off) ? b.off : []).map(Number).filter(n => n >= 0 && n <= 6), self: b.self ? 1 : 0, late: Math.max(2, Math.min(7, +set.late || 3)), startBy: Math.max(1, Math.min(10, +set.startBy || 4)), first: D(b.first) || t, by: T0 ? T0.by : me.name, at: now };
     /* the student's other trackers count towards the daily limit */
     const busy = TR.loadOf(Object.values(A).filter(x => x && !x.del && x.id !== T.id && x.key === T.key), t);
-    const P = T.src === "marathon" || topics.every(x => x.s) ? TR.placeSoon(topics.map(x => ({ t: x.t, earliest: x.s || T.first })), { cap: T.cap, startBy: T.startBy, busy }) : TR.place(topics.map(x => ({ t: x.t })), { gap: T.gap, cap: T.cap, off: T.off, busy, from: T.first });
+    const fixed = T.src === "marathon" || topics.every(x => x.s), tin = fixed ? topics.map(x => ({ t: x.t, earliest: x.s || T.first })) : topics.map(x => ({ t: x.t }));
+    const popt = fixed ? { startBy: T.startBy, busy, rev: T.rev } : { gap: T.gap, off: T.off, busy, from: T.first, rev: T.rev };
+    if (T.capMode === "auto") { const ac = TR.autoCap(tin, Object.assign({ fixed }, popt)); T.cap = ac.pick; }
+    const P = fixed ? TR.placeSoon(tin, Object.assign({ cap: T.cap }, popt)) : TR.place(tin, Object.assign({ cap: T.cap }, popt));
     const old = new Map(((T0 || {}).topics || []).map(x => [nk(x.t), x]));
     T.topics = P.out.map((o, i) => { const was = old.get(nk(o.t)); return Object.assign({ t: o.t, d: was && Object.keys(was.done || {}).length ? was.d : o.d, s: topics[i].s || "", pg: topics[i].pg || "" }, was ? { done: was.done || {}, mv: was.mv || {} } : { done: {}, mv: {} }); });
     T.max = P.max; T.end = P.end; T.over = !!P.over;
@@ -3189,11 +3214,49 @@ async function trkPost(req, me) {
     if (!T0) await act(me, "teaching", "trk.new", `New tracker · ${T.st}${T.sub ? " · " + T.sub : ""} · ${T.topics.length} topics`, "teaching", T.id);
     return json({ ok: true, trk: T });
   }
+  /* spacing: suggest a change (anyone who makes trackers), or decide one (the Director; the TC when it's theirs to decide) */
+  if (b.action === "suggest") {
+    if (!(trkMay(me) || isTutor(me))) return fail("For tutors and LHQ.", 403);
+    const level = ["trk", "stu", "prog", "lhq"].includes(b.level) ? b.level : "trk";
+    const rev = [0].concat((Array.isArray(b.rev) ? b.rev : []).map(Number).filter(n => Number.isInteger(n) && n > 0 && n <= 365)).filter((x, i, a) => a.indexOf(x) === i).sort((x, y) => x - y);
+    if (!TR.okRev(rev) || rev.length < 3) return fail("Give at least two review days after the Learning Day, each later than the one before.");
+    let target = "", label = "";
+    if (level === "trk") { if (!T0 || !trkSees(T0, me, kids)) return fail("Which tracker?", 404); target = T0.id; label = T0.st + (T0.sub ? " · " + T0.sub : ""); }
+    if (level === "stu") { target = nk(b.target || (T0 || {}).st); label = txt(b.target || (T0 || {}).st, 80); if (!target) return fail("Which student?"); }
+    if (level === "prog") { target = txt(b.target, 60); label = target; if (!target) return fail("Which programme?"); }
+    if (level === "lhq") label = "LHQ default";
+    const why = txt(b.why, 300);
+    const people = await getPeople(), cards = (await readAll("doc/")).filter(d => d && !d.del && d.type === "card");
+    const own = can(me, "tcoord") && !isDirector(me) && (level === "stu" || level === "trk") && cards.some(c => nk(c.student) === nk(level === "trk" ? T0.st : label) && (c.subjects || []).some(x => nk(x.tutor) === nk(me.name)));
+    const r = { id: "sp" + crypto.randomBytes(4).toString("hex"), level, target, label, rev, from: level === "trk" ? TR.revOf(T0) : level === "lhq" ? TRKDEF(set) : level === "prog" ? ((set.prog || {})[target] || TRKDEF(set)) : null, why, by: me.name, byId: me.id, at: now, st: "wait", own: own ? 1 : 0 };
+    const who = trkDecider(r, set), now2 = isDirector(me) || (who === "tc" && can(me, "tcoord"));
+    if (now2) { r.st = "ok"; r.dec = { by: me.name, at: now, note: "" }; }
+    await writeKv("lhq_trkset", o => { const n2 = Object.assign({ stu: {}, req: {} }, o); n2.req = Object.assign({}, n2.req, { [r.id]: r }); return n2; });
+    if (now2) await trkApply(r, me, set);
+    else { const dir = people.filter(p => p && p.role === "director").map(p => p.id), tc = people.filter(p => p && staff(p) && (p.perms || []).includes("tcoord")).map(p => p.id);
+      pushSafe(who === "dir" ? dir : tc, "decide", { title: "Spacing change to decide", body: `${me.name} · ${label}: ${rev.slice(1).join(", ")} days`, url: "/#trk/ok" }); }
+    await act(me, "teaching", now2 ? "trk.spacing" : "trk.suggest", `${now2 ? "Spacing set" : "Spacing suggested"} · ${label}: ${rev.slice(1).join(", ")}`, "teaching", r.id);
+    return json({ ok: true, req: r, applied: now2 });
+  }
+  if (b.action === "decide") {
+    const S = (await store().get("kv/lhq_trkset", { type: "json" })) || {}, r = (S.req || {})[txt(b.rid, 40)];
+    if (!r || r.st !== "wait") return fail("That change isn't waiting.", 404);
+    const who = trkDecider(r, set);
+    if (!(isDirector(me) || (who === "tc" && can(me, "tcoord") && r.byId !== me.id))) return fail(who === "dir" ? "The Director decides this one." : "The Tuition Coordinator decides this one.", 403);
+    const ok = !!b.ok, dec = { by: me.name, at: now, note: txt(b.note, 300) };
+    if (!ok && !dec.note) return fail("Say why not.");
+    await writeKv("lhq_trkset", o => { const n2 = Object.assign({ stu: {}, req: {} }, o); n2.req = Object.assign({}, n2.req, { [r.id]: Object.assign({}, r, { st: ok ? "ok" : "no", dec }) }); return n2; });
+    if (ok) await trkApply(r, me, set);
+    pushSafe([r.byId], "decide", { title: ok ? "Spacing change approved" : "Spacing change declined", body: `${r.label}${ok ? "" : " · " + dec.note}`, url: "/#trk" });
+    if (set.copyMe !== false && !isDirector(me)) { const dir = (await getPeople()).filter(p => p && p.role === "director").map(p => p.id); pushSafe(dir, "decide", { title: `${me.name} ${ok ? "approved" : "declined"} a spacing change`, body: `${r.label}: ${r.rev.slice(1).join(", ")} days`, url: "/#trk/ok" }); }
+    await act(me, "teaching", ok ? "trk.approve" : "trk.decline", `Spacing ${ok ? "approved" : "declined"} · ${r.label}: ${r.rev.slice(1).join(", ")}`, "teaching", r.id);
+    return json({ ok: true });
+  }
   if (!T0 || !trkSees(T0, me, kids)) return fail("Not found.", 404);
   const fam = ["student", "parent"].includes(me.role);
   if (b.action === "mark") {   /* a tutor's marks, or the student's own when self-marking is on */
     if (fam && (!T0.self || me.role !== "student")) return fail(T0.self ? "Only the student records marks." : "Your tutor marks these.", 403);
-    const i = +b.i, n = +b.n; if (!(T0.topics || [])[i] || !(n >= 0 && n <= 5)) return fail("Which review?");
+    const i = +b.i, n = +b.n; if (!(T0.topics || [])[i] || !(n >= 0 && n < TR.revOf(T0).length)) return fail("Which review?");
     const num = v => v == null || v === "" ? null : Math.max(0, Math.min(1000, +v || 0));
     const rec = b.clear ? null : { on: D(b.on) || t, ars: num(b.ars), arsOf: num(b.arsOf), sra: num(b.sra), sraOf: num(b.sraOf), self: fam ? 1 : 0, by: me.name, at: now };
     await writeKv("lhq_trk", o => { const n2 = Object.assign({}, o), T = JSON.parse(JSON.stringify(n2[T0.id])); T.topics[i].done = Object.assign({}, T.topics[i].done); if (rec) T.topics[i].done[n] = rec; else delete T.topics[i].done[n]; n2[T0.id] = T; return n2; });
@@ -3201,9 +3264,9 @@ async function trkPost(req, me) {
   }
   if (b.action === "move") {   /* the student or the tutor moves one review */
     if (fam && me.role !== "student") return fail("Only the student moves a review.", 403);
-    const i = +b.i, n = +b.n, to = D(b.to); if (!(T0.topics || [])[i] || !(n >= 0 && n <= 5) || !to || to < t) return fail("Pick a day from today.");
-    await writeKv("lhq_trk", o => { const n2 = Object.assign({}, o), T = JSON.parse(JSON.stringify(n2[T0.id])); const x = T.topics[i], Dd = TR.dueDates(x); x.mv = Object.assign({}, x.mv, { [n]: to });
-      if (TR.gap(Dd[n], to) >= (T.late || 3)) for (let m = n + 1; m < 6; m++) if (!(x.done || {})[m]) x.mv[m] = TR.add(to, TR.REV[m] - TR.REV[n]);
+    const R0 = TR.revOf(T0), i = +b.i, n = +b.n, to = D(b.to); if (!(T0.topics || [])[i] || !(n >= 0 && n < R0.length) || !to || to < t) return fail("Pick a day from today.");
+    await writeKv("lhq_trk", o => { const n2 = Object.assign({}, o), T = JSON.parse(JSON.stringify(n2[T0.id])); const x = T.topics[i], Dd = TR.dueDates(x, T); x.mv = Object.assign({}, x.mv, { [n]: to });
+      if (TR.gap(Dd[n], to) >= (T.late || 3)) for (let m = n + 1; m < R0.length; m++) if (!(x.done || {})[m]) x.mv[m] = TR.add(to, R0[m] - R0[n]);
       n2[T0.id] = T; return n2; });
     return json({ ok: true });
   }
@@ -3213,6 +3276,7 @@ async function trkPost(req, me) {
     if (b.apply) await writeKv("lhq_trk", o => { const n2 = Object.assign({}, o); n2[T0.id] = Object.assign({}, n2[T0.id], { topics: R.topics, hist: ((n2[T0.id] || {}).hist || []).concat([{ at: now, by: me.name, n: R.changes.length }]).slice(-20) }); return n2; });
     return json({ ok: true, changes: R.changes, topics: R.topics });
   }
+  if (b.action === "printed") { if (T0.rp) await writeKv("lhq_trk", o => { const n2 = Object.assign({}, o); n2[T0.id] = Object.assign({}, n2[T0.id]); delete n2[T0.id].rp; return n2; }); return json({ ok: true }); }
   if (b.action === "del") { await writeKv("lhq_trk", o => { const n2 = Object.assign({}, o); n2[T0.id] = Object.assign({}, n2[T0.id], { del: now, delBy: me.name }); return n2; }); return json({ ok: true }); }
   return fail("Unknown action.");
 }

@@ -28,5 +28,26 @@ test("reprint moves missed reviews to today onwards within the limit", () => {
 });
 test("the pack prints the pages asked for", () => {
   const h = T.packHTML({ st: "Tiwonge Banda", sub: "Mathematics", cap: 3, self: 1, topics: [{ t: "Fractions", d: "2026-12-07", done: {} }] }, { today: "2026-12-05", print: false });
-  assert.ok(h.includes("Spaced repetition tracker") && h.includes("My tracker") && h.includes("Day by day") && h.includes("My marks"));
+  assert.ok(h.includes("Spaced repetition tracker") && h.includes("My tracker") && h.includes("Day by day") && h.includes("Score sheet"));
+  assert.ok(h.includes("size:A4 portrait"), "7 reviews fit portrait");
+  assert.ok(!h.includes("Start by"), "Start by only on Marathon packs");
+  assert.ok(h.includes("Prepared by LHQ for <b>Tiwonge Banda</b>"));
+  assert.equal((h.match(/<th>Review /g) || []).length, 21, "Review 1–7 on the tracker, the score sheet and the manual tracker");
+  assert.equal((h.match(/SRA 7/g) || []).length, 1, "the score sheet has SRA 1–7");
+  const m = T.packHTML({ st: "Jo", src: "marathon", cap: 4, topics: [{ t: "Waves", d: "2026-12-07", s: "2026-12-06", done: {} }] }, { print: false, parts: ["sug"] });
+  assert.ok(m.includes("Start by<small>(latest)</small>"));
+  const w = T.packHTML({ st: "Jo", cap: 3, rev: [0, 1, 2, 3, 7, 14, 30, 60, 90], topics: [{ t: "A", d: "2026-12-07", done: {} }] }, { print: false });
+  assert.ok(w.includes("size:A4 landscape"), "9 reviews go landscape");
+});
+test("spacing: a tracker keeps its own; old trackers keep 1, 3, 7, 14, 30; auto limit picks the smallest that keeps pace", () => {
+  assert.deepEqual(T.revOf({}), [0, 1, 3, 7, 14, 30, 60]);
+  assert.deepEqual(T.revOf({ id: "tkold" }), [0, 1, 3, 7, 14, 30]);
+  assert.deepEqual(T.revOf({ id: "x", rev: [0, 2, 5, 10] }), [0, 2, 5, 10]);
+  assert.equal(T.okRev([0, 3, 2]), false); assert.equal(T.okRev([1, 3]), false);
+  const D = T.dueDates({ d: "2026-12-07", done: {} }, { rev: [0, 2, 5, 10] }); assert.deepEqual(D, ["2026-12-07", "2026-12-09", "2026-12-12", "2026-12-17"]);
+  const top = Array.from({ length: 12 }, (_, i) => ({ t: "T" + i })), ac = T.autoCap(top, { gap: 1, off: [0], from: "2026-12-09" });
+  assert.equal(ac.options.length, 5); assert.ok(ac.pick >= 2 && ac.pick <= 6);
+  const fast = ac.options[ac.options.length - 1].last, pk = ac.options.find(o => o.cap === ac.pick);
+  assert.ok(T.gap(fast, pk.last) <= 7, "within a week of the fastest");
+  assert.ok(ac.options.filter(o => o.cap < ac.pick).every(o => T.gap(fast, o.last) > 7), "and nothing smaller keeps pace");
 });
