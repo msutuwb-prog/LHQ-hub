@@ -1,0 +1,180 @@
+/* Help (Mockup 37d, agreed 6–7 Dec): Welcome to LHQ (the LHQ Learn and Study System, the same for everyone, then Your part for
+   each account), the welcome tour, Getting started, the ? beside each page title, Help and FAQ for each account, and Words we use.
+   This file holds LHQ's own text and the plain functions; the Director's edits are saved in the Hub (kv lhq_help) and
+   replace a section here. Fill-ins in {braces} always show the current Settings. Shared by the page and the server. */
+(function(root){
+  const KINDS = [['student', 'Students'], ['parent', 'Parents'], ['tutor', 'Tutors'], ['admin', 'Admin'], ['accountant', 'Accountant'], ['tc', 'Tuition Coordinator'], ['lsc', 'L&S Coordinator'], ['bdo', 'BDO'], ['advisor', 'Advisor'], ['director', 'Director']];
+  const ACCEPT = ['student', 'parent'];   // these tick "I understand my part"; staff are shown it
+  const kindOf = p => { p = p || {}; const P = p.perms || [];
+    if(p.role === 'director') return 'director'; if(['tutor', 'student', 'parent'].includes(p.role)) return p.role;
+    if(P.includes('lsc')) return 'lsc'; if(P.includes('tcoord')) return 'tc'; if(P.includes('advisor')) return 'advisor';
+    if(P.includes('acct')) return 'accountant'; if(p.role === 'bdo' || (P.includes('bdo') && !P.includes('quotes') && !P.includes('receipts'))) return 'bdo'; return 'admin'; };
+
+  /* ---------- LHQ's text ---------- */
+  const SYS = {v: 1, items: [
+    {t: 'Learn', s: 'Students learn each topic in their sessions. The session where a topic is finished is its Learning Day.', m: 'The tutor marks the topic finished in that session. Every review date is counted from that day.'},
+    {t: 'Review', s: 'An Active Recall Sheet (ARS) and a Spaced Repetition Assessment (SRA) on the Learning Day and after {spacing} days.', m: 'That is {reviews} reviews; the Learning Day is Review 1. The ARS: write everything you remember about the topic, without notes. The same ARS at every review. The SRA: questions on the topic, a different one at each review (SRA 1 to {reviews}). Each is due the day after its date, and dates never move. The tutor marks them; where no tutor is there (at school, Marathon), the student marks their own. After Review {reviews}: {secure}% or more and the topic is Secure. Below that, a follow-up and an extra review 30 days later. Secure topics come back before exams.'},
+    {t: 'Plan', s: 'Students plan their week and log their focus time.', m: 'A study plan each week, built around sessions and review dates. Students without a phone use a paper planner.'},
+    {t: 'Report', s: 'Daily and weekly reports, and a check-in every 2 weeks.', m: 'Students and tutors send a short daily report on session days; parents get a weekly report. The Learning & Study Coordinator checks in every 2 weeks, weekly when a student is slipping.'}]};
+
+  /* Your part: lines, or numbered steps (t and s) */
+  const PART = {
+    student: {v: 1, items: ['Do the Active Recall Sheet (ARS) from memory, then the Spaced Repetition Assessment (SRA), on its date', 'Hand both in the next day. Late? Say why', 'No tutor there (school, Marathon)? Mark your own', 'Confirm your sessions after each one', 'Send your daily report on session days', 'Plan your week and log your focus time', 'Tell LHQ before you miss a session'].map(t => ({t}))},
+    parent: {v: 1, items: ['A quiet study time at home on review days', 'Check the weekly report', 'Make sure sheets go back the day after their date', 'Pay on the dates on your invoice', 'Tell LHQ before {child} misses a session'].map(t => ({t}))},
+    tutor: {v: 1, items: [
+      {t: 'Teach', s: 'Teach the topics on the tuition card. Mark a topic finished in the session it is completed: that day is its Learning Day (Review 1). Log every session the same day.'},
+      {t: 'Give', s: 'Give the Active Recall Sheet (ARS) and Spaced Repetition Assessment (SRA) at your last session before each review date. Couldn\'t? Move the date and say why.'},
+      {t: 'Score and intervene', s: 'Mark them the day they come in, or the next day; ARS and SRA scored separately. Marks falling? Reteach, retest or a take-home sheet.'},
+      {t: 'Report', s: 'Send your daily report before you leave.'}]},
+    admin: {v: 1, items: ['Clear Needs attention every day', 'Record payments the day they arrive', 'Confirm make-ups within a day', 'Tell families of every change', 'Keep student and parent details up to date'].map(t => ({t}))},
+    accountant: {v: 1, items: ['Record money in and out the day it happens', 'Match the bank statement every month', 'Work out tutor pay from the logs each month', 'Keep receipts and requisitions filed'].map(t => ({t}))},
+    tc: {v: 1, items: ['Check tutors start and finish on time', 'Observe each tutor; review them every month', 'Follow up SRAs that are late or unmarked', 'Decide spacing changes once the Director hands them over', 'Sort clashes and make-ups with the admin'].map(t => ({t}))},
+    lsc: {v: 1, items: ['Take each new student through Welcome to LHQ in their first session', 'Check in with each student every 2 weeks; weekly when slipping', 'Log every session with a student, with next steps', 'Check reports, SRAs and study plans are kept up', 'Suggest help changes where families get stuck'].map(t => ({t}))},
+    bdo: {v: 1, items: ['Log every enquiry the day it comes in', 'Follow up on the date you set', 'Send your weekly report', 'Keep partner and school visits up to date'].map(t => ({t}))},
+    advisor: {v: 1, items: ['Read the figures each month', 'Comment on any figure; the Director replies'].map(t => ({t}))},
+    director: {v: 1, items: ['Decide what waits on you', 'Keep Settings and Help up to date', 'Check KPIs and Getting started'].map(t => ({t}))}
+  };
+
+  /* the welcome tour: icon, title, text */
+  const help4 = ['help', 'Stuck?', 'Tap ? beside a page title, or Settings › Help. Ask LHQ reaches the office.'];
+  const TOUR = {
+    tutor: [['home', 'Your Home', 'Today\'s sessions, sheets to give and collect, and anything waiting on you. Start here every day.'], ['log', 'Log every session', 'Tap a session when it ends: who came, the topics, and Finished this topic. That starts its reviews.'], ['sra', 'SRAs', 'The Hub works out the review dates. You give the sheets, mark them when they come in and tick them handed in.'], help4],
+    student: [['home', 'Your Home', 'Today\'s SRAs, your next sessions and your study plan.'], ['sra', 'Your SRAs', 'The ARS first, then the SRA, on the date shown. Hand both in the next day.'], ['plan', 'Study plan', 'Plan your week and log your focus time. Your L&S Coordinator checks in every 2 weeks.'], help4],
+    parent: [['home', 'Your Home', 'How {child} is doing this week: sessions, SRAs handed in and notes from LHQ.'], ['rep', 'Reports', 'Progress reports arrive here. Download one any time.'], ['pay', 'Payments', 'What is paid, what is due and when. Download a statement any time.'], help4],
+    admin: [['home', 'Your Home', 'Needs attention first: payments due, make-ups to confirm, new enquiries.'], ['pay', 'Quotes and invoices', 'New › Quote. Accept it to make the invoice and the tuition card.'], ['cal', 'Calendar and make-ups', 'Tutors book make-ups; you confirm them. Clashes are flagged before saving.'], help4],
+    accountant: [['home', 'Your Home', 'Money waiting on you first: payments to record, requisitions, pay to confirm.'], ['pay', 'Money in and out', 'Business › Money in and Payments. Every entry matches a bank line.'], help4],
+    tc: [['home', 'Your Home', 'Tutors, sessions and anything waiting on you.'], ['team', 'Tuition', 'Tutors, bookings, clashes, observations and spacing changes to decide.'], help4],
+    lsc: [['home', 'Your Home', 'Students who need a check-in, and who is slipping.'], ['sra', 'Learn & Study', 'Each student\'s SRAs, reports and study plan, week by week.'], help4],
+    bdo: [['home', 'Your Home', 'Enquiries and follow-ups due.'], ['team', 'Partners and schools', 'Partners, schools and visits.'], help4],
+    advisor: [['rep', 'Read only', 'Read every figure; comment on any of them.'], help4],
+    director: [['home', 'Your Home', 'Needs attention first. Everything waiting on you is here.'], ['team', 'Help content', 'Settings › Help content: Welcome to LHQ, the tour, Getting started, page help and questions. All yours to edit.'], help4]
+  };
+
+  /* Getting started: setup steps open the setting (Go); work steps tick themselves the first time they happen */
+  const STEP = {
+    welcome: {t: 'The LHQ Learn and Study System', go: '#welcome'},
+    tour: {t: 'Take the tour', go: 'tour'},
+    push: {t: 'Turn on notifications', go: '#set/notifications'},
+    install: {t: 'Add LHQ Hub to your home screen', go: '#set/appearance'},
+    tlog: {t: 'Log your first session'}, tmark: {t: 'Mark your first SRA'},
+    ssra: {t: 'Do your first ARS and SRA'}, splan: {t: 'Plan this week', see: /^#me\/(focus|plan)/},
+    prep: {t: 'Open the latest report', see: /^#me\/report/}, ppay: {t: 'Check your payment dates', see: /^#me\/payments/},
+    aquote: {t: 'Make your first quote'}, arcpt: {t: 'Record a payment'}, amoney: {t: 'Open Money in', see: /^#biz\/(in|moneyin)/},
+    tcobs: {t: 'Open Tuition', see: /^#tutors/}, llsc: {t: 'Open a student\'s Learn & Study page', see: /^#lsc\/./}, benq: {t: 'Open Enquiries', see: /^#enq/},
+    dhelp: {t: 'Read Help content', see: /^#set\/helped/}
+  };
+  const SETUP = ['welcome', 'tour', 'push', 'install'];
+  const STEPS = {student: [...SETUP, 'ssra', 'splan'], parent: [...SETUP, 'prep', 'ppay'], tutor: [...SETUP, 'tlog', 'tmark'], admin: [...SETUP, 'aquote', 'arcpt'], accountant: [...SETUP, 'arcpt', 'amoney'],
+    tc: [...SETUP, 'tcobs'], lsc: [...SETUP, 'llsc'], bdo: [...SETUP, 'benq'], advisor: ['welcome', 'tour'], director: ['welcome', 'tour', 'push', 'install', 'dhelp']};
+
+  /* page help: key is the address without # (the page, or page/section); for: which accounts ([] = all) */
+  const pg = (key, fr, t, what, how, more) => ({id: key + ':' + (fr.join('.') || 'all'), key, for: fr, t, what, how, more: more || ''});
+  const STAFF = ['director', 'admin', 'accountant', 'tc', 'lsc', 'bdo'];
+  const PAGES = [
+    pg('teach', ['tutor'], 'Home', 'Today\'s sessions, sheets to give and collect, and anything waiting on you.', ['Tap a session when it ends to log it: who came, the topics, and Finished this topic.', 'Give, Collect and Mark come from each student\'s review dates.', 'Couldn\'t teach? Open the session and say why. LHQ books the make-up with you.'], 'Your calendar, SRAs, daily report'),
+    pg('teach/sra', ['tutor'], 'SRA tracker', 'The LHQ Learn and Study System uses spaced review: each topic\'s Active Recall Sheet (ARS) and a Spaced Repetition Assessment (SRA) on its Learning Day and after {spacing} days. A different SRA at each review (SRA 1 to {reviews}); the same ARS. The reviews belong to the student: if you take over a student, you take over their reviews.', ['Give the sheets at your last session before the review date.', 'The student does them on the date, or in the session when the date is a session day.', 'Mark them the day they are handed in, or the next day. ARS and SRA scored separately.', 'Due the day after the date. Not in by then: not handed in. Handed in later: late, with a reason. {excused} is excused. Dates never move.', 'Couldn\'t give it? Move the date yourself and pick why. It shows in your KPIs.', 'After Review {reviews}: {secure}% or more and the topic is Secure. Below: a follow-up and an extra review 30 days later.'], 'Trackers, follow-ups, Words we use'),
+    pg('teach/report', ['tutor'], 'Daily report', 'Your report for each session day: what was taught, how each student did, and anything LHQ should know.', ['Send it before you leave.', 'One line per student is enough. Flag anything a parent should hear.'], ''),
+    pg('teach/cal', ['tutor'], 'Calendar', 'Your sessions by day and week, with make-ups and moves.', ['Tap a session to open it.', 'Need to move one? Ask LHQ from the session. Book make-ups within 7 days.', 'Your times off go under Availability.'], ''),
+    pg('trk', ['tutor', 'tc', 'lsc', 'director', 'admin'], 'Trackers', 'Printed review plans for students without a Hub account, and Marathon packs. The dates follow the LHQ spacing: {spacing} days.', ['+ New: the student, subject, first Learning Day and the topics in order.', 'Auto keeps each day to the fewest topics that still finish on time. Custom lets you pick.', 'Print: the tracker, a score sheet, a fill-in tracker and day by day.', 'Spacing changes are suggested on the tracker. The Director decides, or the Tuition Coordinator once switched over.', 'Spacing changed? Print the pack again.'], ''),
+    pg('me', ['student'], 'Home', 'Today\'s SRAs, your next sessions and anything LHQ needs from you.', ['Do today\'s SRAs first: the ARS, then the SRA.', 'Tick a session to confirm it after it ends.'], 'SRAs, calendar, study plan'),
+    pg('me', ['parent'], 'Home', 'How {child} is doing this week: sessions, SRAs handed in and notes from LHQ.', ['Tap a card for the detail.', 'Something wrong? Ask LHQ.'], 'Reports, payments'),
+    pg('me/practice', ['student'], 'SRAs', 'Your reviews, by day. Each topic comes back on its Learning Day and after {spacing} days.', ['On the day: the ARS first (write what you remember, no notes), then that review\'s SRA.', 'Tick it done. Hand both in the next day.', 'Late? Pick why. {excused} is excused.', 'No tutor there? Mark your own.'], 'Your tracker, your scores'),
+    pg('me/practice', ['parent'], 'SRAs', '{child}\'s reviews. Each topic comes back on its Learning Day and after {spacing} days.', ['Each SRA is due the day after its date.', 'Late ones show the reason {child} gave.'], ''),
+    pg('me/calendar', ['student', 'parent'], 'Calendar', 'Sessions, review days and make-ups.', ['Tap a day for the detail.', 'Can\'t make a session? Tell LHQ from the session, before it starts.'], ''),
+    pg('me/progress', ['student', 'parent'], 'Progress', 'Scores, habits and how each subject is going.', ['ARS and SRA scores are shown separately.', 'Secure: Review {reviews} at {secure}% or more.'], ''),
+    pg('me/payments', ['parent'], 'Payments', 'Everything you have paid LHQ and what is still due, by invoice.', ['Pay by bank transfer or mobile money, with the invoice number as the reference.', 'Send proof of payment on WhatsApp.', 'Your receipt appears here once LHQ confirms it.'], 'Instalments, statements, receipts'),
+    pg('me/focus', ['student'], 'Focus', 'Plan your week and time your study.', ['Plan the week around sessions and review dates.', 'Start a focus round; it counts towards your week.'], ''),
+    pg('me/report', ['student'], 'Daily report', 'Your short report on session days.', ['Send it the same day.', 'Say what went well and what was hard.'], ''),
+    pg('home', ['director', 'admin', 'accountant', 'tc', 'bdo'], 'Home', 'Needs attention first, then today.', ['Clear Needs attention from the top.', 'Tap a card to open it.', 'Choose what shows: Edit Home.'], ''),
+    pg('students', STAFF, 'Students', 'Every student, with their tuition and contacts.', ['Tap a student for their page.', 'New student: from an accepted quote, or Add student.'], ''),
+    pg('docs', STAFF, 'Documents', 'Quotes, invoices, receipts and tuition cards, newest first.', ['New › Quote. Accept it to make the invoice and the tuition card.', 'Record a payment from the invoice; the receipt is made for you.', 'An invoice is cancelled, not deleted, so its number is never reused.'], ''),
+    pg('calendar', STAFF, 'Calendar', 'Every session, make-up and move.', ['Tap a session to open it.', 'Clashes are flagged before anything is saved.'], ''),
+    pg('tutors', ['director', 'admin', 'tc'], 'Tuition', 'Tutors, bookings, sessions, clashes and make-ups.', ['Open a tutor for their sessions, KPIs and pay.', 'Make-ups to confirm sit at the top.'], ''),
+    pg('lsc', ['lsc', 'director'], 'Learn & Study', 'Each student\'s habits: SRAs on time, ARS done, reports and study plans, week by week.', ['Slipping students come first.', 'Check in every 2 weeks; weekly when slipping.', 'Open a student to see each week and add a note.'], ''),
+    pg('set/people', ['director', 'admin'], 'People & access', 'Everyone with an account, and what they can do.', ['+ Add: they get a setup code to choose their own password.', 'Switch someone off to sign them out everywhere. Their work stays.'], ''),
+    pg('set/help', [], 'Help', 'Welcome to LHQ, the tour, Getting started, questions and Words we use.', ['Search for a word or a question.', 'Still stuck? Ask LHQ.'], ''),
+    pg('set/helped', ['director', 'lsc', 'tc'], 'Help content', 'All help text: Welcome to LHQ, the tour, Getting started, page help, questions and words.', ['Pick the account, then the part to edit.', 'Fill-ins such as {braces} always show the current Settings.', 'Your part: a small fix needs no new tick; a new version asks everyone to tick again.', 'The L&S and Tuition Coordinators suggest; the Director approves.'], '')
+  ];
+
+  const FAQ = [
+    ['A student missed the Learning Day. What now?', 'Log them absent. The topic\'s Learning Day is the session where they catch it up.', ['tutor']],
+    ['Can I change the review spacing?', 'Suggest a change on the student\'s tracker. The Director decides, or the Tuition Coordinator once switched over.', ['tutor', 'tc']],
+    ['How is my pay worked out?', 'From the sessions you log, at the rates in your contract. Your payslip lists each one.', ['tutor']],
+    ['I logged the wrong session.', 'Open it from Home and edit it the same day. After that, ask LHQ.', ['tutor']],
+    ['Who marks the SRA when no tutor is there?', 'The student marks their own: at school, at Marathon, or on a tracker set to self-marking.', ['tutor', 'student', 'lsc']],
+    ['Why do I have more than one SRA today?', 'Each topic has its own dates. The Hub keeps it to at most {cap} a day.', ['student']],
+    ['Who sees my scores?', 'You, your tutor, your parents and the LHQ staff who look after you.', ['student']],
+    ['I lost my SRA sheet.', 'Ask your tutor for a reprint. The dates stay the same.', ['student']],
+    ['What happens after Review {reviews}?', '{secure}% or more and the topic is Secure. Below that, your tutor follows up and you get an extra review 30 days later. Secure topics come back before exams.', ['student', 'parent', 'tutor']],
+    ['How often will I get a report?', 'Every week. Ask LHQ if you prefer every 2 weeks or monthly.', ['parent']],
+    ['What is an SRA?', 'A Spaced Repetition Assessment: short questions on a topic {child} has learned, done {reviews} times over {last} days so it sticks.', ['parent']],
+    ['A session was missed. Is it made up?', 'Yes, whether LHQ or {child} missed it. The make-up appears on the calendar.', ['parent']],
+    ['Can my partner have an account too?', 'Yes. Ask LHQ for a second parent account.', ['parent']],
+    ['A parent paid the wrong amount.', 'Record what they paid. The rest stays due on the invoice.', ['admin', 'accountant']],
+    ['Can I delete an invoice?', 'No. Cancel it instead, so the number is not reused.', ['admin', 'accountant']],
+    ['Who sees money figures?', 'Only what your access allows. The Director sets it.', ['admin', 'accountant', 'bdo']],
+    ['A student hasn\'t ticked Welcome to LHQ.', 'Go through it with them in their next session. Team › Getting started shows who hasn\'t.', ['lsc', 'director']]
+  ].map(([q, a, fr], i) => ({id: 'q' + (i + 1), q, a, for: fr}));
+
+  const WORDS = [
+    ['ARS', 'Active Recall Sheet: write everything you remember about a topic, without notes. The same sheet at every review.'],
+    ['SRA', 'Spaced Repetition Assessment: questions on a topic, a different one at each review (SRA 1 to {reviews}).'],
+    ['Learning Day', 'The session where a topic is finished. It is Review 1; every other date counts from it.'],
+    ['Review 1 to {reviews}', 'The Learning Day, then after {spacing} days.'],
+    ['Due', 'The day after a review\'s date. Not in by then: not handed in.'],
+    ['Late', 'Handed in after the due day, with a reason. {excused} is excused.'],
+    ['Secure', 'Review {reviews} at {secure}% or more. Secure topics come back before exams.'],
+    ['Spacing', 'The days between reviews. LHQ\'s: {spacing}.'],
+    ['Tracker', 'A printed review plan, for a student without a Hub account or a Marathon pack.'],
+    ['Make-up', 'A session to replace one that was missed, whoever missed it.'],
+    ['Tuition card', 'A student\'s days, times, subjects and tutors.'],
+    ['Setup code', 'A one-time code from LHQ to choose your own password.'],
+    ['L&S Coordinator', 'The Learning & Study Coordinator: takes students through the Learn and Study System and checks they keep it up.'],
+    ['Tuition Coordinator', 'Looks after tutors and the quality of tuition.']
+  ].map(([w, d], i) => ({id: 'w' + (i + 1), w, d}));
+
+  const ON = {};   // tour and Getting started shown to each account (on unless switched off)
+
+  /* ---------- merging the Director's edits ---------- */
+  const DEF = {sys: SYS, part: PART, tour: TOUR, steps: STEPS, pages: PAGES, faq: FAQ, words: WORDS, on: ON};
+  const clone = o => JSON.parse(JSON.stringify(o));
+  function content(c){ c = c || {}; const out = clone(DEF);
+    if(c.sys) out.sys = c.sys;
+    ['part', 'tour', 'steps', 'on'].forEach(s => Object.assign(out[s], c[s] || {}));
+    ['pages', 'faq', 'words'].forEach(s => { if(Array.isArray(c[s])) out[s] = c[s]; });
+    out.stepT = Object.assign({}, c.stepT || {}); out.sysv = +c.sysv || 0; return out; }
+  const version = (C, kind) => ((C.part[kind] || {}).v || 1) + (C.sysv || 0);
+  const isOn = (C, kind, what) => ((C.on[kind] || {})[what]) !== false;
+  const pageFor = (C, key, kind) => { const k = String(key || '').replace(/^#/, ''), page = k.split('/')[0];
+    const fit = x => !x.for || !x.for.length || x.for.includes(kind);
+    return C.pages.find(x => x.key === k && fit(x)) || C.pages.find(x => x.key === page && fit(x)) || null; };
+  const faqFor = (C, kind) => C.faq.filter(x => !x.for || !x.for.length || x.for.includes(kind));
+  const stepsFor = (C, kind) => (C.steps[kind] || []).filter(k => STEP[k]).map(k => Object.assign({k}, STEP[k], (C.stepT || {})[k] ? {t: C.stepT[k]} : {}));
+
+  /* fill-ins: {spacing} {reviews} {last} {secure} {cap} {excused} {late} {child} */
+  const and = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
+  function fill(t, x){ x = x || {}; const rev = Array.isArray(x.rev) && x.rev.length ? x.rev : [0, 1, 3, 7, 14, 30, 60];
+    const V = {spacing: and(rev.slice(1).map(String)), reviews: String(rev.length), last: String(rev[rev.length - 1]), secure: String(x.secure || 70), cap: String(x.cap || 3),
+      excused: and(x.excused || ['Weekend']), late: and(x.reasons || ['Weekend', 'Sick', 'School workload', 'Forgot', 'Lost the sheet', 'Other']), child: x.child || 'your child'};
+    return String(t == null ? '' : t).replace(/\{(\w+)\}/g, (m, k) => k in V ? V[k] : m); }
+  const FILLS = ['{spacing}', '{reviews}', '{last}', '{secure}', '{cap}', '{excused}', '{late}', '{child}'];
+
+  /* a section and key a suggestion or an edit points at; returns the value now in force */
+  const SECS = ['sys', 'part', 'tour', 'steps', 'on', 'pages', 'faq', 'words', 'stepT'];
+  function valueAt(C, sec, key){ if(sec === 'sys') return C.sys; if(['part', 'tour', 'steps', 'on'].includes(sec)) return (C[sec] || {})[key];
+    if(sec === 'stepT') return (C.stepT || {})[key]; return (C[sec] || []).find(x => x.id === key) || null; }
+  /* apply an edit to the stored overrides (not the merged content): val null resets to LHQ's text */
+  function applyTo(stored, sec, key, val, opt){ const o = clone(stored || {}); opt = opt || {}; const C = content(stored);
+    if(sec === 'sys'){ if(val == null) delete o.sys; else o.sys = val; if(opt.ver) o.sysv = (+o.sysv || 0) + 1; return o; }
+    if(['part', 'tour', 'steps', 'on', 'stepT'].includes(sec)){ o[sec] = Object.assign({}, o[sec]);
+      if(val == null) delete o[sec][key]; else { if(sec === 'part'){ const was = (C.part[key] || {}).v || 1; val = Object.assign({}, val, {v: opt.ver ? was + 1 : was}); } o[sec][key] = val; } return o; }
+    if(['pages', 'faq', 'words'].includes(sec)){ const L = (Array.isArray(o[sec]) ? o[sec] : C[sec]).slice(), i = L.findIndex(x => x.id === key);
+      if(opt.del){ if(i >= 0) L.splice(i, 1); } else if(val){ const v = Object.assign({}, val, {id: key}); if(i >= 0) L[i] = v; else L.push(v); }
+      if(opt.order && Array.isArray(opt.order)){ const by = new Map(L.map(x => [x.id, x])); const N = opt.order.map(id => by.get(id)).filter(Boolean); L.forEach(x => { if(!N.includes(x)) N.push(x); }); o[sec] = N; } else o[sec] = L;
+      return o; }
+    return o; }
+
+  const api = {KINDS, ACCEPT, kindOf, STEP, SETUP, DEF, content, version, isOn, pageFor, faqFor, stepsFor, fill, FILLS, SECS, valueAt, applyTo, and};
+  if(typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.HELP = api;
+})(typeof window !== 'undefined' ? window : globalThis);

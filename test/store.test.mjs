@@ -944,3 +944,38 @@ test("trackers 36d: 7 reviews and auto limit by default; spacing suggested, deci
   const sv2 = await call("trk", { action: "save", st: "Mwai Phiri", sub: "Chemistry", first: "2026-12-20", gap: 2, capMode: "custom", cap: 2, topics: [{ t: "Acids" }] }, tok);
   assert.deepEqual(sv2.j.trk.rev, [0, 1, 4, 9], "a new tracker for the student gets the student's spacing"); assert.equal(sv2.j.trk.cap, 2);
 });
+
+test("help 37d: Welcome to LHQ ticked by version, Getting started steps, Director edits, coordinator suggests and Director approves", async () => {
+  const { pgStore } = await import("../netlify/lib/pgstore.mjs");
+  const tok = (await call("signin", { id: "emmanuel.mkwamba", password: "Maths!2026x" })).j.token;
+  let g = await call("help", null, tok, "GET"); assert.equal(g.status, 200, JSON.stringify(g.j)); assert.equal(g.j.kind, "tutor"); assert.equal(g.j.me.ack, undefined);
+  const a = await call("help", { action: "ack" }, tok); assert.equal(a.status, 200); assert.equal(a.j.ack.v, 1);
+  assert.equal((await call("help", { action: "gs", k: "tlog" }, tok)).status, 200);
+  assert.equal((await call("help", { action: "gs", k: "nope" }, tok)).status, 400);
+  g = await call("help", null, tok, "GET"); assert.equal(g.j.me.ack.v, 1); assert.ok(g.j.me.gs.tlog && g.j.me.gs.welcome);
+  /* a tutor can't edit or suggest */
+  assert.equal((await call("help", { action: "save", sec: "faq", key: "q1", val: { q: "x", a: "y" } }, tok)).status, 403);
+  assert.equal((await call("help", { action: "suggest", sec: "faq", key: "q1", val: { q: "x", a: "y" } }, tok)).status, 403);
+  /* the Director: a small fix keeps the version; a new version asks again */
+  assert.equal((await call("help", { action: "save", sec: "part", key: "tutor", val: { items: [{ t: "Teach", s: "Teach it." }] } }, DIR)).status, 200);
+  g = await call("help", null, tok, "GET"); assert.equal(g.j.c.part.tutor.v, 1); assert.equal(g.j.c.part.tutor.items.length, 1);
+  assert.equal((await call("help", { action: "save", sec: "part", key: "tutor", val: { items: [{ t: "Teach", s: "Teach it well." }] }, ver: true }, DIR)).status, 200);
+  g = await call("help", null, tok, "GET"); assert.equal(g.j.c.part.tutor.v, 2, "new version");
+  /* a coordinator suggests; the Director approves */
+  const add = await call("people", { action: "add", name: "Chikondi Lsc", role: "admin" }, DIR); const c = await call("code", { code: add.j.code });
+  const L = (await call("password", { ticket: c.j.ticket, password: "Coord#2026y" })).j.token;
+  await one("UPDATE people SET perms = '[\"lsc\"]'::jsonb WHERE id = $1", [add.j.person ? add.j.person.id : add.j.id]);
+  assert.equal((await call("help", { action: "save", sec: "faq", key: "q1", val: { q: "x", a: "y" } }, L)).status, 403, "coordinators suggest only");
+  const s = await call("help", { action: "suggest", sec: "faq", key: "q2", val: { q: "Can I change the spacing?", a: "Ask the TC.", for: ["tutor"] }, label: "Question" }, L);
+  assert.equal(s.status, 200, JSON.stringify(s.j)); assert.equal(s.j.sg.was.id, "q2");
+  g = await call("help", null, DIR, "GET"); assert.ok(g.j.sg.some(x => x.id === s.j.sg.id && x.st === "wait"));
+  assert.equal((await call("help", { action: "decide", id: s.j.sg.id, ok: false }, DIR)).status, 400, "declining needs a reason");
+  assert.equal((await call("help", { action: "decide", id: s.j.sg.id, ok: true }, DIR)).status, 200);
+  const st = await pgStore.get("kv/lhq_help"); assert.equal(st.faq.find(x => x.id === "q2").a, "Ask the TC.");
+  /* progress list: the Director sees everyone added lately */
+  g = await call("help?prog=all", null, DIR, "GET");
+  assert.ok(Array.isArray(g.j.prog), JSON.stringify(g.j).slice(0, 200)); const e = g.j.prog.find(x => /Emmanuel/.test(x.name)); assert.ok(e && e.ack && e.ack.v === 1 && e.v === 2, "ticked v1, now on v2");
+  /* reset puts back LHQ's text */
+  assert.equal((await call("help", { action: "save", sec: "part", key: "tutor", val: null }, DIR)).status, 200);
+  assert.equal((await pgStore.get("kv/lhq_help")).part.tutor, undefined);
+});

@@ -51,7 +51,7 @@ const mkUsername = async (T, name, taken) => {
 /* ---------- the people list for the current Hub's code (old shape <-> rows) ---------- */
 export function toOld(r) {
   return { id: r.id, name: r.name, role: r.role, perms: r.perms || [], tutor: r.role === "tutor" || !!r.also_tutor, active: r.status !== "off" && !r.del,
-    home: (r.prefs || {}).home || null, cards: (r.prefs || {}).cards || {}, view: (r.prefs || {}).view || null, feat: (r.prefs || {}).feat || {}, nav: (r.prefs || {}).nav || null, seen: r.last_seen ? new Date(r.last_seen).getTime() : 0, pv: r.pv || 1,
+    home: (r.prefs || {}).home || null, cards: (r.prefs || {}).cards || {}, view: (r.prefs || {}).view || null, feat: (r.prefs || {}).feat || {}, nav: (r.prefs || {}).nav || null, seen: r.last_seen ? new Date(r.last_seen).getTime() : 0, added: r.created_at ? new Date(r.created_at).getTime() : 0, pv: r.pv || 1,
     admin: r.role === "director" || r.role === "admin", username: r.username || "", email: r.email || "", status: r.status, hasPw: !!r.pw_hash,
     locked: !!(r.locked_until && new Date(r.locked_until) > new Date()), salt: r.pin_salt, hash: r.pin_hash, auth: "password" };
 }

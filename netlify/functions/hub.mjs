@@ -3158,6 +3158,72 @@ async function bankPost(req, me) {
    lhq_trk {id: {id, st, key (student, if they have an account), acct, sub, tutor, src: "tutor"|"marathon", bk, gap, cap, off, self, late,
    startBy, topics: [{t, d, s, pg, done: {n: {on, ars, arsOf, sra, sraOf, self, by, at}}, mv: {n: date}}], by, at}}. Tutors, the L&S
    Coordinator and staff make them; families see their own and, when self-marking is on, record their marks. */
+/* ---------- Help (Mockup 37d): Welcome to LHQ, the tour, Getting started, page help, questions and words ----------
+   lhq_help: the Director's edits (they replace LHQ's text section by section); lhq_helpme: each person's ticks
+   (Welcome version accepted or seen, Getting started steps, tour); lhq_helpsg: suggestions from the coordinators. Server-only. */
+async function helpLib() { await import("../../site/help.js"); return globalThis.HELP; }
+const helpEd = me => isDirector(me), helpSug = me => !isDirector(me) && (can(me, "lsc") || can(me, "tcoord"));
+async function helpGet(req, me) {
+  const H = await helpLib(), u = new URL(req.url), c = (await store().get("kv/lhq_help", { type: "json" })) || {}, M = (await store().get("kv/lhq_helpme", { type: "json" })) || {};
+  const out = { c, me: M[me.id] || {}, kind: H.kindOf(me) };
+  if (helpEd(me) || helpSug(me)) { const S = (await store().get("kv/lhq_helpsg", { type: "json" })) || {}; out.sg = Object.values(S).filter(x => x && (x.st === "wait" || x.at > Date.now() - 30 * 864e5)).filter(x => helpEd(me) || x.byId === me.id).sort((a, b) => b.at - a.at).slice(0, 60); }
+  if (u.searchParams.get("prog") && (isDirector(me) || can(me, "tutors") || can(me, "lsc") || can(me, "tcoord"))) {
+    const C = H.content(c), since = Date.now() - 30 * 864e5, all = u.searchParams.get("prog") === "all";
+    out.prog = (await getPeople()).filter(p => p && p.active !== false && p.role !== "director" && (all || (p.added || 0) >= since) && (isDirector(me) || can(me, "tutors") || ["student", "parent"].includes(p.role))).map(p => {
+      const k = H.kindOf(p), m = M[p.id] || {}, st = H.stepsFor(C, k).filter(x => H.isOn(C, k, "steps") || x.k === "welcome"), done = st.filter(x => (m.gs || {})[x.k] || (x.k === "welcome" && m.ack));
+      return { id: p.id, name: p.name, role: p.role, kind: k, added: p.added || 0, seen: p.seen || 0, status: p.status || "", steps: st.length, done: done.length, ack: m.ack || null, v: H.version(C, k), acc: H.ACCEPT.includes(k) }; }).sort((a, b) => b.added - a.added);
+  }
+  return json(out);
+}
+async function helpPost(req, me) {
+  const H = await helpLib(), b = await req.json().catch(() => ({})), now = Date.now(), txt = (v, n) => String(v == null ? "" : v).slice(0, n);
+  const viewing = !!req.headers.get("x-lhq-as");
+  const meWrite = async change => { if (viewing) return; await writeKv("lhq_helpme", o => { const n = Object.assign({}, o), m = Object.assign({ gs: {} }, n[me.id]); change(m); n[me.id] = m; return n; }); };
+  if (b.action === "ack") {   // Welcome to LHQ: students and parents tick "I understand my part"; staff are shown it
+    const c = (await store().get("kv/lhq_help", { type: "json" })) || {}, k = H.kindOf(me), v = H.version(H.content(c), k);
+    await meWrite(m => { m.ack = { v, at: now, by: H.ACCEPT.includes(k) ? "tick" : "seen" }; m.gs = Object.assign({}, m.gs, { welcome: now }); });
+    return json({ ok: true, ack: { v, at: now } });
+  }
+  if (b.action === "later") { const c = (await store().get("kv/lhq_help", { type: "json" })) || {}, v = H.version(H.content(c), H.kindOf(me)); await meWrite(m => { m.later = { v, at: now }; }); return json({ ok: true }); }
+  if (b.action === "gs") {   // a Getting started step done (or the card hidden)
+    const k = txt(b.k, 20); if (!(k in H.STEP) && k !== "hide") return fail("Which step?");
+    await meWrite(m => { m.gs = Object.assign({}, m.gs); if (!m.gs[k]) m.gs[k] = now; });
+    return json({ ok: true });
+  }
+  const sec = txt(b.sec, 10), key = txt(b.key, 80);
+  const clean = v => v == null ? null : JSON.parse(JSON.stringify(v, (kk, x) => typeof x === "string" ? x.slice(0, 2000) : x));
+  if (b.action === "save" || b.action === "suggest") {
+    if (!H.SECS.includes(sec)) return fail("Which part?");
+    if (b.action === "save" && !helpEd(me)) return fail("Only the Director edits help. Suggest a change instead.", 403);
+    if (b.action === "suggest" && !(helpEd(me) || helpSug(me))) return fail("Not available.", 403);
+    const val = clean(b.val); if (JSON.stringify(val || "").length > 60000) return fail("Too long.");
+    if (b.action === "save") {
+      await writeKv("lhq_help", o => H.applyTo(o, sec, key, val, { ver: !!b.ver, del: !!b.del, order: Array.isArray(b.order) ? b.order.map(x => txt(x, 80)) : null }));
+      await act(me, "settings", "help.edit", `Help edited · ${sec}${key ? " · " + key : ""}${b.ver ? " · new version" : ""}`, "settings", sec);
+      return json({ ok: true });
+    }
+    const c = (await store().get("kv/lhq_help", { type: "json" })) || {}, was = H.valueAt(H.content(c), sec, key);
+    const r = { id: "hs" + crypto.randomBytes(4).toString("hex"), sec, key, val, was: clean(was), del: !!b.del, why: txt(b.why, 300), label: txt(b.label, 120), by: me.name, byId: me.id, at: now, st: "wait" };
+    await writeKv("lhq_helpsg", o => Object.assign({}, o, { [r.id]: r }));
+    const dir = (await getPeople()).filter(p => p && p.role === "director").map(p => p.id);
+    pushSafe(dir, "decide", { title: "Help change suggested", body: `${me.name} · ${r.label || sec}`, url: "/#set/helped" });
+    await act(me, "settings", "help.suggest", `Help change suggested · ${r.label || sec}`, "settings", r.id);
+    return json({ ok: true, sg: r });
+  }
+  if (b.action === "decide") {
+    if (!helpEd(me)) return fail("The Director decides.", 403);
+    const S = (await store().get("kv/lhq_helpsg", { type: "json" })) || {}, r = S[txt(b.id, 40)];
+    if (!r || r.st !== "wait") return fail("That suggestion isn't waiting.", 404);
+    const ok = !!b.ok, val = b.val !== undefined ? clean(b.val) : r.val, note = txt(b.note, 300);
+    if (!ok && !note) return fail("Say why not.");
+    if (ok) await writeKv("lhq_help", o => H.applyTo(o, r.sec, r.key, val, { del: r.del, ver: !!b.ver }));
+    await writeKv("lhq_helpsg", o => Object.assign({}, o, { [r.id]: Object.assign({}, r, { st: ok ? "ok" : "no", dec: { by: me.name, at: now, note, changed: b.val !== undefined } }) }));
+    pushSafe([r.byId], "decide", { title: ok ? "Help change approved" : "Help change declined", body: `${r.label || r.sec}${ok ? "" : " · " + note}`, url: "/#set/helped" });
+    await act(me, "settings", ok ? "help.approve" : "help.decline", `Help change ${ok ? "approved" : "declined"} · ${r.label || r.sec}`, "settings", r.id);
+    return json({ ok: true });
+  }
+  return fail("Unknown action.");
+}
 async function trkLib() { await import("../../site/trk.js"); return globalThis.TRK; }
 const trkMay = me => staff(me) && (isDirector(me) || can(me, "lsc") || can(me, "tutors") || can(me, "students") || can(me, "tcoord"));
 function trkSees(T, me, kids) { if (!T || T.del) return false; if (["student", "parent"].includes(me.role)) return !!T.key && kids.includes(T.key); if (trkMay(me)) return true; return isTutor(me) && (nk(T.tutor) === nk(me.name) || T.by === me.name); }
@@ -3433,7 +3499,7 @@ async function handle(req, context) {
     let me = await whoIs(req);
     if (!me) return fail("Please sign in again.", 401);
     /* the Business Advisor (Mockup 33): reads everything, changes nothing; comments are the one thing they send */
-    if (isAdv(me) && req.method !== "GET" && !["advc", "account", "push", "fb", "signout"].includes(path) && !(path === "people" && ((await req.clone().json().catch(() => ({}))).action === "list"))) return fail("Advisor view: read only.", 403);
+    if (isAdv(me) && req.method !== "GET" && !["advc", "account", "push", "fb", "signout", "help"].includes(path) && !(path === "people" && ((await req.clone().json().catch(() => ({}))).action === "list"))) return fail("Advisor view: read only.", 403);
     /* the Sandbox: the Director only; it can be seen as one of the real staff or tutors */
     if (req.headers.get("x-lhq-sbx") === "1") {
       if (!inSbx()) { if (!isDirector(me)) return fail("The Sandbox is for the Director.", 403); return await SBX.run({ dir: me }, () => handle(req, context)); }
@@ -3456,6 +3522,8 @@ async function handle(req, context) {
     if (req.method === "GET" && path === "mara") { if (!(await gOn("mara", me))) return NOT_ON(); if (isTutor(me) || ["student", "parent"].includes(me.role)) return await maraGet(me); return json({ ses: await maraFor(me.name, "tutor") }); }
     if (req.method === "POST" && path === "advc") return await advPost(req, me);
     if (req.method === "POST" && path === "bank") return await bankPost(req, me);
+    if (req.method === "GET" && path === "help") return await helpGet(req, me);
+    if (req.method === "POST" && path === "help") return await helpPost(req, me);
     if (req.method === "GET" && path === "trk") { if (!(await gOn("trk", me))) return NOT_ON(); return await trkGet(req, me); }
     if (req.method === "POST" && path === "trk") { if (!(await gOn("trk", me))) return NOT_ON(); return await trkPost(req, me); }
     if (req.method === "GET" && path === "lsc") { if (!(await gOn("lsc", me))) return NOT_ON(); return await lscGet(req, me); }
