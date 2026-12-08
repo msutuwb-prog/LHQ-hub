@@ -73,9 +73,9 @@
     const total = hubOpen.length + hubDone.length + L.length, nDone = hubDone.length + fin.length;
     const hubRow = h => h.html ? h.html : `<a class="it" href="${esc(h.href || '#')}"><span class="td-mk"></span><span class="t"><b>${esc(h.t)}</b><small>From the Hub${h.sub ? ' · ' + esc(h.sub) : ''}</small></span><span class="chev">›</span></a>`;
     const hubDoneRow = h => `<div class="it td-done"><span class="td-mk ok">✓</span><span class="t"><b>${esc(h.t)}</b><small>From the Hub · ticked itself ${hm(h.doneAt)}</small></span></div>`;
-    const jobRow = j => { const ok = done(j, d), late = !j.rep && !ok && j.d < d, n = late ? diff(j.d, d) : 0;
-      const src = j.by === me().id ? 'Mine' : 'From ' + first(j.byN);
-      const sub = [src, ok ? 'done ' + hm(doneAt(j, d)) : late ? `from ${n === 1 ? 'yesterday' : nice(j.d)} · moved ${n === 1 ? 'once' : n + ' times'}` : j.tm ? 'by ' + j.tm : '', j.rep ? REPL[j.rep] : ''].filter(Boolean).join(' · ');
+    const jobRow = j => { const ok = done(j, d), late = !j.rep && !ok && (j.due ? j.due < d : j.d < d), n = late && !j.due ? diff(j.d, d) : 0;
+      const src = j.by === me().id ? (j.src === 'lsc' ? 'Mine · L&S' : 'Mine') : 'From ' + first(j.byN) + (j.src === 'lsc' ? ' (L&S)' : '');
+      const sub = [src, ok ? 'done ' + hm(doneAt(j, d)) : j.due ? (late ? 'overdue since ' : 'by ') + nice(j.due) : late ? `from ${n === 1 ? 'yesterday' : nice(j.d)} · moved ${n === 1 ? 'once' : n + ' times'}` : j.tm ? 'by ' + j.tm : '', j.rep ? REPL[j.rep] : ''].filter(Boolean).join(' · ');
       return `<div class="it${ok ? ' td-done' : ''}"><button class="td-mk ${ok ? 'ok' : late ? 'am' : ''}" data-jtick="${esc(j.id)}" aria-label="${ok ? 'Not done' : 'Done'}">${ok ? '✓' : late ? '!' : ''}</button><button class="t td-open" data-job="${esc(j.id)}"><b>${esc(j.what)}</b><small>${esc(sub)}</small></button></div>`; };
     const rows = hubOpen.map(hubRow).concat(open.map(jobRow), hubDone.map(hubDoneRow), fin.map(jobRow));
     const pc = total ? Math.round(nDone / total * 100) : 0;

@@ -1032,6 +1032,9 @@ async function familyGet(me) {
   const AMf = await addrMap(), fd = formalise(await familyData(me), AMf), PR = (await store().get("kv/lhq_prof", { type: "json" })) || {}, SR = (await store().get("kv/lhq_students", { type: "json" })) || {};
   (fd.kids || []).forEach(k => { if (k.tt) k.tt.changes = (k.tt.changes || []).map(x => Object.assign({}, x, { text: formaliseText(x.text, AMf), why: formaliseText(x.why, AMf) })); k.prof = Object.assign({}, PR["s:" + k.key] || {}); k.dob = ((SR[k.key] || {}).dob) || ""; });
   if (await gOn("trk", me).catch(() => false)) { const TK = Object.values((await store().get("kv/lhq_trk", { type: "json" })) || {}).filter(T => T && !T.del && T.key); (fd.kids || []).forEach(k => { k.trk = TK.filter(T => T.key === k.key); }); }
+  { const X = (await store().get("kv/lhq_lss", { type: "json" })) || {}, ST = (((await store().get("kv/lhq_settings", { type: "json" })) || {}).lsc || {});
+    (fd.kids || []).forEach(k => { k.lss = Object.values(X.steps || {}).filter(x => x && !x.del && x.st === k.key && ["student", "parent"].includes(x.who) && (!x.done || x.done.at > Date.now() - 7 * 864e5)).map(x => ({ id: x.id, t: x.t, who: x.who, d: x.d, by: x.by, done: x.done || null }));
+      k.bys = { items: Array.isArray(ST.bys) ? ST.bys : null, got: (X.bys || {})[k.key] || {} }; }); }
   { const LN = Object.values(((await store().get("kv/lhq_lsc", { type: "json" })) || {}).notes || {}).filter(x => x && x.at > Date.now() - 30 * 864e5); (fd.kids || []).forEach(k => { k.lsn = LN.filter(x => x.st === k.key).sort((a, b) => b.at - a.at).slice(0, 3); }); }
   return json(Object.assign({ me: pub(me), mine: (PR["p:" + nk(me.name)] || {}).me || {}, today: mwToday(), now: Date.now(), cal: { link: calPath(me.id, co.v), inc: Object.assign({}, CAL_DEF, co.inc || {}) } }, fd));
 }
@@ -1050,6 +1053,18 @@ async function familyPost(req, me) {
     const id = String(b.id || ""); if (!kids.some(k => id.split("|")[0] === k.key)) return fail("That review isn't yours.", 403);
     const why = txt(b.why, 40), wn = txt(b.wn, 200); if (!why) return fail("Pick a reason.");
     await writeKv("lhq_sradone", old => { const o = Object.assign({}, old); o[id] = Object.assign({}, o[id], { why, wn, whyAt: now }); return o; });
+    return json({ ok: true });
+  }
+  if (b.action === "lsdone") {   /* a next step from the L&S Coordinator, ticked where it landed */
+    const X = (await store().get("kv/lhq_lss", { type: "json" })) || {}, r = (X.steps || {})[String(b.id || "")];
+    if (!r || r.del || !kids.some(k => k.key === r.st)) return fail("That step isn't yours.", 403);
+    if (r.who !== me.role) return fail(r.who === "parent" ? "This one is for the parent." : "This one is for the student.", 403);
+    await writeKv("lhq_lss", o => { const n = Object.assign({}, o); n.steps = Object.assign({}, n.steps, { [r.id]: Object.assign({}, r, { done: b.on === false ? null : { at: now, by: me.name } }) }); return n; });
+    return json({ ok: true });
+  }
+  if (b.action === "bys") {   /* Before you start: ticked when bought */
+    const key = nk(b.key || (kids[0] || {}).key), k = String(b.k || "").slice(0, 40); if (!kids.some(x => x.key === key) || !k) return fail("Which item?");
+    await writeKv("lhq_lss", o => { const n = Object.assign({}, o); n.bys = Object.assign({}, n.bys); const g = Object.assign({}, n.bys[key]); if (b.on === false) delete g[k]; else g[k] = now; n.bys[key] = g; return n; });
     return json({ ok: true });
   }
   if (b.action === "notice" || b.action === "unnotice") return noticePost(b, me, kids, now);
@@ -3358,15 +3373,71 @@ async function lscGet(req, me) {
   Object.entries(plan || {}).forEach(([k, M]) => { const o = out[k] = out[k] || { plan: {}, focus: {} };
     W.forEach(w => { const we = addDaysIso(w, 6); o.plan[w] = Object.values(M || {}).some(x => x && !x.all && ["study", "revision"].includes(x.type) && x.from <= we && (x.rep === "once" ? x.from >= w : (!x.until || x.until >= w))) ? 1 : 0; }); });
   Object.entries(focus || {}).forEach(([k, L]) => { const o = out[k] = out[k] || { plan: {}, focus: {} }; (L || []).forEach(r => { if (!r || !r.d) return; const w = mon(r.d); if (W.includes(w)) o.focus[w] = (o.focus[w] || 0) + (+r.m || 0); }); });
-  return json({ weeks: W, st: out });
+  const X = (await store().get("kv/lhq_lss", { type: "json" })) || {}, J = (((await store().get("kv/lhq_jobs", { type: "json" })) || {}).items) || {};
+  const HM = (await store().get("kv/lhq_helpme", { type: "json" })) || {}, acks = {};
+  (await peopleWhere(p => p.role === "student")).forEach(p => { const a = (HM[p.id] || {}).ack; if (a) acks[nk(p.name)] = a; });
+  const steps = Object.values(X.steps || {}).filter(x => x && !x.del && (!x.done || x.done.at > Date.now() - 90 * 864e5) && x.at > Date.now() - 365 * 864e5)
+    .map(x => { const j = x.job ? J[x.job] : null; return j && j.doneD ? Object.assign({}, x, { done: { at: j.doneAt, by: j.toN } }) : x; });
+  return json({ weeks: W, st: out, steps, bys: X.bys || {}, acks, sg: Object.values(X.sg || {}).filter(x => x && (x.st === "wait" || x.at > Date.now() - 30 * 864e5)) });
+}
+/* Mockup 38: an L&S session's next steps (lhq_lss, server-only). Steps for the student or parent show in their app and they tick
+   them there; steps for a tutor or the coordinator are Today jobs (lhq_jobs) so they tick on their own list. */
+const LSS_WHO = ["student", "parent", "me"];
+async function lssGive(me, to, what, due) {
+  const now = Date.now(), d = mwToday(); let id = "j" + crypto.randomBytes(6).toString("hex");
+  await writeKv("lhq_jobs", old => { const o = Object.assign({ items: {} }, old); o.items = Object.assign({}, o.items, { [id]: { id, what, by: me.id, byN: me.name, to: to.id, toN: to.name, d, due, src: "lsc", rep: "", tm: "", at: now, done: {} } }); return o; });
+  if (to.id !== me.id) await pushSafe([to.id], "job", { title: `Next step from ${me.name.split(" ")[0]} (L&S)`, body: what + (due ? " · by " + dayL(due) : ""), url: isTutor(to) && !staff(to) ? "/#teach" : "/#home" });
+  return id;
 }
 async function lscPost(req, me) {
-  if (!(isDirector(me) || can(me, "lsc"))) return fail("For the Learning & Study Coordinator.", 403);
+  if (!(isDirector(me) || can(me, "lsc") || can(me, "tcoord"))) return fail("For the Learning & Study Coordinator.", 403);
   const b = await req.json().catch(() => ({})), now = Date.now(), st = nk(b.st), text = String(b.text || "").trim().slice(0, 400);
   if (b.action === "tutor") {   /* a check-in copied to the student's tutor */
     const tut = String(b.tutor || "").trim().slice(0, 80); if (!tut || text.length < 3) return fail("Which tutor?");
     const ids = await idsOfTutor(tut).catch(() => []); if (ids.length) await pushSafe(ids, "change", { title: `Learn & Study · ${b.st}`, body: text.slice(0, 140), url: "/#teach" });
     return json({ ok: true, sent: ids.length });
+  }
+  if (b.action === "steps") {   /* a logged session's next steps; tell the family; copy the tutor */
+    if (!st) return fail("Which student?");
+    const txt = (v, n) => String(v == null ? "" : v).trim().slice(0, n), iso = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? v : "";
+    const L = (Array.isArray(b.list) ? b.list : []).map(x => ({ t: txt(x.t, 200), who: txt(x.who, 90), d: iso(x.d) })).filter(x => x.t).slice(0, 12);
+    const recs = [];
+    for (const x of L) {
+      const id = "ls" + crypto.randomBytes(5).toString("hex"), r = { id, st, stN: txt(b.st, 80), t: x.t, who: x.who, d: x.d, by: me.name, byId: me.id, at: now, ses: txt(b.ses, 40) };
+      if (x.who === "me") r.job = await lssGive(me, me, `${x.t} · ${r.stN}`, x.d);
+      else if (x.who.startsWith("tutor:")) { const tn = x.who.slice(6), tp = (await peopleWhere(p => isTutor(p) && nk(p.name) === nk(tn)))[0]; if (!tp) return fail(`${tn} isn't a tutor here.`); r.tutor = tp.name; r.job = await lssGive(me, tp, `${x.t} · ${r.stN}`, x.d); }
+      else if (!LSS_WHO.includes(x.who)) return fail("Who is the step for?");
+      recs.push(r);
+    }
+    if (recs.length) await writeKv("lhq_lss", o => { const n = Object.assign({}, o); n.steps = Object.assign({}, n.steps); recs.forEach(r => { n.steps[r.id] = r; }); return n; });
+    if (b.tell) for (const who of ["student", "parent"]) { const R = recs.filter(r => r.who === who); if (!R.length) continue; const ids = await idsOfFamily(st, who).catch(() => []);
+      if (ids.length) await pushSafe(ids, "change", { title: "Next steps from LHQ", body: R.map(r => r.t).join(" · ").slice(0, 140), url: "/#me" }); }
+    const cmt = txt(b.comment, 600);
+    if (b.copy && cmt) for (const tn of (Array.isArray(b.tutors) ? b.tutors : []).slice(0, 6)) { const ids = await idsOfTutor(String(tn)).catch(() => []); if (ids.length) await pushSafe(ids, "change", { title: `Learn & Study · ${b.st}`, body: cmt.slice(0, 140), url: "/#teach" }); }
+    await act(me, "students", "lsc.session", `L&S session with ${b.st}${recs.length ? ` · ${recs.length} next step${recs.length === 1 ? "" : "s"}` : ""}`, "students", st);
+    return json({ ok: true, steps: recs });
+  }
+  if (b.action === "stepdel" || b.action === "stepdone") {   /* the coordinator removes a step, or ticks one for the family */
+    const X = (await store().get("kv/lhq_lss", { type: "json" })) || {}, r = (X.steps || {})[String(b.id || "")]; if (!r || r.del) return fail("That step isn't there.", 404);
+    await writeKv("lhq_lss", o => { const n = Object.assign({}, o); n.steps = Object.assign({}, n.steps); n.steps[r.id] = b.action === "stepdel" ? Object.assign({}, r, { del: now }) : Object.assign({}, r, { done: b.on === false ? null : { at: now, by: me.name } }); return n; });
+    if (b.action === "stepdel" && r.job) await writeKv("lhq_jobs", old => { const o = Object.assign({ items: {} }, old); if (o.items[r.job]) { o.items = Object.assign({}, o.items, { [r.job]: Object.assign({}, o.items[r.job], { del: now }) }); } return o; });
+    return json({ ok: true });
+  }
+  if (b.action === "sug" || b.action === "sugdec") {   /* Before you start, the session checklist and kinds: the Director edits; coordinators suggest */
+    const WHAT = ["bys", "ck", "kinds"];
+    if (b.action === "sug") { if (!(can(me, "lsc") || can(me, "tcoord"))) return fail("Not available.", 403);
+      const what = String(b.what || ""); if (!WHAT.includes(what) || !Array.isArray(b.val)) return fail("Which list?");
+      const id = "lg" + crypto.randomBytes(4).toString("hex"), r = { id, what, val: JSON.parse(JSON.stringify(b.val).slice(0, 20000)), label: String(b.label || "").slice(0, 120), why: String(b.why || "").slice(0, 300), by: me.name, byId: me.id, at: now, st: "wait" };
+      await writeKv("lhq_lss", o => { const n = Object.assign({}, o); n.sg = Object.assign({}, n.sg, { [id]: r }); return n; });
+      pushSafe(await idsOfStaff("director"), "decide", { title: "Learn & Study change suggested", body: `${me.name} · ${r.label}`, url: "/#set/lsset" });
+      return json({ ok: true, sg: r }); }
+    if (!isDirector(me)) return fail("The Director decides.", 403);
+    const X = (await store().get("kv/lhq_lss", { type: "json" })) || {}, r = (X.sg || {})[String(b.id || "")]; if (!r || r.st !== "wait") return fail("That suggestion isn't waiting.", 404);
+    const ok = !!b.ok, note = String(b.note || "").slice(0, 300); if (!ok && !note) return fail("Say why not.");
+    if (ok) await writeKv("lhq_settings", o => { const n = Object.assign({}, o); n.lsc = Object.assign({}, n.lsc, { [r.what]: r.val }); return n; });
+    await writeKv("lhq_lss", o => { const n = Object.assign({}, o); n.sg = Object.assign({}, n.sg, { [r.id]: Object.assign({}, r, { st: ok ? "ok" : "no", dec: { by: me.name, at: now, note } }) }); return n; });
+    pushSafe([r.byId], "decide", { title: ok ? "Learn & Study change approved" : "Learn & Study change declined", body: r.label + (ok ? "" : " · " + note), url: "/#set/lsset" });
+    return json({ ok: true });
   }
   if (b.action === "note") {
     if (!st || text.length < 3) return fail("Write the note.");

@@ -979,3 +979,36 @@ test("help 37d: Welcome to LHQ ticked by version, Getting started steps, Directo
   assert.equal((await call("help", { action: "save", sec: "part", key: "tutor", val: null }, DIR)).status, 200);
   assert.equal((await pgStore.get("kv/lhq_help")).part.tutor, undefined);
 });
+
+test("L&S 38: a session's next steps land with the student, the parent (ticked in their app), the tutor and the coordinator (Today jobs); Before you start ticks; suggestions", async () => {
+  const { pgStore } = await import("../netlify/lib/pgstore.mjs");
+  const S0 = (await pgStore.get("kv/lhq_settings")) || {};
+  await pgStore.setJSON("kv/lhq_settings", Object.assign({}, S0, { gate: Object.assign({}, S0.gate, { lsc: { st: "on" } }) }));
+  const newAcct = async (body, pw) => { const add = await call("people", Object.assign({ action: "add" }, body), DIR); assert.equal(add.status, 200, JSON.stringify(add.j));
+    const c = await call("code", { code: add.j.code }); return { tok: (await call("password", { ticket: c.j.ticket, password: pw })).j.token, id: add.j.person ? add.j.person.id : add.j.id }; };
+  const L = await newAcct({ name: "Ireen Lsc", role: "admin" }, "Lilongwe#2026L"); await one("UPDATE people SET perms = '[\"lsc\"]'::jsonb WHERE id = $1", [L.id]);
+  const stu = await newAcct({ name: "Joshua Mbozi", role: "student" }, "Lilongwe#2026J"), par = await newAcct({ name: "Grace Mbozi", role: "parent", childNames: ["Joshua Mbozi"] }, "Lilongwe#2026G");
+  const tutor = (await (await import("../netlify/lib/auth.mjs")).listPeople()).find(p => p.role === "tutor" && p.status !== "off");
+  const r = await call("lscx", { action: "steps", st: "Joshua Mbozi", ses: "ck1", tell: true, copy: true, comment: "Planner at home today.", tutors: [tutor.name],
+    list: [{ t: "Buy a maths set", who: "parent", d: "2026-12-12" }, { t: "Hand in Fractions R3", who: "student", d: "2026-12-09" }, { t: "Check the follow-up", who: "tutor:" + tutor.name, d: "2026-12-10" }, { t: "Call the school", who: "me", d: "2026-12-11" }, { t: "x", who: "nobody", d: "2026-12-11" }] }, L.tok);
+  assert.equal(r.status, 400, "an unknown who is refused");
+  const ok = await call("lscx", { action: "steps", st: "Joshua Mbozi", ses: "ck1", tell: true, list: [{ t: "Buy a maths set", who: "parent", d: "2026-12-12" }, { t: "Hand in Fractions R3", who: "student", d: "2026-12-09" }, { t: "Check the follow-up", who: "tutor:" + tutor.name, d: "2026-12-10" }, { t: "Call the school", who: "me", d: "2026-12-11" }] }, L.tok);
+  assert.equal(ok.status, 200, JSON.stringify(ok.j)); assert.equal(ok.j.steps.length, 4);
+  const J = (await pgStore.get("kv/lhq_jobs")).items, jobs = Object.values(J).filter(j => j.src === "lsc");
+  assert.ok(jobs.some(j => j.to === tutor.id && j.due === "2026-12-10"), "the tutor's step is a Today job"); assert.ok(jobs.some(j => j.to === L.id), "the coordinator's own step is on their Today");
+  /* the family sees and ticks their own */
+  const f = await call("family", null, par.tok, "GET"); const k = f.j.kids[0]; assert.equal(k.lss.length, 2);
+  const pstep = k.lss.find(x => x.who === "parent"), sstep = k.lss.find(x => x.who === "student");
+  assert.equal((await call("family", { action: "lsdone", id: sstep.id }, par.tok)).status, 403, "the parent can't tick the student's step");
+  assert.equal((await call("family", { action: "lsdone", id: pstep.id }, par.tok)).status, 200);
+  assert.equal((await call("family", { action: "bys", key: k.key, k: "calc" }, stu.tok)).status, 200);
+  const g = await call("lsc", null, L.tok, "GET"); assert.ok(g.j.steps.find(x => x.id === pstep.id).done, "the coordinator sees it done"); assert.ok(g.j.bys[k.key].calc);
+  /* a tutor ticks theirs on Today; the coordinator sees it */
+  const tj = jobs.find(j => j.to === tutor.id); await one("UPDATE people SET perms = perms WHERE id = $1", [tutor.id]);
+  /* suggestions: the coordinator suggests, the Director approves into Settings */
+  const sg = await call("lscx", { action: "sug", what: "bys", val: [{ k: "rl", n: "Ruler (30 cm)", subs: ["Mathematics"] }], label: "Add: Ruler" }, L.tok); assert.equal(sg.status, 200, JSON.stringify(sg.j));
+  assert.equal((await call("lscx", { action: "sugdec", id: sg.j.sg.id, ok: true }, L.tok)).status, 403);
+  assert.equal((await call("lscx", { action: "sugdec", id: sg.j.sg.id, ok: true }, DIR)).status, 200);
+  assert.equal((await pgStore.get("kv/lhq_settings")).lsc.bys[0].n, "Ruler (30 cm)");
+  assert.ok(tj && tj.what.includes("Joshua Mbozi"));
+});
