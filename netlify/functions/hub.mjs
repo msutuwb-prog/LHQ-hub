@@ -1855,6 +1855,62 @@ async function writeKv(k, change) {
   }
   throw new Error("Too many saves at once. Try again.");
 }
+/* Rename a student or a tutor everywhere (Group B step 2, 8 Dec 2026). Names and name-keys are used as links across the
+   Hub (documents, logs, trackers, pay, profiles, timetables…), so a rename rewrites every place at once: a value equal to
+   the old name becomes the new name, the old key becomes the new key, and "oldkey|…" and "s:oldkey" keys follow.
+   Free text (notes, comments) is left as written. History and the deleted bin keep the old name. */
+function renamer(fromName, toName) {
+  const ok = nk(fromName), nk2 = nk(toName);
+  const str = v => {
+    if (typeof v !== "string") return v;
+    if (v === ok) return nk2;
+    if (v.length < 120 && !v.includes("\n") && nk(v) === ok) return toName;
+    if (v.startsWith(ok + "|")) return nk2 + v.slice(ok.length);
+    if (v === "s:" + ok || v === "p:" + ok) return v.slice(0, 2) + nk2;
+    if (v.includes("\n") && v.split("\n").some(l => nk(l) === ok)) return v.split("\n").map(l => nk(l) === ok ? toName : l).join("\n");
+    return v;
+  };
+  const walk = v => Array.isArray(v) ? v.map(walk) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [str(k), walk(x)])) : str(v);
+  return walk;
+}
+async function renameAll(req, me) {
+  const b = (await req.json().catch(() => null)) || {}, kind = b.kind === "tutor" ? "tutor" : "student", txt = (v, n) => String(v || "").trim().replace(/\s+/g, " ").slice(0, n);
+  if (!(isDirector(me) || can(me, kind === "tutor" ? "tutors" : "students"))) return fail("You can't rename " + kind + "s.", 403);
+  if (inSbx()) return fail("Not in the Sandbox.", 403);
+  const from = txt(b.from, 80), to = txt(b.to, 80);
+  if (!from || !to) return fail("Give the old and the new name.");
+  if (nk(from) === nk(to) && from === to) return fail("That's the same name.");
+  const s = store(), st = (await s.get("kv/lhq_students", { type: "json" })) || {};
+  if (kind === "student") {
+    if (!st[nk(from)]) return fail("There's no student called " + from + ".", 404);
+    if (nk(from) !== nk(to) && st[nk(to)]) return fail("There's already a student called " + to + ". Add a middle name or initial to tell them apart.", 409);
+  } else if (dbMode()) {
+    const clash = await one("SELECT id FROM people WHERE lower(name) = lower($1) AND role IN ('tutor', 'admin', 'director') AND NOT del", [to]);
+    if (clash && nk(from) !== nk(to)) return fail("Someone on the staff is already called " + to + ".", 409);
+  }
+  const walk = renamer(from, to), changed = { docs: 0, lists: [] };
+  /* the student's row keeps its id (and so its account and parents); only its key and name change */
+  if (dbMode() && kind === "student") await q("UPDATE students SET key = $2, name = $3, info = CASE WHEN info ? 'hubKey' THEN jsonb_set(info, '{hubKey}', to_jsonb($2::text)) ELSE info END WHERE key = $1 AND NOT EXISTS (SELECT 1 FROM students s2 WHERE s2.key = $2 AND s2.key <> $1)", [nk(from), nk(to), to]);
+  /* every list, written through writeKv so devices pick up the change */
+  const keys = (await s.list({ prefix: "kv/" })).blobs.map(x => x.key).filter(k => /^kv\/lhq_/.test(k));
+  for (const key of keys) {
+    const k = key.slice(3), v = await s.get(key, { type: "json" }); if (v == null) continue;
+    if (JSON.stringify(walk(v)) === JSON.stringify(v)) continue;
+    await writeKv(k, old => walk(old)); changed.lists.push(k);
+  }
+  /* documents (quotes, invoices, receipts, cards) */
+  const docs = typeof s.getAll === "function" ? await s.getAll("doc/") : [];
+  const ups = docs.filter(d => d && !d.del).map(d => ({ d, n: walk(d) })).filter(x => JSON.stringify(x.n) !== JSON.stringify(x.d)).map(x => ({ doc: x.n }));
+  for (let i = 0; i < ups.length; i += 40) await writeDocs(Object.assign({}, me, { role: "director" }), ups.slice(i, i + 40));
+  changed.docs = ups.length;
+  /* the account and the shared records keep the same id, with the new name */
+  if (dbMode()) {
+    await q("UPDATE people SET name = $2 WHERE lower(name) = lower($1) AND role = $3 AND NOT del", [from, to, kind === "tutor" ? "tutor" : "student"]);
+    if (kind === "tutor") await q("UPDATE people SET name = $2 WHERE lower(name) = lower($1) AND role IN ('admin', 'director') AND also_tutor AND NOT del", [from, to]);
+  }
+  await act(me, kind === "tutor" ? "people" : "teaching", kind + ".rename", `Renamed ${from} to ${to} · ${changed.docs} document${changed.docs === 1 ? "" : "s"}, ${changed.lists.length} list${changed.lists.length === 1 ? "" : "s"}`, kind, nk(to), changed);
+  return json({ ok: true, key: nk(to), docs: changed.docs, lists: changed.lists });
+}
 /* the master timetable for a tutor, read only: every session that week, one box per tutor, subject and time.
    Other tutors' students show as a count unless Settings › Timetables says tutors see names (tt.tnames). */
 async function masterGet(req, me) {
@@ -3365,6 +3421,7 @@ async function handle(req, context) {
     if (req.method === "GET" && path === "bdays") return await bdaysGet(me);
     if (req.method === "POST" && path === "wish") return await wishPost(req, me);
     if (req.method === "POST" && path === "flagdone") return await flagDone(req, me);
+    if (req.method === "POST" && path === "rename") return await renameAll(req, me);
     if (req.method === "GET" && path === "stuview") return await stuView(new URL(req.url).searchParams.get("k") || "", me);
     if (req.method === "POST" && path === "family") return await familyPost(req, me);
     if (req.method === "POST" && path === "confirmer") return await setConfirmer(req, me);

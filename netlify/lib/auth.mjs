@@ -325,6 +325,9 @@ export async function manage(me, b) {
       if (!mayManage(me, { role })) no(["admin", "bdo"].includes(role) ? "Only Wanangwa can add Admin and BDO accounts." : "You can't add people.", 403);
       const name = String(b.name || "").trim().replace(/\s+/g, " ");
       if (!name.includes(" ")) no("Type the full name (first and last).");
+      /* same name, same kind of account: a different person needs a middle name or initial (names link records across the Hub) */
+      if (role !== "parent" && !b.sameName && await T.one("SELECT 1 FROM people WHERE lower(name) = lower($1) AND (role = $2 OR ($2 IN ('tutor', 'admin', 'bdo') AND role IN ('tutor', 'admin', 'bdo', 'director'))) AND NOT del", [name, role]))
+        no(`There's already someone called ${name}. If it's a different person, add a middle name or initial.`, 409);
       const email = String(b.email || "").trim() || null;
       if (email && await T.one("SELECT 1 FROM people WHERE lower(email) = lower($1) AND NOT del", [email])) no("Someone already signs in with that email.");
       const kids = role === "parent" ? (Array.isArray(b.children) ? b.children.map(String) : []) : [];

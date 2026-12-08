@@ -192,7 +192,9 @@ test("wrong setup codes are counted too: 10 in 15 minutes wait", async () => {
 test("a name two people share needs the username", async () => {
   await q("DELETE FROM settings WHERE key = 'code_fails'");   // the test before locked wrong codes for a while
   const DIRt = (await signIn("wanangwa.msutu", "NewDirector#1")).j.token;
-  const a = await call("people", { action: "add", name: "Tiwonge Banda", role: "tutor" }, DIRt), b = await call("people", { action: "add", name: "Tiwonge Banda", role: "tutor" }, DIRt);
+  const a = await call("people", { action: "add", name: "Tiwonge Banda", role: "tutor" }, DIRt);
+  assert.equal((await call("people", { action: "add", name: "Tiwonge Banda", role: "tutor" }, DIRt)).status, 409, "the same name is questioned first");
+  const b = await call("people", { action: "add", name: "Tiwonge Banda", role: "tutor", sameName: true }, DIRt);
   for (const x of [a, b]) { const c = await call("code", { code: x.j.code }); await call("password", { ticket: c.j.ticket, password: "Teach#2026x" }); }
   assert.equal((await signIn("Tiwonge Banda", "Teach#2026x")).status, 401);
   assert.equal((await signIn(b.j.username, "Teach#2026x")).status, 200);

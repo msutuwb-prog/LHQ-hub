@@ -876,3 +876,34 @@ test("Group B step 1: trackers, Marathon bookings, make-ups and phone devices ar
   }
   assert.ok((await pgStore.list({ prefix: "kv/lhq_" })).blobs.length >= 0);
 });
+
+test("Group B step 2: renaming a student or a tutor changes every link at once; a clash is refused", async () => {
+  const { pgStore } = await import("../netlify/lib/pgstore.mjs");
+  const st = (await pgStore.get("kv/lhq_students")) || {};
+  if (!st["thoko banda"]) await pgStore.setJSON("kv/lhq_students", Object.assign({}, st, { "thoko banda": { name: "Thoko Banda", level: "Year 10" } }));
+  await pgStore.setJSON("kv/lhq_targets", { "thoko banda|mathematics": { g: "A", by: "Emmanuel Mkwamba" } });
+  await pgStore.setJSON("kv/lhq_prof", { "s:thoko banda": { about: "likes maths" }, "p:emmanuel mkwamba": { who: { title: "Mr" } } });
+  const before = await one("SELECT id FROM students WHERE key = 'thoko banda'");
+  assert.equal((await call("rename", { kind: "student", from: "Thoko Banda", to: "Thoko Banda" }, DIR)).status, 400);
+  const r = await call("rename", { kind: "student", from: "Thoko Banda", to: "Thoko M. Banda" }, DIR);
+  assert.equal(r.status, 200, JSON.stringify(r.j)); assert.equal(r.j.key, "thoko m. banda");
+  assert.ok(r.j.docs >= 2, "the quote and invoice");
+  assert.equal((await pgStore.get("doc/q1")).student, "Thoko M. Banda");
+  const L = (await pgStore.get("kv/lhq_logs")).e.l1;
+  assert.equal(L.st, "thoko m. banda"); assert.equal(L.k, "thoko m. banda|mathematics"); assert.equal(L.tutor, "Emmanuel Mkwamba");
+  assert.ok((await pgStore.get("kv/lhq_targets"))["thoko m. banda|mathematics"]);
+  assert.ok((await pgStore.get("kv/lhq_prof"))["s:thoko m. banda"]);
+  assert.ok((await pgStore.get("kv/lhq_students"))["thoko m. banda"]); assert.equal((await pgStore.get("kv/lhq_students"))["thoko banda"], undefined);
+  const after = await one("SELECT id, name FROM students WHERE key = 'thoko m. banda'");
+  assert.equal(after && after.id, before && before.id, "the same student row (and account link)");
+  /* a tutor */
+  const t = await call("rename", { kind: "tutor", from: "Emmanuel Mkwamba", to: "Emmanuel K. Mkwamba" }, DIR);
+  assert.equal(t.status, 200, JSON.stringify(t.j));
+  assert.equal((await pgStore.get("kv/lhq_logs")).e.l1.tutor, "Emmanuel K. Mkwamba");
+  assert.ok((await pgStore.get("kv/lhq_prof"))["p:emmanuel k. mkwamba"]);
+  /* a clash */
+  await pgStore.setJSON("kv/lhq_students", Object.assign({}, await pgStore.get("kv/lhq_students"), { "ali phiri": { name: "Ali Phiri" } }));
+  assert.equal((await call("rename", { kind: "student", from: "Ali Phiri", to: "Thoko M. Banda" }, DIR)).status, 409);
+  const act = await one("SELECT summary FROM activity WHERE action = 'student.rename' ORDER BY created_at DESC LIMIT 1");
+  assert.match(act.summary, /Renamed Thoko Banda to Thoko M\. Banda/);
+});

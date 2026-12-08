@@ -1267,7 +1267,7 @@ function newStudentSheet(thenQuote){
     let key;
     if(HD.studentRecords()[sk(name)] || saved.some(d => sk(d.student) === sk(name))){
       // an existing student: keep their details, only fill in what is new (never blank out what was there)
-      if(!confirm(`${name} is already a student. Use the existing one?`)) return;
+      if(!confirm(`${name} is already a student. Use the existing one?`)){ toast('A different student? Add a middle name or initial to tell them apart.'); $('ns_name').focus(); return; }
       const cur = HD.students().find(x => x.key === sk(name)) || {}, add = {};
       Object.entries(f).forEach(([k, v]) => { if(!String(cur[k] || '').trim()) add[k] = v; });
       key = Object.keys(add).length ? HD.saveStudent(sk(name), add) : sk(name);
@@ -2126,7 +2126,7 @@ function personPage(id){
   if(!p) return '<p class="empty">Loading…</p>';
   const acts = saved.flatMap(d => (d.log || []).filter(a => a.by === p.name).map(a => ({...a, d}))).sort((a, b) => b.at - a.at).slice(0, 8);
   return `<h2 class="sec-h">${esc(p.name)}</h2><p class="sec-p">${roleText(p)}${p.seen ? ' · last seen ' + ago(p.seen) : ''}</p>
-  ${['tutor','admin','bdo','director'].includes(p.role) || p.tutor ? (w => `<div class="card"><button type="button" class="it" data-editwho="${esc(p.name)}"><span class="t"><b>Name and title</b><small>${w.title || w.addr ? 'Students and parents see: <b>' + esc(window.PROF ? PROF.addrOf(p.name) : p.name) + '</b>' + (w.sex ? ' · ' + ({m:'Male', f:'Female'})[w.sex] : '') : 'No title yet · families see the full name'}</small></span><span class="chev">›</span></button></div>`)(((store.get('lhq_prof', {}) || {})['p:' + p.name.trim().toLowerCase().replace(/\s+/g, ' ')] || {}).who || {}) : ''}
+  ${['tutor','admin','bdo','director'].includes(p.role) || p.tutor ? (w => `<div class="card"><button type="button" class="it" data-editwho="${esc(p.name)}"><span class="t"><b>Name and title</b><small>${w.title || w.addr ? 'Students and parents see: <b>' + esc(window.PROF ? PROF.addrOf(p.name) : p.name) + '</b>' + (w.sex ? ' · ' + ({m:'Male', f:'Female'})[w.sex] : '') : 'No title yet · families see the full name'}</small></span><span class="chev">›</span></button>${(isDir() || can('tutors')) && (p.role === 'tutor' || p.tutor) ? `<button type="button" class="it" data-renamep="${esc(p.name)}"><span class="t"><b>Rename</b><small>Changes the name everywhere: cards, logs, pay, reviews</small></span><span class="chev">›</span></button>` : ''}</div>`)(((store.get('lhq_prof', {}) || {})['p:' + p.name.trim().toLowerCase().replace(/\s+/g, ' ')] || {}).who || {}) : ''}
   ${(p.role === 'tutor' || p.tutor) && window.PROF ? `<div class="card"><a class="it" href="#tprof/${encodeURIComponent(p.name)}"><span class="t"><b>Tutor profile</b><small>Subjects, availability, placement and pay, qualifications</small></span><span class="chev">›</span></a></div>` : ''}
   ${D0 && ['tutor','admin'].includes(p.role) ? `<div class="card pad"><div class="cap">Role</div><div class="seg">${['tutor','admin'].map(r => `<button class="${p.role === r ? 'on' : ''}" data-role="${r}">${HD.ROLE[r]}</button>`).join('')}</div>
       ${p.role === 'admin' && D0 ? `<div class="toggle"><div class="t"><b>Away</b><small>${awayOf(p) ? `Since ${nice(awayOf(p).from)} · their tasks show on your Home` : 'Their tasks show on your Home while they\'re away'}</small></div><button class="sw-t ${awayOf(p) ? 'on' : ''}" data-away role="switch" aria-checked="${!!awayOf(p)}" aria-label="Away"></button></div>` : ''}
@@ -2173,7 +2173,8 @@ async function addPersonPw(){
       const fn = F.fn.trim().replace(/\s+/g, ' '), sur = F.sur.trim().replace(/\s+/g, ' '), staffR = ['tutor','admin','bdo'].includes(F.role);
       if(!fn || !sur) return toast('Type the first name and the surname.');
       if(staffR && !F.title) return toast('Choose a title: students and parents address them by it.');
-      try{ const r = await hub.api('people', {method:'POST', body:JSON.stringify({action:'add', name:fn + ' ' + sur, role:F.role, email:F.email, children:F.kids})});
+      try{ const add = same => hub.api('people', {method:'POST', body:JSON.stringify({action:'add', name:fn + ' ' + sur, role:F.role, email:F.email, children:F.kids, sameName: !!same})});
+        let r; try{ r = await add(false); }catch(e){ if(e.status !== 409 || !/already someone called/.test(e.message)) throw e; if(!confirm(e.message + '\n\nAdd them anyway with the same name?')) return; r = await add(true); }
         store.set('lhq_people', r.people);
         if(staffR){ const A = Object.assign({}, store.get('lhq_prof', {}) || {}), id = 'p:' + r.name.trim().toLowerCase().replace(/\s+/g, ' '), P = Object.assign({}, A[id]);
           P.who = Object.assign({}, P.who || {}, {title: F.title, sex: F.sex, sur, addr: '', at: Date.now(), by: (me() || {}).name}); A[id] = P; store.set('lhq_prof', A); }
@@ -2458,11 +2459,24 @@ function bind(){
   if($('dq')) $('dq').oninput = e => { dQ = e.target.value; $('dlist').innerHTML = docRows(route.args[0] || 'all', route.args[1] || ''); };
   if($('addStu')) $('addStu').onclick = () => newStudentSheet(false);
   // student details
+  document.querySelectorAll('[data-renamep]').forEach(b => b.onclick = () => { const from = b.dataset.renamep;
+    openSheet(`<div class="hx"><h3>Rename ${esc(from)}</h3><button class="ib" data-close>✕</button></div><p class="sp">Cards, logs, pay, reviews and the account all change. History keeps the old name.</p><label class="f"><span>New name</span><input class="in" id="rnTo" value="${esc(from)}"></label><button class="btn n full" id="rnGo">Rename everywhere</button>`); bind();
+    $('rnGo').onclick = async () => { const to = $('rnTo').value.trim(); if(!to || to === from){ toast('Type the new name'); return; }
+      try{ const r = await hub.api('rename', {method:'POST', body: JSON.stringify({kind:'tutor', from, to})}); await hub.pull(); closeSheet(); toast(`Renamed · ${r.docs} document${r.docs === 1 ? '' : 's'} and ${r.lists.length} list${r.lists.length === 1 ? '' : 's'} updated`); render(); }catch(e){ toast(e.message); } }; });
   if($('sdEdit')) $('sdEdit').onclick = () => { editDetails = true; render(); };
   if($('sdCancel')) $('sdCancel').onclick = () => { editDetails = false; render(); };
   if($('sdSave')) $('sdSave').onclick = () => {
     const f = {}; HD.DETAIL.forEach(k => { const el = $('sd_' + k); if(el) f[k] = el.value; });
     if(!String(f.name || '').trim()){ toast('The student needs a name'); return; }
+    const was = (HD.studentRecords()[route.args[0]] || {}).name || route.args[0];
+    if(sk(f.name) !== route.args[0] && hub.session()){   // a new name: renamed everywhere on the server first, so nothing keeps the old name
+      if(HD.studentRecords()[sk(f.name)]){ toast('There\'s already a student called ' + f.name.trim() + '. Add a middle name or initial.'); return; }
+      if(!confirm(`Rename ${was} to ${f.name.trim()} everywhere? Documents, cards, logs, reviews and accounts all change.`)) return;
+      hub.api('rename', {method:'POST', body: JSON.stringify({kind:'student', from: was, to: f.name.trim()})}).then(async r => {
+        await hub.pull(); const key = HD.saveStudent(r.key, f); editDetails = false; toast(`Renamed · ${r.docs} document${r.docs === 1 ? '' : 's'} updated`); location.hash = stuLink(key, 'details');
+      }).catch(e => toast(e.message));
+      return;
+    }
     const key = HD.saveStudent(route.args[0], f); editDetails = false; toast('Details saved. New documents use them.');
     if(key !== route.args[0]) location.hash = stuLink(key, 'details'); else render();
   };
