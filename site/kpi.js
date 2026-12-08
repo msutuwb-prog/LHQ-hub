@@ -8,7 +8,7 @@
 (function(G){
   const nk = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const ms = d => Date.parse(d + 'T12:00:00Z'), add = (d, n) => new Date(ms(d) + n * 864e5).toISOString().slice(0, 10), days = (a, b) => Math.round((ms(b) - ms(a)) / 864e5);
-  const dayOf = at => at ? new Date(at + 2 * 3600e3).toISOString().slice(0, 10) : '';   // Malawi time
+  const dayOf = at => at ? new Date(at + (globalThis.LHQ_TZ_MS || 7200000)).toISOString().slice(0, 10) : '';   // Malawi time
   const mins = s => { const m = String(s || '').match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
   const W3 = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], M3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const dl = d => { const x = new Date(ms(d)); return `${W3[x.getUTCDay()]} ${x.getUTCDate()} ${M3[x.getUTCMonth()]}`; };
@@ -79,7 +79,7 @@
       const reps = (ctx.treps || []).filter(x => x && nk(x.tutor) === tn);
       [...D].sort().reverse().forEach(d => { const x = reps.find(y => y.d === d), on = x ? dayOf(x.sent || x.at) : '';
         if(!x && d >= t) return;
-        if(x && on <= d){ ok++; R.push(row('ok', dl(d), 'sent ' + new Date((x.sent || x.at) + 2 * 3600e3).toISOString().slice(11, 16))); }
+        if(x && on <= d){ ok++; R.push(row('ok', dl(d), 'sent ' + new Date((x.sent || x.at) + (globalThis.LHQ_TZ_MS || 7200000)).toISOString().slice(11, 16))); }
         else { bad++; R.push(row(x ? 'bad' : 'rd', dl(d), x ? 'sent ' + dl(on) : 'not sent')); } });
       put('rep', ok, bad, R.sort((x, y) => (x.mk === 'ok') - (y.mk === 'ok'))); }
     /* SRAs given on their day, and marked within 2 days of coming back */

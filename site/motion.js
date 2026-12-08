@@ -9,7 +9,7 @@ window.MOTION = (function(){
   const on = () => get() === 'on';
   const apply = () => document.documentElement.classList.toggle('mo', on());
   function set(v){ try{ localStorage.setItem(KEY, v); }catch(e){} apply(); }
-  const today = () => { const d = new Date(Date.now() + 2 * 3600e3); return d.toISOString().slice(0, 10); };
+  const today = () => { const d = new Date(Date.now() + (globalThis.LHQ_TZ_MS || 7200000)); return d.toISOString().slice(0, 10); };
   /* first time this page opens today? (the page, not every redraw) */
   function first(key){ let o = {}; try{ o = JSON.parse(localStorage.getItem(SEEN) || '{}'); }catch(e){} const t = today();
     if(o[key] === t) return false; Object.keys(o).forEach(k => { if(o[k] !== t) delete o[k]; }); o[key] = t; try{ localStorage.setItem(SEEN, JSON.stringify(o)); }catch(e){} return true; }

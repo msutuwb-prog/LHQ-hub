@@ -37,6 +37,8 @@ import { fileURLToPath } from "node:url";
 let testDb = false;
 export const _setDbMode = v => { testDb = v; };
 const envGet = k => { try { return (globalThis.Netlify && globalThis.Netlify.env && globalThis.Netlify.env.get(k)) || process.env[k]; } catch { return process.env[k]; } };
+/* Lilongwe time (UTC+2, no summer time). One place: LHQ_TZ_HOURS changes it for a centre elsewhere. */
+const TZ_MS = (Number(envGet("LHQ_TZ_HOURS")) || 2) * 3600e3; globalThis.LHQ_TZ_MS = TZ_MS;
 const dbMode = () => testDb || !!envGet("DATABASE_URL");   // Supabase only, never Netlify Database (see netlify/lib/db.mjs)
 let moved = false;
 
@@ -618,7 +620,7 @@ async function decideReq(req, me) {
     if (!(can(me, "spend") || can(me, "acct"))) return fail("You don't have permission to record payments.", 403);
     if (cur.s !== "approved") return fail("Only an approved requisition can be marked bought.", 409);
     const cost = Math.round(+b.cost || cur.total || 0); if (!(cost > 0)) return fail("Enter what it cost.");
-    const sid = "rq" + crypto.randomBytes(5).toString("hex"), day = new Date(now + 2 * 3600e3).toISOString().slice(0, 10);
+    const sid = "rq" + crypto.randomBytes(5).toString("hex"), day = new Date(now + TZ_MS).toISOString().slice(0, 10);
     const entry = { date: day, cat: String(b.cat || "Stationery").slice(0, 40), amount: cost, what: `${item.item}${item.qty && item.qty !== "1" ? " × " + item.qty : ""} (requisition from ${rep.tutor})`, method: String(b.method || "Cash").slice(0, 30), acct: String(b.acct || "").slice(0, 30), to: String(cur.supplier || "").slice(0, 80), by: me.name, at: now, req: key };
     await writeKv("lhq_spend", old => mergeSpend(old, { [sid]: entry }, me));
     v = Object.assign({}, cur, { s: "bought", cost, spend: sid, boughtBy: me.name, boughtAt: now });
@@ -734,7 +736,7 @@ async function ttPost(req, me) {
   await act(me, "teaching", "tt.publish", `Published ${txt(b.name, 60) || stKey}'s timetable (version ${ver}): ${texts.join("; ").slice(0, 400)}`, "students", stKey);
   return json({ ok: true, ver, told });
 }
-const mwToday = () => new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);   // Malawi, UTC+2
+const mwToday = () => new Date(Date.now() + TZ_MS).toISOString().slice(0, 10);   // Malawi, UTC+2
 async function clashState() {
   const S = await sched(), cards = (await readAll("doc/")).filter(d => d && d.type === "card");
   const [res, moves, avail] = await Promise.all(["lhq_clashes", "lhq_moves", "lhq_avail"].map(k => store().get("kv/" + k, { type: "json" })));
@@ -806,7 +808,7 @@ async function tutorClashes(me) {
    Stored in kv lhq_notices: {id: {id, st (student key), name, sub, k, tutor, d, s (start), kind: abs|late, why, mins, note, by, role, at, grp, x (undone)}}.
    Absent: until the session starts. Late: until 15 minutes after. A few days: every session in the dates, one notice each (same grp). */
 const NOTICE_WHY = ["Sick", "School event", "Travel", "Other"], LATE_MINS = [10, 15, 30, 45];
-const mwNowMin = () => { const d = new Date(Date.now() + 2 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+const mwNowMin = () => { const d = new Date(Date.now() + TZ_MS); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 async function noticePost(b, me, kids, now) {
   await import("../../site/schedule.js"); await schedSet(); const S = globalThis.SCHED;
   const t = mwToday(), nowM = mwNowMin(), kid = kids.find(k => k.key === String(b.st || "")) || (kids.length === 1 ? kids[0] : null);
@@ -1071,7 +1073,7 @@ async function familyPost(req, me) {
   }
   if (b.action === "snooze") {   // remind again in 5, 10 or 15 minutes (the next 15-minute run sends it)
     if (me.role !== "student" || !kids[0]) return fail("Only the student.", 403);
-    const m = [5, 10, 15].includes(+b.m) ? +b.m : 10, mw = new Date(now + 2 * 3600e3), at = mw.getUTCHours() * 60 + mw.getUTCMinutes() + m;
+    const m = [5, 10, 15].includes(+b.m) ? +b.m : 10, mw = new Date(now + TZ_MS), at = mw.getUTCHours() * 60 + mw.getUTCMinutes() + m;
     await writeKv("lhq_plan", old => { const o = Object.assign({}, old), M = Object.assign({}, o[kids[0].key]); if (M[b.id]) M[b.id] = Object.assign({}, M[b.id], { snz: { d: mwToday(), m: at } }); o[kids[0].key] = M; return o; });
     return json({ ok: true, m });
   }
@@ -1927,7 +1929,7 @@ async function teamData(me, a0, b0) {
   const [set, bal, reqs, mus, pay, cont, enq, areps, jobs, cal, intk, cmps, kpiS] = await Promise.all(["lhq_settings", "lhq_bal", "lhq_reqs", "lhq_makeups", "lhq_pay", "lhq_content", "lhq_enq", "lhq_areps", "lhq_jobs", "lhq_cal", "lhq_intake", "lhq_cmp", "lhq_kpi"].map(k => store().get("kv/" + k, { type: "json" })));
   const docs = (await readAll("doc/")).filter(d => d && !d.del), P = (await getPeople()).filter(p => p && p.active !== false && p.role === "admin");
   const J = Object.values(((jobs || {}).items) || {}).filter(j => j && !j.del), C = Object.values(((cal || {}).items) || {}).filter(Boolean), AR = Object.values(areps || {}).filter(Boolean), E = Object.values(enq || {}).filter(x => x && !x.del && x.stage);
-  const mins = v => { const m = /^(\d{1,2}):(\d{2})/.exec(String(v || "")); return m ? +m[1] * 60 + +m[2] : 17 * 60; }, nowMin = (() => { const d = new Date(now + 2 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); })();
+  const mins = v => { const m = /^(\d{1,2}):(\d{2})/.exec(String(v || "")); return m ? +m[1] * 60 + +m[2] : 17 * 60; }, nowMin = (() => { const d = new Date(now + TZ_MS); return d.getUTCHours() * 60 + d.getUTCMinutes(); })();
   const dow = d => new Date(d + "T12:00:00Z").getUTCDay(), mon = addDaysIso(t, -((dow(t) + 6) % 7)), WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const daysIn = (a, b) => { const L = []; for (let d = a; d <= b; d = addDaysIso(d, 1)) L.push(d); return L; };
   const daily = (has, v) => { const wk = daysIn(mon, addDaysIso(mon, 6)).map((d, i) => ({ l: WD[i], st: dow(d) === 0 ? "no" : d > t ? "no" : has(d) ? "ok" : d === t ? (nowMin < mins(v) ? "wait" : "bad") : "bad" })); return wk; };
@@ -2077,7 +2079,7 @@ async function maraFor(name, as) {
 async function mara2Lib() { const M = await maraLib(); await import("../../site/mara2.js"); return { M, K: globalThis.MARAK }; }
 const famIdsOf = async st => [...new Set((await peopleWhere(p => (p.role === "student" && nk(p.name) === nk(st)) || (p.role === "parent" && (p.children || []).some(c => nk(c) === nk(st))))).map(p => p.id).concat(await idsOfFamily(nk(st))))];
 const kidsOf = me => me.role === "student" ? [me.name] : (me.children || []);
-const mwNow = () => { const d = new Date(Date.now() + 2 * 3600e3); return d.toISOString().slice(0, 16); };
+const mwNow = () => { const d = new Date(Date.now() + TZ_MS); return d.toISOString().slice(0, 16); };
 async function maraState() { const [kv, bk, lg, chg, set] = await Promise.all(["lhq_mara", "lhq_mbk", "lhq_mlog", "lhq_mchg", "lhq_settings"].map(k => store().get("kv/" + k, { type: "json" }))); return { kv: kv || {}, bk: bk || {}, lg: lg || {}, chg: chg || {}, set: set || {} }; }
 /* a change past its reply deadline: kept if anyone said no, otherwise it's applied */
 async function maraSettle(ST, M) {
@@ -2357,7 +2359,7 @@ async function calFeed(path) {
   const cards = (await readAll("doc/")).filter(d => d.type === "card");
   const t0 = new Date(Date.now() - 14 * 864e5), t1 = new Date(Date.now() + 84 * 864e5), day = d => d.toISOString().slice(0, 10), A = day(t0), Z = day(t1);
   const esc = v => String(v || "").replace(/[\\;,]/g, x => "\\" + x).replace(/\n/g, "\\n");
-  const utc = (date, mins) => { const [y, mo, d] = date.split("-").map(Number); const t = new Date(Date.UTC(y, mo - 1, d, 0, mins) - 2 * 3600e3);   // Malawi is UTC+2 all year
+  const utc = (date, mins) => { const [y, mo, d] = date.split("-").map(Number); const t = new Date(Date.UTC(y, mo - 1, d, 0, mins) - TZ_MS);   // Malawi is UTC+2 all year
     return t.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); };
   const now = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), ev = [], uid = s => String(s).replace(/[^a-z0-9-]/gi, "").slice(0, 80);
   const timed = (id, date, a, b, sum, loc, desc) => ev.push(["BEGIN:VEVENT", `UID:${uid(id)}@lhq-hub`, `DTSTAMP:${now}`, `DTSTART:${utc(date, a)}`, `DTEND:${utc(date, b)}`, `SUMMARY:${esc(sum)}`, loc ? `LOCATION:${esc(loc)}` : "", desc ? `DESCRIPTION:${esc(desc)}` : "", "END:VEVENT"].filter(Boolean).join("\r\n"));
@@ -3404,7 +3406,7 @@ let pushSender = null;
 export const _setPushSender = f => { pushSender = f; };
 const vapidKeys = () => ({ pub: envGet("LHQ_VAPID_PUBLIC") || "", priv: envGet("LHQ_VAPID_PRIVATE") || "" });
 const kindsFor = p => (staff(p) ? PUSH_KINDS.staff : []).concat(isTutor(p) ? PUSH_KINDS.tutor.filter(k => !(staff(p) && ["notice", "job", "cal", "ann"].includes(k[0]))) : []).concat(p.role === "student" || p.role === "parent" ? PUSH_KINDS.family.filter(k => !(p.role === "parent" && k[0] === "sreport")) : []);
-const mwHM = () => { const d = new Date(Date.now() + 2 * 3600e3); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
+const mwHM = () => { const d = new Date(Date.now() + TZ_MS); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
 const inQuiet = (q, t = mwHM()) => { const [a, b] = q || ["21:00", "07:00"]; return a <= b ? t >= a && t < b : t >= a || t < b; };
 async function sendPush(sub, payload) {
   if (pushSender) return pushSender(sub, payload);
@@ -3484,9 +3486,9 @@ export async function pushTick(context, at = Date.now()) {
   try { const { M } = await mara2Lib(); await maraSettle(await maraState(), M); } catch (e) { console.error("mara settle", e); }   // live changes past their reply deadline are applied on time, not on the next visit
   site = (context && context.deploy && context.deploy.context) || "production"; if (context && context.site) siteName = context.site.name || siteName;
   storeOnDb = await usesDbStore();
-  { const mw0 = new Date(at + 2 * 3600e3); if (mw0.getUTCMinutes() < 15 && [6, 9, 12, 15].includes(mw0.getUTCHours())) await fxDaily(false).catch(() => null); }   // the bank rate, early, with retries
+  { const mw0 = new Date(at + TZ_MS); if (mw0.getUTCMinutes() < 15 && [6, 9, 12, 15].includes(mw0.getUTCHours())) await fxDaily(false).catch(() => null); }   // the bank rate, early, with retries
   const k = vapidKeys(); if ((!k.pub || !k.priv) && !pushSender) return { skipped: "no keys" };
-  const mw = new Date(at + 2 * 3600e3), h = mw.getUTCHours(), t = mw.toISOString().slice(0, 10), sent = [], nowM = h * 60 + mw.getUTCMinutes(), top = mw.getUTCMinutes() < 15;   // runs every 15 minutes: the first run of each hour is the top
+  const mw = new Date(at + TZ_MS), h = mw.getUTCHours(), t = mw.toISOString().slice(0, 10), sent = [], nowM = h * 60 + mw.getUTCMinutes(), top = mw.getUTCMinutes() < 15;   // runs every 15 minutes: the first run of each hour is the top
   const log = (await store().get("kv/lhq_pushlog", { type: "json" })) || {}, mark = {};
   const once = async (key, fn) => { if (log[key] || mark[key]) return; mark[key] = 1; await fn(); sent.push(key); };
   const all = (await store().get("kv/lhq_push", { type: "json" })) || {}, ppl = await getPeople();

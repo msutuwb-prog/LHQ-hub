@@ -415,8 +415,8 @@
   }
   function pwDir(err){
     const box = overlay();
-    box.innerHTML = backL() + head('Director password', 'Nobody else can reset the Director\'s password. Use the setup code: the first 8 characters of LHQ_SECRET in Netlify.') + errBox(err) +
-      `<label class="hub-l">Setup code<input class="hub-in" id="hubDc" maxlength="8" autocapitalize="off" autocomplete="off" spellcheck="false"></label><button class="hub-go" data-k="go">Continue</button>`;
+    box.innerHTML = backL() + head('Director password', 'Use one of your recovery codes. Not made any yet? Use the setup code.') + errBox(err) +
+      `<label class="hub-l">Recovery code<input class="hub-in" id="hubDc" maxlength="9" autocapitalize="characters" autocomplete="off" spellcheck="false"></label><button class="hub-go" data-k="go">Continue</button>`;
     wire(box, {back:() => pwForgot(), go:async () => {
       busy(box, true);
       try{ const r = await post('dircode', {code:box.querySelector('#hubDc').value}); if(!r.ok) return pwDir(r.j.error); pwChoose(r.j.ticket, r.j.person, 'reset'); }

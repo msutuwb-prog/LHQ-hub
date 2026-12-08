@@ -15,7 +15,7 @@ window.PROF = (function(){
   const firstN = n => window.lhqFirst ? lhqFirst(n) : String(n || '').trim().split(/\s+/)[0];
   const meP = () => (window.HD && HD.me ? HD.me() : ((window.hub && hub.session && hub.session()) || {}).me) || {};
   const all = () => (window.HD && HD.store ? HD.store.get('lhq_prof', {}) : {}) || {};
-  const todayISO = () => { const d = new Date(Date.now() + 2 * 3600e3); return d.toISOString().slice(0, 10); };
+  const todayISO = () => { const d = new Date(Date.now() + (globalThis.LHQ_TZ_MS || 7200000)); return d.toISOString().slice(0, 10); };
   const dobText = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? `${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}` : '';
   const dayMon = d => d ? `${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]}` : '';
   const ageOn = (dob, d) => { const a = +d.slice(0, 4) - +dob.slice(0, 4); return d.slice(5) < dob.slice(5) ? a - 1 : a; };

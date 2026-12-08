@@ -11,7 +11,7 @@ import { one, q, newId } from "./db.mjs";
 import { writeTx } from "./records.mjs";
 
 export const MAX_FAILS = 5, LOCK_MIN = 15, KEEP_DAYS = 30, SHORT_HOURS = 12, CODE_DAYS = 7;
-const secret = () => process.env.LHQ_SECRET || "test-secret";
+const secret = () => { const v = process.env.LHQ_SECRET || ""; if (!v) throw new Error("LHQ_SECRET is not set"); return v; };
 const b64 = b => Buffer.from(b).toString("base64url");
 export function sign(payload) { const body = b64(JSON.stringify(payload)); return body + "." + crypto.createHmac("sha256", secret()).update(body).digest("base64url"); }
 export function unsign(token) {
@@ -189,15 +189,38 @@ export async function useCode({ code, ip }) {
   }).then(r => { if (r.err) throw r.err; return r; });
 }
 
-/* the Director's forgotten password */
+/* the Director's forgotten password (6 Dec): one-time recovery codes the Director makes in My account, kept as hashes.
+   Until the first set is made, the setup code (first 8 characters of LHQ_SECRET) still works; once codes exist it doesn't,
+   so the secret that signs every sign-in is never needed again. */
+const recHash = c => crypto.createHmac("sha256", secret()).update("rec:" + cleanCode(c)).digest("hex");
+export async function recoveryState() {
+  const row = await one("SELECT value FROM settings WHERE key = 'recovery' AND NOT del", []);
+  const L = (row && row.value && row.value.codes) || [];
+  return { made: !!L.length, left: L.filter(x => !x.used).length, at: (row && row.value && row.value.at) || null };
+}
+export async function makeRecovery(me) {
+  if (me.role !== "director") no("Only the Director makes recovery codes.", 403);
+  const codes = Array.from({ length: 8 }, () => { let c = ""; for (let i = 0; i < 8; i++) c += CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]; return c; });
+  const v = { codes: codes.map(c => ({ h: recHash(c), used: null })), at: new Date().toISOString(), by: me.id };
+  await writeTx(async T => {
+    const row = await T.one("SELECT id FROM settings WHERE key = 'recovery'");
+    if (row) await T.q("UPDATE settings SET value = $2, del = false WHERE id = $1", [row.id, JSON.stringify(v)]);
+    else await T.q("INSERT INTO settings (id, key, scope, value) VALUES ($1, 'recovery', 'staff', $2)", [newId("se"), JSON.stringify(v)]);
+  });
+  return { codes: codes.map(fmtCode), at: v.at };
+}
 export async function directorCode({ code, ip }) {
   return writeTx(async T => {
     const row = await T.one("SELECT * FROM settings WHERE key = 'recover_fails'"), f = (row && row.value) || { n: 0, until: 0 };
-    if (f.until > Date.now()) no(`Too many wrong setup codes. Try again in ${Math.ceil((f.until - Date.now()) / 60000)} minutes.`, 429);
-    const ok = same(String(code || "").trim(), secret().slice(0, 8));
+    if (f.until > Date.now()) no(`Too many wrong codes. Try again in ${Math.ceil((f.until - Date.now()) / 60000)} minutes.`, 429);
+    const rec = await T.one("SELECT * FROM settings WHERE key = 'recovery' AND NOT del"), L = (rec && rec.value && rec.value.codes) || [];
+    let ok = false, used = -1;
+    if (L.length) { const h = recHash(code); used = L.findIndex(x => !x.used && same(x.h, h)); ok = used >= 0; }
+    else ok = same(String(code || "").trim(), secret().slice(0, 8));
     const next = ok ? { n: 0, until: 0 } : (f.n + 1 >= MAX_FAILS ? { n: 0, until: Date.now() + LOCK_MIN * 60000 } : { n: f.n + 1, until: 0 });
     if (row) await T.q("UPDATE settings SET value = $2 WHERE id = $1", [row.id, JSON.stringify(next)]); else await T.q("INSERT INTO settings (id, key, scope, value) VALUES ($1, 'recover_fails', 'staff', $2)", [newId("se"), JSON.stringify(next)]);
-    if (!ok) return { err: new AuthError("That setup code is wrong. It's the first 8 characters of LHQ_SECRET in Netlify.", 403) };
+    if (!ok) return { err: new AuthError(L.length ? "That recovery code is wrong or already used." : "That setup code is wrong.", 403) };
+    if (used >= 0) { const v = Object.assign({}, rec.value, { codes: L.map((x, i) => i === used ? Object.assign({}, x, { used: new Date().toISOString() }) : x) }); await T.q("UPDATE settings SET value = $2 WHERE id = $1", [rec.id, JSON.stringify(v)]); }
     const p = await T.one("SELECT * FROM people WHERE role = 'director' AND NOT del ORDER BY created_at LIMIT 1");
     if (!p) no("There is no Director yet.", 404);
     return { ticket: ticket(p, "recover"), person: brief(p) };
@@ -245,6 +268,8 @@ export async function firstDirector({ name, username, password, code, keep, ua }
 /* ---------- my account ---------- */
 export async function account(me, b, ua) {
   const a = b.action;
+  if (a === "recovery") return recoveryState();
+  if (a === "newrecovery") return makeRecovery(me);
   if (a === "devices") return { devices: (await q("SELECT id, label, keep, last_used, created_at FROM devices WHERE person_id = $1 AND revoked_at IS NULL ORDER BY last_used DESC", [me.id])).map(d => Object.assign(d, { me: d.id === me.device })) };
   return writeTx(async T => {
     const p = await T.one("SELECT * FROM people WHERE id = $1", [me.id]);

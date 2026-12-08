@@ -28,7 +28,7 @@
   /* the notice given for an absence, in hours before the session */
   function noticeH(e, notices, startMin){
     const n = Object.values(notices || {}).find(x => x && !x.x && x.kind === 'abs' && x.d === e.d && nk(x.st) === nk(String(e.k || '').split('|')[0]) && (!x.sub || nk(x.sub) === nk(e.sub)));
-    if(!n || !n.at) return null; const [y, m, d] = e.d.split('-').map(Number), at = Date.UTC(y, m - 1, d) + ((startMin != null ? startMin : 8 * 60) - 120) * 60000;   // Malawi is UTC+2
+    if(!n || !n.at) return null; const [y, m, d] = e.d.split('-').map(Number), at = Date.UTC(y, m - 1, d) + ((startMin != null ? startMin : 8 * 60)) * 60000 - (globalThis.LHQ_TZ_MS || 7200000);   // Malawi is UTC+2
     return (at - n.at) / 3600e3;
   }
   function reasonOf(e, R, notices){
@@ -71,7 +71,7 @@
     if(G.TPAY && ctx.pay){ const months = []; for(let m = a.slice(0, 7); m <= b.slice(0, 7); m = (() => { const d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 1)); return d.toISOString().slice(0, 7); })()) months.push(m);
       G.TPAY.tutors({entries: ctx.entries, cards, pay: ctx.pay}).forEach(tu => months.forEach(m => { const s = G.TPAY.shown(Object.assign({}, ctx, {cards}), tu, m); if(s && s.total) T(tu).pay += s.total; })); }
     /* cost us: settlements made in the range, the tutor's share */
-    Object.entries(ctx.settle || {}).forEach(([k, st]) => { if(!st || !st.at) return; const d = new Date(st.at + 2 * 3600e3).toISOString().slice(0, 10); if(d < a || d > b) return;
+    Object.entries(ctx.settle || {}).forEach(([k, st]) => { if(!st || !st.at) return; const d = new Date(st.at + (globalThis.LHQ_TZ_MS || 7200000)).toISOString().slice(0, 10); if(d < a || d > b) return;
       const c = cards.find(x => x.id === k.split('|')[0]), sub = (c && (c.subjects || []).find(x => nk(x.name) === k.split('|')[1])) || {}, co = cost(st); if(!co.tn || !sub.tutor) return;
       const x = T(sub.tutor); x.costN += co.tn; x.cost += co.tamt; x.rows.push({st: c.student, sub: sub.name, n: co.tn, amt: co.tamt, d}); });
     return [...out.values()].map(x => Object.assign(x, {inAmt: Math.round(x.inAmt), pay: Math.round(x.pay), margin: Math.round(x.inAmt - x.pay), net: Math.round(x.inAmt - x.pay - x.cost)})).sort((p, q) => q.net - p.net);
@@ -81,7 +81,7 @@
   function payLines(ctx, tutor, m, place, R0){
     const R = rules(ctx.set); if(!R.pay) return [];
     const tn = nk(tutor), cards = (ctx.cards || []), L = [];
-    Object.entries(ctx.settle || {}).forEach(([k, st]) => { if(!st || !st.at || new Date(st.at + 2 * 3600e3).toISOString().slice(0, 7) !== m) return;
+    Object.entries(ctx.settle || {}).forEach(([k, st]) => { if(!st || !st.at || new Date(st.at + (globalThis.LHQ_TZ_MS || 7200000)).toISOString().slice(0, 7) !== m) return;
       const c = cards.find(x => x.id === k.split('|')[0]), sub = c && (c.subjects || []).find(x => nk(x.name) === k.split('|')[1]); if(!sub || nk(sub.tutor) !== tn) return;
       const co = cost(st); for(let i = 0; i < co.tn; i++) L.push({st: c.student, sub: sub.name, v: +st.v || 0}); });
     const free = Math.max(0, +R.free || 0), use = L.slice(free); if(!use.length) return [];

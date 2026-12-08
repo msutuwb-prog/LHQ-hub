@@ -20,7 +20,7 @@ export function visible(table, me) {
   const or = (...xs) => "(" + xs.filter(Boolean).join(" OR ") + ")";
   const none = "false";
   switch (table) {
-    case "settings": return staff ? (canPay(me) ? "true" : "scope <> 'pay'") : "scope = 'all'";
+    case "settings": return (staff ? (canPay(me) ? "true" : "scope <> 'pay'") : "scope = 'all'") + " AND key NOT LIKE 'recover%'";   // recovery codes never leave the server
     case "people": return staff ? "true" : or("id = $1", "role IN ('director','admin','tutor','bdo')",
       tut && `id IN (SELECT person_id FROM students WHERE id IN (${TS}))`, me.role === "parent" && `id IN (SELECT person_id FROM students WHERE id IN (${SS}))`);
     case "devices": return "person_id = $1";

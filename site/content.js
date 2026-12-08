@@ -38,7 +38,7 @@
     const open = Object.values(P || {}).filter(p => p && !p.del && p.syl === s.id && p.type === ty.id && p.st !== 'approved').length; return {n: U.length, ok: U.filter(u => A.has(nk(u))).length, open}; }
 
   /* the content KPIs for a tutor in a range [a, b]: on time, quality, approved first time, fix speed (days) */
-  const dayOf = at => at ? new Date(at + 2 * 3600e3).toISOString().slice(0, 10) : '';
+  const dayOf = at => at ? new Date(at + (globalThis.LHQ_TZ_MS || 7200000)).toISOString().slice(0, 10) : '';
   function kpis(P, tutor, a, b, t){ const L = Object.values(P || {}).filter(p => p && !p.del && nk(p.tutor) === nk(tutor));
     const due = L.filter(p => p.due && p.due >= a && p.due <= b && p.due <= t), onT = due.filter(p => (p.sub || []).length && dayOf(p.sub[0]) <= p.due);
     const ok = L.filter(p => p.st === 'approved' && p.okAt && dayOf(p.okAt) >= a && dayOf(p.okAt) <= b), stars = ok.map(p => +((p.rev || []).slice(-1)[0] || {}).stars || 0).filter(Boolean);

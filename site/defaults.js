@@ -28,7 +28,7 @@ const DEFAULT_SETTINGS = {
   districts: DEFAULT_DISTRICTS.join('\n'),
   methods: ['Bank transfer','Airtel Money','TNM Mpamba','Cash','Cheque'].join('\n'),
   includes: ['Success Planner','Success Coaching','Progress Reports','Study Guides','Daily Assessments','Online Resource Hub'].join('\n'),
-  tutors: ['Catherine Mkwinda','Emmanuel Mkwamba','Ungweru Kaonga','Mayamiko Goliati','Maureen Story','Wanangwa Msutu'].join('\n'),
+  tutors: '',   // extra tutor names without an account; everyone who teaches and can sign in is listed anyway
   grades: ['A*','A','B','C','D','E','F','G','U'].join('\n'),
   gradeBasis: ['End of term results','Mid-term results','Mock exam','Class test','School report','Checkpoint results','LHQ assessment','Parent or student estimate'].join('\n'),
   sessionLengths: ['30 minutes','45 minutes','1 hour','1.5 hours','2 hours'].join('\n')

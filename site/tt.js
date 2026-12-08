@@ -9,7 +9,7 @@ window.TT = (function(){
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const S = () => window.SCHED, nk = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  const today = () => (window.HD && HD.today) ? HD.today() : new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
+  const today = () => (window.HD && HD.today) ? HD.today() : new Date(Date.now() + (globalThis.LHQ_TZ_MS || 7200000)).toISOString().slice(0, 10);
   const monOf = d => S().addDays(d, -((S().parse(d).getDay() + 6) % 7));
   const dcOf = d => S().dayCode(d);
   const dl = d => d ? `${DN[dcOf(d)]} ${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]}` : '';
@@ -87,7 +87,7 @@ window.TT = (function(){
   const clsOfKind = k => k === 'cancel' ? 'cx' : (k === 'add') ? 'ad' : 'ch';
   function changesHTML(L, o = {}){
     if(!L.length) return '';
-    return `<div class="h2">${e(o.title || 'Changes this week')} <em>${L.length}</em></div><div class="card"><ul class="tt-chg">${L.map(x => `<li class="${x.cls || clsOfKind(x.kind)}${x.draft ? ' dr' : ''}">${e(x.text)}${x.draft ? ' <span class="tt-dtag">Draft</span>' : ''}<small>${[x.why, x.by, x.at ? dshort(new Date(x.at + 2 * 3600e3).toISOString().slice(0, 10)) : ''].filter(Boolean).map(e).join(' · ')}</small></li>`).join('')}</ul></div>`;
+    return `<div class="h2">${e(o.title || 'Changes this week')} <em>${L.length}</em></div><div class="card"><ul class="tt-chg">${L.map(x => `<li class="${x.cls || clsOfKind(x.kind)}${x.draft ? ' dr' : ''}">${e(x.text)}${x.draft ? ' <span class="tt-dtag">Draft</span>' : ''}<small>${[x.why, x.by, x.at ? dshort(new Date(x.at + (globalThis.LHQ_TZ_MS || 7200000)).toISOString().slice(0, 10)) : ''].filter(Boolean).map(e).join(' · ')}</small></li>`).join('')}</ul></div>`;
   }
 
   /* ---------- LHQ's page: Students › a student › Timetable ---------- */
@@ -114,7 +114,7 @@ window.TT = (function(){
     const {M, chg, items, D} = staffModel(s), v = (ttAll().v || {})[key], n = (items.length + (D.brk ? 1 : 0));
     const ed = ST.edit && may();
     const sel = `<select class="in tt-wk" id="ttWeek" aria-label="Which week">${[['this','This week · ' + dshort(monOf(today())) + ' – ' + dshort(S().addDays(monOf(today()), 6))],['next','Next week · ' + dshort(S().addDays(monOf(today()), 7))],['n2','In 2 weeks · ' + dshort(S().addDays(monOf(today()), 14))],['usual','The usual week']].map(([k, l]) => `<option value="${k}"${ST.week === k ? ' selected' : ''}>${l}</option>`).join('')}${/^\d{4}/.test(ST.week) ? `<option value="${ST.week}" selected>Week of ${dshort(monOf(ST.week))}</option>` : ''}<option value="pick">Pick a week…</option></select>`;
-    return `<div class="tt-top"><div><span class="tt-stamp">Tentative · ${v ? `version ${v.n} · published ${dshort(new Date(v.at + 2 * 3600e3).toISOString().slice(0, 10))}` : 'not published yet'}</span>${ed ? ` <span class="tt-stamp ed">Editing · version ${(v ? v.n : 0) + 1} draft</span>` : ''}</div>
+    return `<div class="tt-top"><div><span class="tt-stamp">Tentative · ${v ? `version ${v.n} · published ${dshort(new Date(v.at + (globalThis.LHQ_TZ_MS || 7200000)).toISOString().slice(0, 10))}` : 'not published yet'}</span>${ed ? ` <span class="tt-stamp ed">Editing · version ${(v ? v.n : 0) + 1} draft</span>` : ''}</div>
       <div class="tt-acts">${sel}<button class="btn sm" data-ttdl>Download</button>${v ? '<button class="btn sm" data-tthist>History</button>' : ''}${may() ? `<button class="btn sm ${ed ? '' : 'n'}" data-ttedit>${ed ? 'Done' : 'Edit'}</button>` : ''}</div></div>
       ${ed ? `<div class="tt-edbar"><button class="btn sm" data-tttimes>Times and breaks</button><button class="btn sm" data-ttadd>+ Add a session</button><span class="note" style="margin:0">Tap a session to move, swap, edit or cancel it.</span></div>` : ''}
       <div class="card pad tt-card">${gridHTML(M, {edit: ed, dayI: ST.dayI})}</div>
@@ -333,7 +333,7 @@ window.TT = (function(){
   function openHistory(){
     const s = stuOf(ST.key), v = (ttAll().v || {})[s.key]; if(!v) return;
     openSheet(`<div class="hx"><h3>History</h3><button class="ib" data-close>✕</button></div><p class="sp">${e(s.name)} · every published version is kept</p>
-      <div class="card">${(v.hist || []).map(h => `<div class="it" style="align-items:flex-start"><span class="tt-n">${h.n}</span><span class="t"><b>${dshort(new Date(h.at + 2 * 3600e3).toISOString().slice(0, 10))} · ${e(h.by)}</b><small>${(h.items || []).map(e).join('<br>')}</small><small>${h.told && h.told.length ? 'Told: ' + h.told.map(t => t === 'family' ? 'the family' : e(t)).join(', ') : 'Nobody had the app yet'}</small></span></div>`).join('')}</div>`);
+      <div class="card">${(v.hist || []).map(h => `<div class="it" style="align-items:flex-start"><span class="tt-n">${h.n}</span><span class="t"><b>${dshort(new Date(h.at + (globalThis.LHQ_TZ_MS || 7200000)).toISOString().slice(0, 10))} · ${e(h.by)}</b><small>${(h.items || []).map(e).join('<br>')}</small><small>${h.told && h.told.length ? 'Told: ' + h.told.map(t => t === 'family' ? 'the family' : e(t)).join(', ') : 'Nobody had the app yet'}</small></span></div>`).join('')}</div>`);
   }
 
   /* ---------- download: PDF (print) or image, A4 landscape, LHQ letterhead ---------- */
@@ -410,7 +410,7 @@ window.TT = (function(){
   function famPage(k, isParent, crumbH){
     const usual = FS.week === 'u', {M, chg, T} = famModel(k, usual), m0 = monOf(today());
     return `${crumbH || ''}<div class="ph"><div class="tt"><h1>Timetable</h1><p>${e(k.name)}${k.level ? ' · ' + e(k.level) : ''}</p></div></div>
-      <div class="tt-top"><span class="tt-stamp">Tentative${T.ver ? ` · version ${T.ver} · ${dshort(new Date(T.at + 2 * 3600e3).toISOString().slice(0, 10))}` : ''}</span><div class="tt-acts"><select class="in tt-wk" id="ttFWeek" aria-label="Which week">${[[0,'This week · ' + dshort(m0)],[1,'Next week · ' + dshort(S().addDays(m0, 7))],[2,'In 2 weeks'],[3,'In 3 weeks'],['u','The usual week']].map(([v, l]) => `<option value="${v}"${String(FS.week) === String(v) ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="btn sm" data-ttfdl>Download</button></div></div>
+      <div class="tt-top"><span class="tt-stamp">Tentative${T.ver ? ` · version ${T.ver} · ${dshort(new Date(T.at + (globalThis.LHQ_TZ_MS || 7200000)).toISOString().slice(0, 10))}` : ''}</span><div class="tt-acts"><select class="in tt-wk" id="ttFWeek" aria-label="Which week">${[[0,'This week · ' + dshort(m0)],[1,'Next week · ' + dshort(S().addDays(m0, 7))],[2,'In 2 weeks'],[3,'In 3 weeks'],['u','The usual week']].map(([v, l]) => `<option value="${v}"${String(FS.week) === String(v) ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="btn sm" data-ttfdl>Download</button></div></div>
       <div class="card pad tt-card">${gridHTML(M, {dayI: FS.dayI})}</div>${usual ? '' : changesHTML(chg)}
       <p class="note">Times can change. When they do, you get a message and the change shows here.</p>`;
   }
