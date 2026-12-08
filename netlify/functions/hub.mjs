@@ -932,7 +932,7 @@ async function stuView(key, me) {
 async function familyData(me, opt = {}) {
   const kids = opt.kids || await familyOf(me);
   if (!kids.length) return { kids: [] };
-  await import("../../site/schedule.js"); await import("../../site/sra.js"); const S = globalThis.SCHED, SR = globalThis.SRA, TTD = await ttKv(); S.useTT(TTD); S.useSet((await store().get("kv/lhq_settings", { type: "json" })) || {});
+  await import("../../site/schedule.js"); await import("../../site/sra.js"); const S = globalThis.SCHED, SR = globalThis.SRA, TTD = await ttKv(); S.useTT(TTD); S.useSet((await store().get("kv/lhq_settings", { type: "json" })) || {}); await sraSetup(SR);
   const t = mwToday(), docs = (await readAll("doc/")).filter(d => d && !d.del), cards = docs.filter(d => d.type === "card"), ttOnF = opt.staff || await gOn("tt", me);
   const [logs, conf, done, moves, mus, sreps, nts, set, focus, plan] = await Promise.all(["lhq_logs", "lhq_confirmer", "lhq_sradone", "lhq_moves", "lhq_makeups", "lhq_sreports", "lhq_notices", "lhq_settings", "lhq_focus", "lhq_plan"].map(k => store().get("kv/" + k, { type: "json" })));
   await import("../../site/sreport.js"); const SP = globalThis.SREP;
@@ -953,9 +953,9 @@ async function familyData(me, opt = {}) {
     const answers = canConfirm ? sessions.filter(e => e.st === "disputed" && e.cf && e.cf.step === "student") : [];
     /* SRAs given and not yet handed in, and the take-home pack from its hand-over day (the pack's sheets stay listed, done or not, until a week after the last one) */
     const sraIts = S.items(cards, t, 45).filter(it => nk(it.st) === kid.key && subOk(it.sub));
-    const allS = SR.build(sraIts.map(it => ({ k: it.k, days: it.days, a: it.pa, b: it.b, st: it.st, sub: it.sub, periods: it.periods })), ent, t);
+    const allS = SR.build(sraIts.map(it => ({ k: it.k, days: it.days, a: it.pa, b: it.b, st: it.st, sub: it.sub, periods: it.periods, x: it.x })), ent, t);
     const sras = allS.filter(x => x.pack ? x.pack.on <= t && SR.add(x.doOn, 7) >= t : x.given && x.status !== "in").map(x => { const id = [x.k, x.topic, x.stage].join("|"), dn = (done || {})[id];
-        return Object.assign({ id, sub: x.sub, topic: x.topic, label: x.label, stage: x.stage, doOn: x.doOn, due: x.due, status: x.status, lateBy: x.lateBy || 0, done: !!dn || x.status === "in", why: (dn && dn.why) || "", wd: SR.lateDefault(x.due) },
+        return Object.assign({ id, sub: x.sub, topic: x.topic, label: x.label, rl: x.rl, runup: x.runup || false, stage: x.stage, doOn: x.doOn, due: x.due, status: x.status, lateBy: x.lateBy || 0, done: !!dn || x.status === "in", why: (dn && dn.why) || "", wd: SR.lateDefault(x.due) },
           x.pack ? { pack: { on: x.pack.on, out: !!x.pack.out, from: x.from || null }, self: dn && dn.sc != null ? { sc: dn.sc, mx: dn.mx || 10 } : null, score: x.score } : {}); });
     /* absence and late notices: on each session they cover (only live ones: not undone) */
     const told = Object.values(nts || {}).filter(n => n && !n.x && n.st === kid.key && n.d >= S.addDays(t, -14));
@@ -1023,7 +1023,7 @@ async function familyData(me, opt = {}) {
         n: ent.filter(e => e.ty === "s" && e.n).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 8).map(e => ({ d: e.d, sub: e.sub, n: e.n })) },
       terms: (set && set.terms) || null, payDates: (set && set.payDates) || {}, payInfo: ["bank", "accname", "branch", "accno", "mobile", "phone", "email"].reduce((o, k) => (o[k] = (set && set[k]) || SETTINGS_DEFAULT[k] || "", o), {}) };
     if (extra.hist && me.role === "parent") extra.hist.s = ent.filter(e => e.ty === "s").map(e => [e.d, e.sub, e.a || "attended", e.tp || [], e.cb || ""]);
-    return Object.assign({}, kid, extra, { exam, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, week, tt, changes, makeups, pay, report, marks, coming, lhqPhone: String((set && set.phone) || SETTINGS_DEFAULT.phone).replace(/\D/g, "") });
+    return Object.assign({}, kid, extra, { exam, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, secure: SR.topics(allS).filter(o => o.secure).map(o => ({ sub: o.sub, topic: o.topic })), week, tt, changes, makeups, pay, report, marks, coming, lhqPhone: String((set && set.phone) || SETTINGS_DEFAULT.phone).replace(/\D/g, "") });
   })) };
 }
 async function familyGet(me) {
@@ -1036,7 +1036,8 @@ async function familyGet(me) {
     (fd.kids || []).forEach(k => { k.lss = Object.values(X.steps || {}).filter(x => x && !x.del && x.st === k.key && ["student", "parent"].includes(x.who) && (!x.done || x.done.at > Date.now() - 7 * 864e5)).map(x => ({ id: x.id, t: x.t, who: x.who, d: x.d, by: x.by, done: x.done || null }));
       k.bys = { items: Array.isArray(ST.bys) ? ST.bys : null, got: (X.bys || {})[k.key] || {} }; }); }
   { const LN = Object.values(((await store().get("kv/lhq_lsc", { type: "json" })) || {}).notes || {}).filter(x => x && x.at > Date.now() - 30 * 864e5); (fd.kids || []).forEach(k => { k.lsn = LN.filter(x => x.st === k.key).sort((a, b) => b.at - a.at).slice(0, 3); }); }
-  return json(Object.assign({ me: pub(me), mine: (PR["p:" + nk(me.name)] || {}).me || {}, today: mwToday(), now: Date.now(), cal: { link: calPath(me.id, co.v), inc: Object.assign({}, CAL_DEF, co.inc || {}) } }, fd));
+  const SL = (((await store().get("kv/lhq_settings", { type: "json" })) || {}).sraLate) || null;
+  return json(Object.assign({ me: pub(me), mine: (PR["p:" + nk(me.name)] || {}).me || {}, today: mwToday(), now: Date.now(), sraLate: SL, cal: { link: calPath(me.id, co.v), inc: Object.assign({}, CAL_DEF, co.inc || {}) } }, fd));
 }
 async function familyPost(req, me) {
   if (!["student", "parent"].includes(me.role)) return fail("This part is for students and parents.", 403);
@@ -1188,7 +1189,14 @@ async function setConfirmer(req, me) {
    kv lhq_kpi: {obs: {id: {tutor, d, st, sub, md, c: {criterion: 1–5}, n, by, at}}, rev: {"tutor|YYYY-MM": {note, focus, until, by, at, seen}},
    left: {"student|subject|periodEnd": {why, by, at}}}. The Director writes; a tutor marks their own review seen.
    A tutor gets their own figures (Week and Month) only when the Director switches it on. */
-async function kpiLib() { await import("../../site/schedule.js"); await schedSet(); await import("../../site/sra.js"); await import("../../site/examdata.js"); await import("../../site/exams.js"); await import("../../site/sreport.js"); await import("../../site/kpi.js"); return globalThis.KPI; }
+/* SRAs on the server: the late reasons and Secure mark from Settings, and each subject's first paper for the run-up */
+async function sraSetup(SR, set) {
+  set = set || (await store().get("kv/lhq_settings", { type: "json" })) || {}; SR.setConf(set.sraLate || {});
+  await import("../../site/examdata.js"); await import("../../site/exams.js"); const EX = globalThis.EXAMS, TG = (await store().get("kv/lhq_targets", { type: "json" })) || {}, t = mwToday(), memo = new Map();
+  SR.useExams(it => { if (memo.has(it.k)) return memo.get(it.k); let v = null; try { const c = EX.choice(it.k, TG, it.x); if (c && c.code) { const p = EX.firstPaper(c, set, t); v = p ? p.a : null; } } catch (e) {} memo.set(it.k, v); return v; });
+  return SR;
+}
+async function kpiLib() { await import("../../site/schedule.js"); await schedSet(); await import("../../site/sra.js"); await import("../../site/examdata.js"); await import("../../site/exams.js"); await sraSetup(globalThis.SRA); await import("../../site/sreport.js"); await import("../../site/kpi.js"); return globalThis.KPI; }
 async function kpiCtx() {
   const [logs, reps, mus, sr, tg, kp, set] = await Promise.all(["lhq_logs", "lhq_treps", "lhq_makeups", "lhq_sreports", "lhq_targets", "lhq_kpi", "lhq_settings"].map(k => store().get("kv/" + k, { type: "json" })));
   const cards = (await readAll("doc/")).filter(d => d.type === "card" && !d.del);
@@ -2454,8 +2462,8 @@ async function calFeed(path) {
       .forEach(x => timed("mu-" + x.id, x.d, S.mins(x.s), S.mins(x.e), `Make-up · ${x.st} · ${x.sub}${x.status === "ok" ? "" : " (waiting for LHQ)"}`, "LHQ"));
     const logs = (await store().get("kv/lhq_logs", { type: "json" })) || {}, E = Object.values(logs.e || {}).filter(e => e && !e.x && nk(e.tutor || "") === nk(p.name));
     E.filter(e => e.ty === "a" && e.d >= A && e.d <= Z).forEach(e => allday("as-" + e.id, e.d, `Assessment · ${e.st} · ${e.sub}`, (e.tp || []).join(", ")));
-    await import("../../site/sra.js"); const SR = globalThis.SRA, items = S.items(cards.filter(c => (c.subjects || []).some(x => nk(x.tutor) === nk(p.name))), mwToday(), 45).filter(it => nk(it.tutor) === nk(p.name));
-    const L = SR.build(items.map(it => ({ k: it.k, days: it.days, a: it.pa, b: it.b, st: it.st, sub: it.sub, periods: it.periods })), Object.values(logs.e || {}).filter(e => e && !e.x), mwToday()), by = {};
+    await import("../../site/sra.js"); const SR = await sraSetup(globalThis.SRA), items = S.items(cards.filter(c => (c.subjects || []).some(x => nk(x.tutor) === nk(p.name))), mwToday(), 45).filter(it => nk(it.tutor) === nk(p.name));
+    const L = SR.build(items.map(it => ({ k: it.k, days: it.days, a: it.pa, b: it.b, st: it.st, sub: it.sub, periods: it.periods, x: it.x })), Object.values(logs.e || {}).filter(e => e && !e.x), mwToday()), by = {};
     L.filter(x => x.giveOn && x.giveOn >= mwToday() && x.giveOn <= Z && !x.pack).forEach(x => { (by[x.giveOn] = by[x.giveOn] || []).push(x); });
     Object.entries(by).forEach(([d, X]) => allday("sra-" + nk(p.name) + "-" + d, d, `SRAs to give · ${X.length}`, X.map(x => `${x.st} · ${x.topic} ${x.stage ? "R" + x.stage : "LD"}`).join("\n")));
     /* follow-ups still open, on their date */
@@ -3781,9 +3789,9 @@ export async function pushTick(context, at = Date.now()) {
   const remH = (pid, kind, dflt) => { const v = (((all[pid] || {}).prefs || {}).rem || {})[kind]; return v === undefined || v === "" ? dflt : v === "off" ? -1 : +v; };
   const sraNow = students.filter(r => remH(r.person_id, "sra", 7) === h);
   if (top && sraNow.length) {
-    await import("../../site/sra.js"); const SR = globalThis.SRA;
+    await import("../../site/sra.js"); const SR = await sraSetup(globalThis.SRA);
     const logs = (await store().get("kv/lhq_logs", { type: "json" })) || {}, E = Object.values(logs.e || {}).filter(e => e && !e.x), done = (await store().get("kv/lhq_sradone", { type: "json" })) || {};
-    const L = SR.build(S.items(await getCards(), t, 45).map(it => ({ k: it.k, days: it.days, a: it.pa, b: it.b, st: it.st, sub: it.sub, periods: it.periods })), E, t)
+    const L = SR.build(S.items(await getCards(), t, 45).map(it => ({ k: it.k, days: it.days, a: it.pa, b: it.b, st: it.st, sub: it.sub, periods: it.periods, x: it.x })), E, t)
       .filter(x => x.doOn === t && !done[[x.k, x.topic, x.stage].join("|")] && (x.pack ? x.pack.on < t : x.given && x.status !== "in"));
     for (const r of sraNow) { const mine = L.filter(x => nk(x.st) === nk(r.name)); if (!mine.length) continue;
       await once(`${t}|${r.person_id}|sra`, () => pushTo([r.person_id], "sra", { title: mine.length === 1 ? `${mine[0].topic} R${mine[0].stage} today` : `${mine.length} SRAs today`, body: [...new Set(mine.map(x => x.sub))].join(", "), url: mine.some(x => x.pack) ? "/#me/practice/pack" : "/#me/practice" })); }

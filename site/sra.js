@@ -12,8 +12,12 @@
   const LAST = 6, EXTRA = 30;
   /* late hand-in reasons; excused ones don't count against the student. Settings can replace both (lhq_settings.sraLate). */
   const REASONS = ['Weekend', 'Sick', 'School workload', 'Forgot', 'Lost the sheet', 'Other'], EXCUSED = ['Weekend'], SECURE = 70;
-  let CONF = {reasons: REASONS, excused: EXCUSED, secure: SECURE};
-  const setConf = c => { c = c || {}; CONF = {reasons: Array.isArray(c.reasons) && c.reasons.length ? c.reasons : REASONS, excused: Array.isArray(c.excused) ? c.excused : EXCUSED, secure: +c.secure > 0 ? +c.secure : SECURE}; return CONF; };
+  const RUNUP = 21;   // Secure topics come back once in the run-up to the subject's first paper (days before it)
+  let CONF = {reasons: REASONS, excused: EXCUSED, secure: SECURE, runUp: RUNUP};
+  const setConf = c => { c = c || {}; CONF = {reasons: Array.isArray(c.reasons) && c.reasons.length ? c.reasons : REASONS, excused: Array.isArray(c.excused) ? c.excused : EXCUSED, secure: +c.secure > 0 ? +c.secure : SECURE, runUp: c.runUp === 0 || c.runUp === '0' ? 0 : +c.runUp > 0 ? +c.runUp : RUNUP}; return CONF; };
+  /* the exam date for an item (student + subject): set by whoever has the targets and timetables (EXAMS.firstPaper) */
+  let EXOF = null; const useExams = f => { EXOF = typeof f === 'function' ? f : null; };
+  const RUN_N = 90;   // a run-up review's stage number (kept apart from the extra reviews)
   const excused = why => !!why && CONF.excused.includes(why);
   const pcOf = r => r && r.sc != null && r.sc !== '' && +r.mx > 0 ? Math.round(+r.sc / +r.mx * 100) : null;
   const DAYC = ['Su','Mo','Tu','We','Th','Fr','Sa'];
@@ -79,6 +83,12 @@
     const mv = new Map();      // the tutor couldn't give it: that review moves (ty 'g' with mv = the new date, why)
     live.filter(e => e.ty === 'g' && e.mv).sort((a, b) => (a.at || 0) - (b.at || 0)).forEach(e => mv.set(e.k + '\u0001' + e.tk + '\u0001' + e.rv, e));
     live.filter(e => (e.ty === 'g' && !e.mv) || (e.ty === 'r' && e.v === 2)).sort((a, b) => (a.d || '').localeCompare(b.d || '') || (a.at || 0) - (b.at || 0)).forEach(e => { const key = e.k + '\u0001' + e.tk + '\u0001' + e.rv; const m = marks.get(key) || {}; if(e.ty === 'g') m.g = e; else m.r = e; marks.set(key, m); });   // the latest wins
+    /* the run-up: Secure topics of a subject with a known first paper, spread across the run-up window (not the last 2 days) */
+    const RU = new Map();
+    if(EXOF && CONF.runUp > 0){ const sec = new Map();
+      LD.forEach(x => { for(let n = LAST; n < LAST + 13; n++){ const r = (marks.get(x.k + '\u0001' + x.topic + '\u0001' + n) || {}).r, p = r && r.h !== 'm' ? pcOf(r) : null; if(p == null) break; if(p >= CONF.secure){ (sec.get(x.k) || sec.set(x.k, []).get(x.k)).push({x, on: r.d}); break; } } });
+      sec.forEach((L, k) => { let ex = null; try{ ex = EXOF(byK.get(k) || {k}); }catch(e){} if(!ex) return; const w = Math.max(1, CONF.runUp - 2), start = add(ex, -CONF.runUp);
+        L.sort((a, b) => a.x.d.localeCompare(b.x.d)).forEach((o, i) => { const d = add(start, Math.floor(i * w / L.length)); if(d > o.on) RU.set(k + '\u0001' + o.x.topic, {d, ex}); }); }); }
     LD.forEach(x => {
       const it = byK.get(x.k) || {k: x.k, days: [], st: x.st, sub: x.sub};
       const pk = packFor(it, x.d);
@@ -86,14 +96,15 @@
       const ST = STAGES.slice();
       for(let n = LAST, guard = 0; guard < 12; n++, guard++){ const r = (marks.get(x.k + '\u0001' + x.topic + '\u0001' + n) || {}).r, p = r && r.h !== 'm' ? pcOf(r) : null;
         if(p == null || p >= CONF.secure) break; ST.push({n: n + 1, l: 'Extra review', from: r.d, d: EXTRA, extra: true}); }
+      const ru = RU.get(x.k + '\u0001' + x.topic); if(ru) ST.push({n: RUN_N, l: 'Run-up review', on: ru.d, runup: true, exam: ru.ex});
       ST.forEach(S => {
         const mvE = mv.get(x.k + '\u0001' + x.topic + '\u0001' + S.n);
-        const doOn0 = S.from ? add(S.from, S.d) : S.m ? addMonth(x.d) : add(x.d, S.d), doOn = mvE && mvE.mv > doOn0 ? mvE.mv : doOn0;
+        const doOn0 = S.on ? S.on : S.from ? add(S.from, S.d) : S.m ? addMonth(x.d) : add(x.d, S.d), doOn = mvE && mvE.mv > doOn0 ? mvE.mv : doOn0;
         const m = marks.get(x.k + '\u0001' + x.topic + '\u0001' + S.n) || {};
         /* in the take-home pack: after the last session, before any next period, and not given on its own */
         if(pk && S.n > 0 && doOn > pk.on && (!pk.until || doOn < pk.until) && !m.g){
           const o = outs.get(x.k + '\u0001' + pk.on) || null, r = m.r && m.r.h !== 'm' ? m.r : null;
-          out.push({k: x.k, st: it.st || x.st, sub: it.sub || x.sub, topic: x.topic, stage: S.n, label: S.extra ? S.l : label(S.n), learnt: x.d, doOn, giveOn: pk.on, due: null,
+          out.push({k: x.k, st: it.st || x.st, sub: it.sub || x.sub, topic: x.topic, stage: S.n, label: S.extra || S.runup ? S.l : label(S.n), rl: S.runup ? 'Run-up' : S.extra ? 'Extra' : 'R' + (S.n + 1), runup: !!S.runup, learnt: x.d, doOn, giveOn: pk.on, due: null,
             status: r ? 'in' : o ? 'home' : 'pack', pack: {on: pk.on, until: pk.until, out: o ? {d: o.d, by: o.tutor || '', at: o.at || 0} : null},
             score: r && r.sc != null && r.sc !== '' ? {sc: r.sc, mx: r.mx} : null, moved: null, given: null, handed: r, paused: false});
           return;
@@ -112,8 +123,8 @@
         /* late: handed in after the due date, or still out after it; whole days */
         const hIn = m.r && m.r.h !== 'm' ? m.r.d : null, lateBy = due ? Math.max(0, dayGap(due, hIn || (st === 'late' ? today : due))) : 0;
         const why = hIn && lateBy ? (m.r.why || '') : '', exc = excused(why), pc = hIn ? pcOf(m.r) : null;
-        out.push({k: x.k, st: it.st || x.st, sub: it.sub || x.sub, topic: x.topic, stage: S.n, label: S.extra ? S.l : label(S.n), learnt: x.d, doOn, giveOn, due, status: st, lateBy, why, excused: exc,
-          onTime: !!hIn && (!lateBy || exc), extra: !!S.extra, secure: S.n >= LAST && pc != null ? pc >= CONF.secure : null,
+        out.push({k: x.k, st: it.st || x.st, sub: it.sub || x.sub, topic: x.topic, stage: S.n, label: S.extra || S.runup ? S.l : label(S.n), rl: S.runup ? 'Run-up' : S.extra ? 'Extra' : 'R' + (S.n + 1), runup: !!S.runup, exam: S.exam || null, learnt: x.d, doOn, giveOn, due, status: st, lateBy, why, excused: exc,
+          onTime: !!hIn && (!lateBy || exc), extra: !!S.extra, secure: S.n >= LAST && !S.runup && pc != null ? pc >= CONF.secure : null,
           score: m.r && m.r.h !== 'm' && m.r.sc != null && m.r.sc !== '' ? {sc: m.r.sc, mx: m.r.mx} : null, moved, given: m.g || null, handed: m.r || null, paused: !!(it.b && it.b < today && !it.next)});
       });
     });
@@ -146,8 +157,8 @@
   /* each topic's state: secure once Review 7 (or an extra review) passes the Secure mark */
   function topics(list){ const by = new Map();
     list.forEach(x => { const key = x.k + '\u0001' + x.topic; const o = by.get(key) || {k: x.k, st: x.st, sub: x.sub, topic: x.topic, learnt: x.learnt, done: 0, of: 0, secure: false, last: null};
-      o.of++; if(x.status === 'in') o.done++; if(x.secure === true) o.secure = true; if(x.stage >= LAST && x.status === 'in') o.last = x; by.set(key, o); });
+      o.of++; if(x.status === 'in') o.done++; if(x.secure === true) o.secure = true; if(x.stage >= LAST && !x.runup && x.status === 'in') o.last = x; by.set(key, o); });
     return [...by.values()]; }
   const lateDefault = due => due ? (['Sa', 'Su'].includes(dow(due)) ? 'Weekend' : '') : '';
-  return {STAGES, LAST, build, today, label, add, addMonth, isDay, nextDay, packs, packFor, topics, setConf, conf: () => CONF, excused, lateDefault, dow, pcOf};
+  return {STAGES, LAST, RUN_N, useExams, build, today, label, add, addMonth, isDay, nextDay, packs, packFor, topics, setConf, conf: () => CONF, excused, lateDefault, dow, pcOf};
 })();

@@ -100,3 +100,22 @@ test("the 6 Dec rule: 7 reviews; due the day after; not handed in; late with a r
   L = R.build([it], E, "2026-12-08").filter(y => y.topic === "Fractions").sort((a, b) => a.stage - b.stage);
   assert.equal(L.length, 8, "no more extras once one passes"); assert.equal(R.topics(L)[0].secure, true);
 });
+
+test("the exam run-up: Secure topics come back once, spread over the weeks before the first paper; Settings change the Secure mark and reasons", () => {
+  const it = { k: "jo|maths", days: ["Mo", "Tu", "We", "Th", "Fr", "Sa"], a: "2026-01-05", b: "2027-06-30", st: "Jo", sub: "Maths" };
+  const base = { k: "jo|maths", st: "Jo", sub: "Maths" }, E = [];
+  ["Fractions", "Ratio", "Algebra"].forEach((t, i) => {
+    E.push(Object.assign({ id: "s" + i, ty: "s", d: "2026-01-0" + (5 + i), a: "attended", fin: [t] }, base));
+    E.push(Object.assign({ id: "g" + i, ty: "g", tk: t, rv: 6, d: "2026-03-0" + (6 + i) }, base), Object.assign({ id: "r" + i, ty: "r", v: 2, tk: t, rv: 6, d: "2026-03-1" + i, sc: i === 2 ? 5 : 8, mx: 10, h: "o" }, base));
+  });
+  R.useExams(x => x.k === "jo|maths" ? "2026-05-01" : null);
+  let L = R.build([it], E, "2026-03-20"), ru = L.filter(x => x.runup);
+  assert.deepEqual(ru.map(x => x.topic).sort(), ["Fractions", "Ratio"], "only Secure topics (Algebra at 50% gets an extra review instead)");
+  assert.ok(ru.every(x => x.doOn >= "2026-04-10" && x.doOn < "2026-04-30" && x.rl === "Run-up" && x.label === "Run-up review"));
+  assert.notEqual(ru[0].doOn, ru[1].doOn, "spread across the window");
+  assert.ok(L.some(x => x.topic === "Algebra" && x.extra));
+  R.setConf({ runUp: 0 }); assert.equal(R.build([it], E, "2026-03-20").filter(x => x.runup).length, 0, "Off in Settings");
+  R.setConf({ secure: 90, reasons: ["Sick"], excused: [] }); assert.equal(R.topics(R.build([it], E, "2026-03-20")).filter(o => o.secure).length, 0, "a higher Secure mark");
+  assert.deepEqual(R.conf().reasons, ["Sick"]);
+  R.setConf({}); R.useExams(null);
+});
