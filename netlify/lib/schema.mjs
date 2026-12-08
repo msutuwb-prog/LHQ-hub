@@ -441,4 +441,27 @@ DELETE FROM hub_kv WHERE key IN ('kv/lhq_logs', 'kv/lhq_treps', 'kv/lhq_classes'
 ALTER TABLE logs ADD COLUMN confirm text;
 UPDATE logs SET confirm = body->'cf'->>'s' WHERE body ? 'cf';
 CREATE INDEX ON logs (confirm) WHERE confirm IS NOT NULL;
+` },
+  /* Group B, step 1 (8 Dec 2026): the four lists that grow fastest get one row per entry instead of one big value
+     rewritten on every change: printed trackers, Marathon bookings, make-ups and phone-notification devices. */
+  { id: 8, name: "lists as rows", sql: `
+CREATE TABLE hub_rows (
+  store text NOT NULL,
+  id text NOT NULL,
+  rev bigint NOT NULL DEFAULT nextval('lhq_rev'),
+  body jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (store, id)
+);
+CREATE INDEX ON hub_rows (store, rev);
+INSERT INTO hub_rows (store, id, body)
+SELECT substr(k.key, 4), e.key, e.value FROM hub_kv k, jsonb_each(k.value) e
+WHERE k.key IN ('kv/lhq_trk', 'kv/lhq_mbk', 'kv/lhq_push') AND jsonb_typeof(k.value) = 'object' AND jsonb_typeof(e.value) = 'object'
+ON CONFLICT DO NOTHING;
+INSERT INTO hub_rows (store, id, body)
+SELECT 'lhq_makeups', e.key, e.value FROM settings s, jsonb_each(s.value) e
+WHERE s.key = 'hub:lhq_makeups' AND NOT s.del AND jsonb_typeof(s.value) = 'object' AND jsonb_typeof(e.value) = 'object'
+ON CONFLICT DO NOTHING;
+DELETE FROM hub_kv WHERE key IN ('kv/lhq_trk', 'kv/lhq_mbk', 'kv/lhq_push');
+UPDATE settings SET del = true WHERE key = 'hub:lhq_makeups';
 ` }];

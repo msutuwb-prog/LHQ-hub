@@ -9,7 +9,8 @@
      kv/lhq_logs       -> logs        (one row per logged line: session, SRA given or handed in, assessment marks)
      kv/lhq_treps      -> tutor_reports, kv/lhq_classes -> classes
      kv/lhq_settings, _templates, _counters, _repEdits, _tlinks, _budget -> settings (key hub:lhq_…)
-     everything else   -> hub_kv      (index, lists, logs: each moves to its own table in a later step)
+     kv/lhq_trk, _mbk, _makeups, _push -> hub_rows (one row per entry, keyed by store and id)
+     everything else   -> hub_kv      (index and the other lists)
    An etag changes on every write; a conditional write that loses the race returns { modified: false }, as Blobs does. */
 import crypto from "node:crypto";
 import { q, one, tx } from "./db.mjs";
@@ -93,9 +94,20 @@ const ROWS = (table, cols) => ({
 const LOGS = ROWS("logs", e => ({ ty: e.ty || null, student_key: skOf(e), subject: e.sub || null, day: day(e.d), tutor: e.tutor || null, del: !!e.x, at: num(e.at) == null ? null : Math.round(num(e.at)), confirm: (e.cf && e.cf.s) || null }));
 const TREPS = ROWS("tutor_reports", e => ({ tutor: e.tutor || null, day: day(e.d) }));
 const CLASSES = ROWS("classes", e => ({ tutor: e.tutor || null, name: e.name || null, del: !!e.del }));
-const MAPS = { "kv/lhq_spend": MONEY("spend"), "kv/lhq_income": MONEY("income"), "kv/lhq_students": STUDENTS, "kv/lhq_logs": LOGS, "kv/lhq_treps": TREPS, "kv/lhq_classes": CLASSES };
+/* one row per entry in hub_rows (Group B step 1): a removed entry is deleted */
+const ROWSET = store => ({
+  rows: T => T.q("SELECT id AS k, body FROM hub_rows WHERE store = $1 ORDER BY id", [store]),
+  etag: T => T.one("SELECT coalesce(max(rev), 0)::text || '-' || count(*)::text AS etag, count(*)::int AS n FROM hub_rows WHERE store = $1", [store]),
+  put: (T, id, e) => T.q(`INSERT INTO hub_rows (store, id, body) VALUES ($1, $2, $3)
+    ON CONFLICT (store, id) DO UPDATE SET body = EXCLUDED.body, rev = nextval('lhq_rev'), updated_at = now()`, [store, id, JSON.stringify(e)]),
+  putMany: (T, L) => upsertMany(T.q, "hub_rows", ["store", "id", "body"], L.map(([id, e]) => [store, id, JSON.stringify(e)]), "store, id",
+    "body = EXCLUDED.body, rev = nextval('lhq_rev'), updated_at = now()"),
+  drop: (T, id) => T.q("DELETE FROM hub_rows WHERE store = $1 AND id = $2", [store, id]),
+  all: T => T.q("DELETE FROM hub_rows WHERE store = $1", [store])
+});
+const MAPS = { "kv/lhq_trk": ROWSET("lhq_trk"), "kv/lhq_mbk": ROWSET("lhq_mbk"), "kv/lhq_makeups": ROWSET("lhq_makeups"), "kv/lhq_push": ROWSET("lhq_push"), "kv/lhq_spend": MONEY("spend"), "kv/lhq_income": MONEY("income"), "kv/lhq_students": STUDENTS, "kv/lhq_logs": LOGS, "kv/lhq_treps": TREPS, "kv/lhq_classes": CLASSES };
 const WRAPPED = new Set(["kv/lhq_logs", "kv/lhq_treps"]);   // {e: {...}} with other fields beside e
-const MAPLOCK = { "kv/lhq_spend": 4711100, "kv/lhq_income": 4711101, "kv/lhq_students": 4711102, "kv/lhq_logs": 4711103, "kv/lhq_treps": 4711104, "kv/lhq_classes": 4711105 };
+const MAPLOCK = { "kv/lhq_trk": 4711106, "kv/lhq_mbk": 4711107, "kv/lhq_makeups": 4711108, "kv/lhq_push": 4711109, "kv/lhq_spend": 4711100, "kv/lhq_income": 4711101, "kv/lhq_students": 4711102, "kv/lhq_logs": 4711103, "kv/lhq_treps": 4711104, "kv/lhq_classes": 4711105 };
 const asTx = fn => tx(fn);
 async function mapGet(key) {
   return asTx(async T => {
@@ -128,7 +140,7 @@ async function mapPut(key, value, mode, match) {
 }
 
 /* single values in the settings table: lists, messages, numbering, report edits, tutor links, budgets */
-const SETTINGS = new Set(["kv/lhq_settings", "kv/lhq_templates", "kv/lhq_counters", "kv/lhq_repEdits", "kv/lhq_tlinks", "kv/lhq_budget", "kv/lhq_avail", "kv/lhq_cardack", "kv/lhq_makeups", "kv/lhq_reqs", "kv/lhq_clashes", "kv/lhq_moves", "kv/lhq_confirmer", "kv/lhq_sradone", "kv/lhq_sreports", "kv/lhq_notices", "kv/lhq_targets", "kv/lhq_myexams", "kv/lhq_kpi", "kv/lhq_pay", "kv/lhq_asks", "kv/lhq_calopt", "kv/lhq_sxp", "kv/lhq_school", "kv/lhq_fu", "kv/lhq_obj", "kv/lhq_focus", "kv/lhq_plan", "kv/lhq_push", "kv/lhq_pushlog"]);
+const SETTINGS = new Set(["kv/lhq_settings", "kv/lhq_templates", "kv/lhq_counters", "kv/lhq_repEdits", "kv/lhq_tlinks", "kv/lhq_budget", "kv/lhq_avail", "kv/lhq_cardack", "kv/lhq_reqs", "kv/lhq_clashes", "kv/lhq_moves", "kv/lhq_confirmer", "kv/lhq_sradone", "kv/lhq_sreports", "kv/lhq_notices", "kv/lhq_targets", "kv/lhq_myexams", "kv/lhq_kpi", "kv/lhq_pay", "kv/lhq_asks", "kv/lhq_calopt", "kv/lhq_sxp", "kv/lhq_school", "kv/lhq_fu", "kv/lhq_obj", "kv/lhq_focus", "kv/lhq_plan", "kv/lhq_push", "kv/lhq_pushlog"]);
 const skey = key => "hub:" + key.slice(3);
 async function setGet(key) { return one("SELECT value AS v, ver::text AS etag FROM settings WHERE key = $1 AND NOT del", [skey(key)]); }
 async function setPut(key, value, mode, match) {

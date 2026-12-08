@@ -857,3 +857,22 @@ test("staff payslips: the Director sets pay and switches; prepared → approved 
   const r = await call("spay", { action: "prepare", pid, m: "2026-12", snap: { name: "Benjamin Test", lines: [{ t: "Salary", amt: 350000 }, { t: "Commission · 3 weekly tuition", s: "Thoko B. paid 4 Dec", amt: 75000 }] } }, DIR);
   assert.equal(r.status, 200); const S = (await call("spay", null, DIR, "GET")).j.slips[pid + "|2026-12"]; assert.equal(S.st, "confirmed"); assert.equal(S.snap.total, 425000);
 });
+
+test("Group B step 1: trackers, Marathon bookings, make-ups and phone devices are one row per entry", async () => {
+  const { pgStore } = await import("../netlify/lib/pgstore.mjs");
+  for (const k of ["lhq_trk", "lhq_mbk", "lhq_makeups", "lhq_push"]) {
+    const key = "kv/" + k, before = (await pgStore.get(key)) || {};
+    await pgStore.setJSON(key, Object.assign({}, before, { zz1: { id: "zz1", n: 1 }, zz2: { id: "zz2", n: 2 } }));
+    assert.equal((await one("SELECT count(*)::int AS n FROM hub_rows WHERE store = $1 AND id LIKE 'zz%'", [k])).n, 2, k + ": two rows");
+    const m = await pgStore.getWithMetadata(key);
+    assert.equal(m.data.zz2.n, 2);
+    const v = Object.assign({}, m.data); delete v.zz1; v.zz2 = { id: "zz2", n: 3 };
+    assert.equal((await pgStore.setJSON(key, v, { onlyIfMatch: "stale" })).modified, false, k + ": a stale write loses");
+    assert.equal((await pgStore.setJSON(key, v, { onlyIfMatch: m.etag })).modified, true);
+    assert.equal((await pgStore.get(key)).zz1, undefined, k + ": a removed entry is deleted");
+    assert.equal((await one("SELECT body->>'n' AS n FROM hub_rows WHERE store = $1 AND id = 'zz2'", [k])).n, "3");
+    assert.equal((await one("SELECT count(*)::int AS n FROM hub_kv WHERE key = $1", [key])).n, 0, k + ": nothing left in hub_kv");
+    const w = Object.assign({}, await pgStore.get(key)); delete w.zz2; await pgStore.setJSON(key, w);
+  }
+  assert.ok((await pgStore.list({ prefix: "kv/lhq_" })).blobs.length >= 0);
+});
