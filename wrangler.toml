@@ -1,0 +1,35 @@
+# LHQ Hub on Cloudflare Workers: the test copy (branch "report"). The live Hub stays on Netlify until this is tried.
+# Secrets are set in the Cloudflare dashboard (Settings › Variables and secrets), never here.
+name = "lhq-hub-test"
+main = "cf/worker.mjs"
+compatibility_date = "2025-09-15"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[build]
+command = "node cf/build.mjs"
+
+[assets]
+directory = "./site"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[alias]
+"node:vm" = "./cf/stubs/vm.mjs"
+"@netlify/blobs" = "./cf/stubs/blobs.mjs"
+
+[vars]
+LHQ_CONTEXT = "branch-deploy"
+LHQ_SITE_NAME = "lhqhub-test-cf"
+LHQ_TEST = "yes"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[observability]
+enabled = true
+
+# The database: Supabase through Hyperdrive. Fill in the id from Storage & Databases › Hyperdrive (not secret).
+# [[hyperdrive]]
+# binding = "HYPERDRIVE"
+# id = ""

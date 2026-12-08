@@ -212,6 +212,7 @@ export async function kpiPost(req, me) {
 export let TOPICS_CTX = null;
 export function topicsCtx() {   // the topic lists and card rules, as the browser has them, to read a card's syllabus code and topic count
   if (TOPICS_CTX) return TOPICS_CTX;
+  if (globalThis.LHQ_TOPICS_CTX) return TOPICS_CTX = globalThis.LHQ_TOPICS_CTX;   // Cloudflare: made at build time (cf/build.mjs)
   const ctx = { console }; ctx.window = ctx; vm.createContext(ctx);
   const here = path.dirname(fileURLToPath(import.meta.url));
   for (const f of ["topics.js", "card.js"]) for (const dir of [path.join(here, "../../../site"), path.join(here, "../../site"), path.join(process.cwd(), "site")]) {

@@ -60,7 +60,8 @@ export const setDbFlags = v => { storeOnDb = v; _udb = { v, at: Date.now() }; };
 export async function usesDbStore() {
   if (!dbMode()) return false;
   if (_udb.v !== null && Date.now() - _udb.at < 60000 && !testDb) return _udb.v;   // asked once a minute, not on every request (one less trip to the database)
-  const v = await usesDbStore0(); _udb = { v, at: Date.now() }; return v;
+  const v = await usesDbStore0(); if (v === null) return false;   // the database didn't answer: ask again next time, don't remember "no"
+  _udb = { v, at: Date.now() }; return v;
 }
 export async function usesDbStore0() {
   try {
@@ -69,7 +70,7 @@ export async function usesDbStore0() {
     if (await blobs().get("index", { type: "json" }).catch(() => null)) return false;
     await q("INSERT INTO settings (id, key, scope, value) VALUES ($1, 'hub_store', 'staff', $2) ON CONFLICT DO NOTHING", ["se" + crypto.randomBytes(8).toString("hex"), JSON.stringify("db")]);
     return true;
-  } catch { return false; }
+  } catch { return null; }
 }
 
 /* compare two values whatever order their keys come in (the database keeps keys in its own order) */

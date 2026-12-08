@@ -4,6 +4,10 @@
 import { MIGRATIONS } from "./schema.mjs";
 import crypto from "node:crypto";
 import pg from "pg";
+import { AsyncLocalStorage } from "node:async_hooks";
+/* Cloudflare Workers: a connection can't be shared between requests, so the Worker runs each request in its own scope with its
+   own pool (closed when the request ends), and gives the address it gets from Hyperdrive. Netlify and the tests never use this. */
+export const reqScope = new AsyncLocalStorage();
 
 let pool = null, ready = null;
 export function _setPool(p) { plainDates(pg.types); pool = p; ready = null; pool_isTest = true; }
@@ -15,6 +19,8 @@ async function supabaseCa() {
   try { return (await import("./supabase-ca.mjs")).default || process.env.LHQ_DB_CA || ""; } catch { return process.env.LHQ_DB_CA || ""; }
 }
 async function getPool() {
+  const sc = reqScope.getStore();
+  if (sc) { if (!sc.pool) { plainDates(pg.types); sc.pool = new pg.Pool({ connectionString: sc.url, max: 2, ssl: sc.ssl === false ? false : undefined }); } return sc.pool; }
   if (pool) return pool;
   plainDates(pg.types);
   /* Supabase only (agreed 24 Nov). Netlify Database bills every hour it's awake and twice used up LHQ's credits, so the Hub never
