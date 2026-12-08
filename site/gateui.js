@@ -82,7 +82,7 @@ window.GATEUI = (function(){
   function openProblems(){ const L = (FB || []).filter(x => x.feat && ['new', 'look'].includes(x.st)), ks = [...new Set(L.map(x => x.feat))];
     openSheet(`<div class="hx"><h3>Problems · ${L.length}</h3><button class="ib" data-close>✕</button></div><p class="sp">Open reports from features being tested. They stay out of your bell.</p>
       ${ks.map(k => `<div class="h2">${e((G().BY[k] || {}).n || k)} <em>${L.filter(x => x.feat === k).length}</em></div><div class="card one">${L.filter(x => x.feat === k).map(x => `<a class="it" href="#feedback" data-close><span class="t"><b>"${e(String(x.note || '').slice(0, 90))}"</b><small>${e(x.byN || '')} · ${e(x.where || '')} · ${new Date(x.at).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'})}</small></span></a>`).join('')}</div>`).join('') || '<p class="empty">No open problems. ✓</p>'}
-      <p class="note">Mark each one Fixed or Won't fix in Reports › App feedback.</p>`); }
+      `); }
 
   document.addEventListener('click', ev => { const t = ev.target.closest('[data-gtf],[data-gtrep],[data-gtlaunch],[data-gtprob]'); if(!t) return;
     if(t.dataset.gtf) return openFeat(t.dataset.gtf); if(t.dataset.gtrep) return openReport(t.dataset.gtrep);

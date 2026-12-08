@@ -436,7 +436,7 @@ window.TUT = (function(){
     return backHome() + head('Calendar', `Your sessions from your tuition cards${nCl ? ` · <b style="color:var(--rd)">${nCl} clash${nCl === 1 ? '' : 'es'}</b>` : ''}`, `<div class="acts"><button class="btn n" data-cnew="${calView === 'day' ? calDate : ''}">+ Entry</button><a class="btn" href="#teach/master">Master</a><a class="btn" href="#teach/mara">Marathon</a><a class="btn" href="#teach/avail">Times I can't teach</a></div>`) + seg + nav + body + (calView === 'day' ? tPlan(calDate, byD[calDate] || []) : '') +
       `<div class="h2">On your phone</div><div class="card pad"><p style="margin:0 0 8px">Your sessions, make-ups, SRAs to give and assessments you set, in Google Calendar or your iPhone. One way; your phone checks every few hours, so check the Hub for anything changed today.</p>
       <div class="acts"><a class="btn n" href="${'webcal://' + location.host + (data.calLink || '')}">Add to my calendar</a><button class="btn" data-tcallink>Copy the link</button></div>
-      <p class="note" style="margin:8px 0 0">Google: Other calendars › From URL. iPhone: Settings › Calendar › Accounts › Add Subscribed Calendar. Keep it private.</p></div>`;
+      </div>`;
   }
   const halfHours = v => { let o = ''; for(let m = 6 * 60; m <= 21 * 60; m += 30){ const t = SCHED.hhmm(m); o += `<option${t === v ? ' selected' : ''}>${t}</option>`; } return o; };
   function availPage(){
@@ -592,7 +592,7 @@ window.TUT = (function(){
     const t = today(), rep = todayRep(), G = gaps(), L = dayLogs(t), ed = editing === 'teach', q = read(QK, []).length;
     const acts = ed ? `<div class="acts"><button class="btn n" type="button" data-tedit="">Done</button></div>` : `<div class="acts"><button class="btn" type="button" data-tedit="teach" title="Edit cards" aria-label="Edit cards">${PEN()}</button>${logBtn()}</div>`;
     return head(homeName(), `${WEEKDAY[HD.parseISO(t).getDay()]} ${nice(t)}${q ? ` · ${q} save${q === 1 ? '' : 's'} waiting to send` : ''}`, acts) +
-      (ed ? '<p class="note" style="margin:-6px 0 12px">Move, remove or add cards.</p>'
+      (ed ? ''
         : rep ? `<a class="t-banner ok" href="#teach/report"><span><b>Today's report is in</b>Sent at ${hm(rep.sent)}. You can still log; changes show as edited.</span></a>`
         : `<a class="t-banner" href="#teach/report"><span><b>Daily report due before you leave</b>Reminder between 16:00 and 17:00${G.length ? ` · ${G.length} thing${G.length > 1 ? 's' : ''} still to log` : ''}</span></a>`) +
       (ed ? '' : todayBlock() + (window.TC ? TC.tutorBlock() : '') + (window.PROF ? PROF.tutorTodo(data.prof) : '') + answersBlock() + toldBlock() + slipBlock() + noticesBlock() + clashesBlock() + comingBlock()) + cardsBlock() + (ed ? '' : saysBlock() + reqsBlock() + `
@@ -635,7 +635,7 @@ window.TUT = (function(){
       sra: () => `<div class="card pad" style="margin:0"><div class="cap">SRA scores by review <small style="text-transform:none;letter-spacing:0">· %</small></div>
         ${byT.size ? `<div class="t-sgrid"><span></span>${['R1','R2','R3','R4','R5','R6','R7'].map(h => `<span class="h">${h}</span>`).join('')}${[...byT.entries()].map(([t, X]) => `<span class="t t-tl" role="button" tabindex="0" data-ttop="${esc(JSON.stringify({k, tk: t}))}">${esc(t)} ›</span>${[0,1,2,3,4,5].map(i => cell(X.find(x => x.stage === i))).join('')}`).join('')}</div>
         ${window.FUP ? FUP.tutRetests(data.fu || [], live(), k) : ''}
-        <p class="note">Lower than the review before: dropping. Tap a topic to follow it up.</p>${(n => n ? `<a class="it" href="#teach/fu" style="padding:8px 0"><span class="t"><b>Follow-ups</b><small>${n} open</small></span><span class="chev">›</span></a>` : '')((data.fu || []).filter(f => f.k === k && !f.x && !FUP.after(f, live())).length)}` : '<p class="empty" style="margin:0">No topics finished yet.</p>'}</div>`,
+        ${(n => n ? `<a class="it" href="#teach/fu" style="padding:8px 0"><span class="t"><b>Follow-ups</b><small>${n} open</small></span><span class="chev">›</span></a>` : '')((data.fu || []).filter(f => f.k === k && !f.x && !FUP.after(f, live())).length)}` : '<p class="empty" style="margin:0">No topics finished yet.</p>'}</div>`,
       wa: () => `<div class="card pad" style="margin:0"><div class="cap">Assessments</div>${W.length ? `<div style="display:flex;align-items:flex-end;gap:8px;height:90px">${W.map((e, i) => { const p = Math.round(e.sc / e.mx * 100); return `<div style="flex:1;text-align:center;font-size:11.5px;font-weight:800;color:var(--muted)" title="${nice(e.d)}"><div style="height:${Math.max(4, p * .7)}px;background:${i === W.length - 1 ? 'var(--gold)' : 'var(--bl-bg)'};border-radius:6px 6px 2px 2px;margin-bottom:4px"></div>${p}%</div>`; }).join('')}</div>` : '<p class="empty" style="margin:0">No marks yet.</p>'}</div>`,
       logs: () => { const E = live().filter(e => e.k === k && ['s','r','w'].includes(e.ty)).sort((a, b) => (b.d || '').localeCompare(a.d || '') || (b.at || 0) - (a.at || 0)).slice(0, 8);
         return `<div class="card pad" style="margin:0"><div class="cap">Recent logs</div>${E.map(e => `<div class="it"><span class="t"><b>${nice(e.d)} · ${e.ty === 's' ? 'Session · ' + (ATTL[e.a] || e.a) : e.ty === 'r' ? 'SRA ' + (e.h === 'm' ? 'not handed in' : 'marks ' + (e.sc ?? '') + '/' + (e.mx ?? '')) : 'Weekly assessment' + (e.sc != null && e.sc !== '' ? ' ' + e.sc + '/' + e.mx : ' given')}</b><small>${esc(e.ty === 's' ? [(e.tp || []).join(', '), cfText([e])].filter(Boolean).join(' · ') : e.ty === 'r' ? e.tk + ' · ' + SRA.label(e.rv) : (e.tp || []).join(', '))}</small></span></div>`).join('') || '<p class="empty" style="margin:0">Nothing logged yet.</p>'}</div>`; },
@@ -710,7 +710,7 @@ window.TUT = (function(){
       <div class="card pad"><div class="cap">Attendance</div><div class="t-att"><span></span>${ATT.map(a => `<span class="hd">${a[1]}</span>`).join('')}
         ${M.map(m => `<span class="nm">${esc(short(m.st))}</span>${ATT.map(([v, l]) => `<button type="button" role="radio" aria-label="${esc(short(m.st))} ${l}" aria-checked="${f.att[m.k] === v}" class="${f.att[m.k] === v ? 'on' : ''}" data-tset="att.${esc(m.k)}" data-v="${v}"><span class="t-ind c"></span></button>`).join('')}`).join('')}</div>
         ${M.some(m => f.att[m.k] === 'cancelled') ? `<div class="cap" style="margin-top:12px">Cancelled by</div>${one('cb', [['tutor','Me'],['lhq','LHQ'],['student','Student']], f.cb || '', 'g3')}` : ''}
-        ${M.some(m => !taught(f.att[m.k])) ? '<p class="note">Absent or cancelled: a make-up is owed.</p>' : ''}</div>
+        ${M.some(m => !taught(f.att[m.k])) ? '' : ''}</div>
       ${M.some(m => taught(f.att[m.k])) ? `
       <div class="card pad"><div class="cap">Topics covered</div>${topicPicker(f, 'tp', 'open', 'q', 'Choose topics')}
         ${f.tp.map(t => `<div class="t-pk"><div class="row"><span>${esc(t)}</span><button class="t-x" type="button" aria-label="Remove ${esc(t)}" data-ttog="tp:${esc(t)}">×</button></div><div style="margin-top:8px">${tick('fin:' + t, f.fin.includes(t), 'Finished this topic', f.fin.includes(t) ? 'Starts its SRAs: today, then 1, 3, 7, 14 days and a month' : '')}</div></div>`).join('')}</div>
@@ -779,7 +779,7 @@ window.TUT = (function(){
           <label class="f" style="margin:10px 0 0"><span>Handed out on (SRA and ARS)</span><input class="in" type="date" data-tin="gd" value="${esc(f.gd || '')}" max="${today()}"></label>` : ''}` : ''}</div>
       ${f.sra ? `<div class="card pad"><div class="cap">Marks</div><div class="t-score"><input class="in" inputmode="decimal" data-tin="sc" data-tpc="mpc" value="${esc(f.sc)}" aria-label="Marks"><span>/</span><input class="in" inputmode="decimal" data-tin="mx" data-tpc="mpc" value="${esc(f.mx)}" aria-label="Out of"><b id="mpc">${pct(f.sc, f.mx)}</b></div>
         <label class="f" style="margin:14px 0 0"><span>Handed in on</span><input class="in" type="date" data-tin="d" value="${f.d}" max="${today()}"></label>
-        <p class="note">Change the date for an earlier SRA.</p></div>
+        </div>
         ${(() => { const tk0 = f.sra === 'man' ? f.tk : decodeURIComponent((f.sra.split('/')[1]) || ''); if(!f.ao && tk0) f.ao = aoOf(tk0); if(f.otk !== tk0) f.om = f.otk == null ? f.om : null; f.osub = it ? it.sub : ''; f.otk = tk0; return arsHTML(f); })()}
         <button class="btn n full" type="button" id="tmSave">${f.edit ? 'Save changes' : 'Save marks'}</button>${f.edit ? '<button class="btn rd full" type="button" id="tmDel" style="margin-top:8px">Delete this log</button>' : ''}` : ''}`;
   }
@@ -885,7 +885,7 @@ window.TUT = (function(){
     const opB = op ? (() => { const need = op.act === 'retest' || (op.act === 'take' && !op.th);
       return `<div class="cap">Follow-up · ${FUP.ACT[op.act]}</div><div class="card">${FUP.detail(op, E, t)}</div>
         ${need ? `<div class="cap">${op.act === 'retest' ? 'Retest marks' : 'Take-home sheets · their own mark'}</div><div class="t-score"><input class="in" id="fuSc" inputmode="decimal" aria-label="Marks"><span>/</span><input class="in" id="fuMx" inputmode="decimal" value="10" aria-label="Out of"><b id="fuPc"></b></div>
-          <button class="btn n full" type="button" id="fuRes" style="margin-top:12px">Save ${op.act === 'retest' ? 'retest' : 'take-home'} marks</button>` : `<p class="note">Closes with the next SRA on the topic.</p>`}
+          <button class="btn n full" type="button" id="fuRes" style="margin-top:12px">Save ${op.act === 'retest' ? 'retest' : 'take-home'} marks</button>` : ``}
         <button class="btn full" type="button" id="fuDel" style="margin-top:8px">Remove this follow-up</button>
         <p class="note">${op.act === 'take' ? 'Take-home marks stand alone. ' : ''}Earlier SRA marks stay as they were.</p>`; })()
       : `<div class="cap">Follow up</div><div class="t-opts" role="radiogroup">${Object.entries(FUP.ACT).map(([a, l]) => `<button type="button" role="radio" aria-checked="${fuf.act === a}" class="t-opt${fuf.act === a ? ' on' : ''}" data-fuact="${a}"><span class="t-ind c"></span><span class="tx">${l}</span></button>`).join('')}</div>
@@ -909,7 +909,7 @@ window.TUT = (function(){
   }
   function fuPage(){
     const E = live(), t = today(), rank = {overdue: 0, open: 1, not: 2, worked: 3}, F = (data.fu || []).filter(f => !f.x).map(f => Object.assign({l: FUP.line(f, E, t)}, f)).sort((a, b) => rank[a.l.s] - rank[b.l.s] || a.by.localeCompare(b.by));
-    return back('#teach/sra', 'SRA tracker') + head('Follow-ups', 'Weak topics: reteach, retest, take-home') + `<div class="card">${F.map(f => `<button class="it" type="button" data-ttop="${esc(JSON.stringify({k: f.k, tk: f.tk}))}"><span class="t-obm o${f.l.s === 'worked' ? 2 : f.l.s === 'overdue' ? 0 : 1}">${f.l.s === 'worked' ? '✓' : f.l.s === 'not' ? '–' : '!'}</span><span class="t"><b>${esc(f.tk)} · ${esc(short(f.st))}</b><small>${f.l.sub}</small></span><span class="chev">›</span></button>`).join('') || '<p class="empty">None yet. Tap a topic on a student\'s page to follow it up.</p>'}</div><p class="note">A result closes it: the retest, or the next SRA on the topic. Overdue shows in Needs attention.</p>`;
+    return back('#teach/sra', 'SRA tracker') + head('Follow-ups', 'Weak topics: reteach, retest, take-home') + `<div class="card">${F.map(f => `<button class="it" type="button" data-ttop="${esc(JSON.stringify({k: f.k, tk: f.tk}))}"><span class="t-obm o${f.l.s === 'worked' ? 2 : f.l.s === 'overdue' ? 0 : 1}">${f.l.s === 'worked' ? '✓' : f.l.s === 'not' ? '–' : '!'}</span><span class="t"><b>${esc(f.tk)} · ${esc(short(f.st))}</b><small>${f.l.sub}</small></span><span class="chev">›</span></button>`).join('') || '<p class="empty">None yet. Tap a topic on a student\'s page to follow it up.</p>'}</div>`;
   }
   function sraPage(tab){
     const L = sras().filter(x => !x.paused), t = today(), T = SRA.today(L, t);
@@ -923,13 +923,13 @@ window.TUT = (function(){
         keys.map(k => { const it = itemOf(k); if(!it) return ''; const X = L.filter(x => x.k === k), byT = new Map(); X.forEach(x => { if(!byT.has(x.topic)) byT.set(x.topic, []); byT.get(x.topic).push(x); });
           return `<div class="h2">${esc(it.st)} <em>${esc(it.sub)}</em></div><div class="card">${[...byT.entries()].map(([tp, R]) => `<div class="it" style="display:block"><b style="display:block">${esc(tp)}${R.some(x => x.secure === true) ? ' <span class="t-sec">Secure</span>' : R.some(x => x.extra) ? ' <span class="t-sec no">Not secure yet</span>' : ''}</b><small style="color:var(--muted);font-size:12.5px">Learning Day ${nice(R[0].learnt)}</small>
             <div class="t-chips6">${R.sort((a, b) => a.stage - b.stage).map(x => `<button type="button" class="tag ${TAG[x.status][0]}" data-tsdet="${esc(ref(x))}" aria-label="${x.label}"><span>R${x.stage + 1}</span>${TAG[x.status][1](x)}</button>`).join('')}</div></div>`).join('') || '<p class="empty">No topics finished yet.</p>'}</div>`; }).join('') +
-        '<p class="note">LD · R1–R5 · green in · blue out · amber due · red missed</p>';
+        '<p class="note">R1 is the Learning Day · green in · blue out · amber due · red missed</p>';
     } else if(tab === 'pack'){
       body = packTab();
     } else if(tab === 'week'){
       body = Array.from({length: 7}, (_, i) => addDays(t, i)).map((d, i) => { const g = L.filter(x => x.giveOn === d && ['upcoming','give'].includes(x.status)), late = i === 0 ? L.filter(x => x.status === 'overdue') : [];
         return `<div class="h2">${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : WEEKDAY[HD.parseISO(d).getDay()].slice(0, 3) + ' ' + nice(d)} <em>${g.length + late.length}</em></div><div class="card">${late.concat(g).map(x => `<div class="it"><span class="t"><b>${esc(short(x.st))} · ${esc(x.topic)}</b><small>${esc(x.sub)} · ${x.label}${x.giveOn !== x.doOn ? ` · give ${nice(x.giveOn)}, do on ${nice(x.doOn)}` : ` · do on ${nice(x.doOn)}`}</small></span>${x.status === 'overdue' ? `<button class="btn sm" type="button" data-tgive="${ref(x)}">Given</button>` : i === 0 ? `<button class="btn sm" type="button" data-tgive="${ref(x)}">Given</button>` : `<button class="btn sm" type="button" data-tgive="${ref(x)}" data-early="1">Give early</button>`}</div>`).join('') || '<p class="empty">None.</p>'}</div>`; }).join('') +
-        '<p class="note">Given early, an SRA keeps its do-on day.</p>';
+        '';
     } else {
       const O = L.filter(x => x.status === 'given');
       body = `<div class="h2">Give today <em>${T.give.length}</em></div><div class="card">${T.give.map(x => `<div class="it"><span class="t"><b>${esc(short(x.st))} · ${esc(x.topic)}</b><small>${x.label} · ARS + SRA · do on ${nice(x.doOn)}${x.status === 'overdue' ? ` · <span style="color:var(--rd);font-weight:800">was for ${nice(x.giveOn)}</span>` : ''}</small></span><button class="btn sm" type="button" data-tgive="${ref(x)}">Given</button></div>`).join('') || '<p class="empty">Nothing to hand out today.</p>'}

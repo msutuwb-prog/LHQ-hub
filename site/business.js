@@ -150,7 +150,7 @@ window.BIZ = (function(){
       ${kpi('Payments' + so, mkShort(f.exp), toRec ? `+ ${mkShort(toRec)} repeating to confirm` : ch == null ? (f.oneoff ? `incl. ${mkShort(f.oneoff)} one-off` : (bTot ? `budget ${mkShort(bTot)}` : '')) : `${ch > 0 ? '▲' : '▼'} ${Math.abs(ch)}% vs ${pShort}`, toRec ? 'fl' : ch == null ? 'fl' : ch > 0 ? 'dn' : 'up', `#biz/spending/${period}`)}
       ${kpi('Profit' + so, (f.profit < 0 ? '−' : '') + mkShort(Math.abs(f.profit)), f.revenue ? `${pct(f.profit, f.revenue)}% margin` : '', f.profit >= 0 ? 'up' : 'dn')}
       ${kpi('Owed to LHQ', mkShort(o.amt), o.overN ? `${o.overN} overdue · ${mkShort(o.overAmt)}` : 'nothing overdue', o.overN ? 'dn' : 'fl', '#biz/owed/' + period)}</div>
-    <div class="card pad"><div class="cap bz-cap">Money in and payments · ${fyLabel(fy)}<span class="bz-leg"><span><i style="background:var(--inc)"></i>Money in</span><span><i style="background:var(--exp)"></i>Payments</span></span></div>${chart(fy, isM(period) ? period : null)}<p class="note" style="margin:4px 0 0">Tap a month to see it.</p></div>
+    <div class="card pad"><div class="cap bz-cap">Money in and payments · ${fyLabel(fy)}<span class="bz-leg"><span><i style="background:var(--inc)"></i>Money in</span><span><i style="background:var(--exp)"></i>Payments</span></span></div>${chart(fy, isM(period) ? period : null)}</div>
     <div class="card pad"><div class="cap">Profit and loss · ${periodLabel(period)}</div>
       <table class="bz-pl"><tr><td><a href="#biz/money/${period}" style="color:inherit"><b>Tuition</b></a> <small>payments received</small></td><td><b>${mk(f.inc)}</b></td></tr>
       ${otherRows.map(([t, v]) => `<tr><td><b>${esc(t)}</b></td><td><b>${mk(v)}</b></td></tr>`).join('')}

@@ -94,7 +94,7 @@ window.SRAFIG = (function(){
       ${lvs.length > 1 ? `<div class="seg" style="display:flex;margin-bottom:10px">${lvs.map(x => `<button style="flex:1" class="${x === tdLv ? 'on' : ''}" data-tdl="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
       ${subs.length > 1 ? `<div class="chips" style="margin-bottom:10px">${subs.map(x => `<button class="chip${x === tdSub ? ' on' : ''}" data-tds="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
       <div class="card"><div class="sf-tdh"><span>Topic</span><span>SRA</span><span>ARS</span><span>Assess.</span></div>${L.map((o, i) => `<button class="sf-tdr" data-tdt="${i}"><span><b>${esc(o.tk)}</b><small>${o.n} student${o.n === 1 ? '' : 's'}</small></span><b class="${lo(o.s, m)}">${pcs(o.s)}</b><b class="${lo(o.a, ma)}">${pcs(o.a)}</b><b class="${lo(o.w, mw)}">${pcs(o.w)}</b></button>`).join('') || '<p class="empty">No SRAs marked in these dates.</p>'}</div>
-      <p class="note">SRA: average mark on the topic, every review. Amber: 8 points or more below the subject's average. Tap a topic for its students and tutors.</p>`;
+      <p class="note">SRA: average mark on the topic, every review. Amber: 8 points or more below the subject's average.</p>`;
   }
   function tdBind(){
     document.querySelectorAll('[data-tdl]').forEach(b => b.onclick = () => { tdLv = b.dataset.tdl; tdSub = ''; render(); });

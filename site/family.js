@@ -456,7 +456,7 @@ window.FAM = (function(){
   /* after 2 weeks on Lean, Home asks once */
   function featSheet(){
     openSheet(`<div class="hx"><h3>Your Hub</h3><button class="ib" data-close>✕</button></div><p class="sp">Add what you'll use. Take it off any time.</p><div class="card">${FEAT.map(([f, t0, s0]) => `<button type="button" class="it" style="width:100%" data-ffeatk="${f}"><span class="t"><b>${t0}</b><small>${s0}</small></span><span class="f-mk ${has(f) ? 'ok' : ''}">${has(f) ? '✓' : ''}</span></button>`).join('')}
-      <div class="it"><span class="t"><b>School results</b><small>Always on</small></span><span class="f-mk ok">✓</span></div></div><p class="note">All on is Full. More › Appearance sets them all at once.</p>`);
+      <div class="it"><span class="t"><b>School results</b><small>Always on</small></span><span class="f-mk ok">✓</span></div></div>`);
     document.querySelectorAll('[data-ffeatk]').forEach(b => b.onclick = async () => { const f = b.dataset.ffeatk, on = !has(f), s0 = hub.session();
       if(s0 && s0.me){ const cur = s0.me.view === 'full' ? Object.fromEntries(FEAT.map(([x]) => [x, 1])) : Object.assign({}, s0.me.feat || {}); if(on) cur[f] = 1; else delete cur[f];
         if(FEAT.every(([x]) => cur[x])){ s0.me.view = 'full'; s0.me.feat = {}; } else { s0.me.view = 'lean'; s0.me.feat = cur; } localStorage.setItem('lhq_session', JSON.stringify(s0)); }
@@ -498,7 +498,7 @@ window.FAM = (function(){
           : row('SRA days', 'Do on, ARS then SRA', sw(I.sra, 'sra')) + row('Assessments', '', sw(I.as, 'as')) + row('My blocks and activities', 'Only in your own calendar', sw(I.blk, 'blk')) + row('My dates', '', sw(I.dt, 'dt'))}</div>
       <a class="btn n full" href="${'webcal://' + location.host + (c.link || '')}">Add to Google Calendar</a>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1" data-fcallink>Copy the link</button><button class="btn" style="flex:1" data-fcalnew>New link</button></div>
-      <p class="note" style="margin-top:10px">One way: LHQ Hub → your calendar. Google updates it every few hours. Google: Other calendars › From URL. iPhone: Settings › Calendar › Accounts › Add Subscribed Calendar. Keep it private; New link stops the old one.</p>`;
+      `;
   }
   return {kid: () => kid(), kidOf: key => kids().find(k => k.key === key) || null, saveCache: () => write(CK, data), page, bind, bell, refresh: fetchData, mineCtx, steps, comingOf, sub, sesTell, full, has, FEAT, searchGroups};
 })();

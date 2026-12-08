@@ -134,7 +134,7 @@ if(typeof window !== 'undefined') window.TC = (function(){
     return `<div class="ph"><div class="tt"><h1>Tuition</h1><p>From "yes" to well taught · ${f.intake} in intake · ${f.off} off plan</p></div></div>${tabs('')}
       <div class="mcs chips" data-n="4">${Object.entries(CARDS).map(([k, c]) => `<div class="mc" data-go="${c.href}" role="link" tabindex="0"><span class="l">${c.t}</span>${c.html()}</div>`).join('')}</div>
       <div class="h2">Needs you</div><div class="card">${needs().map(x => `<a class="it" href="${x.href}"><span class="t"><b>${e(x.s.name)}</b><small>${e(x.sub || '')}</small></span><span class="chev">›</span></a>`).join('') || '<p class="empty">Nothing waiting. ✓</p>'}</div>
-      <p class="note">Make-ups, disputes, timetable requests and tutors' reports come to your Home's Needs attention when the Director gives you those jobs (Settings › Who does what).</p>`; }
+      `; }
 
   /* intake board */
   function intakePage(){ const L = live(), by = k => L.filter(x => stageOf(x) === k);
@@ -142,7 +142,7 @@ if(typeof window !== 'undefined') window.TC = (function(){
     return `<a class="crumb" href="#tc">‹ Tuition</a><div class="ph"><div class="tt"><h1>Intake</h1><p>${L.length} student${L.length === 1 ? '' : 's'} · each step has an owner and a deadline</p></div><div class="acts"><button class="btn n sm" data-tcadd>+ Add a student</button></div></div>
       ${sug.length ? `<div class="card pad" style="border-color:var(--gold)"><div class="cap">Enrolled by the BDO · not in intake yet</div>${sug.map(x => `<div class="it"><span class="t"><b>${e(x.who)}</b><small>${e([x.level, x.subs || x.sub].filter(Boolean).join(' · '))}</small></span><button class="btn sm" data-tcadd="${e(x.who)}">Add</button></div>`).join('')}</div>` : ''}
       <div class="tc-k" data-full>${D().STAGES.map(([k, l, w]) => { const X = by(k); return `<div class="tc-col"><div class="tc-ch"><b>${l}</b><small>${w}</small><em>${X.length}</em></div>${X.map(x => `<a class="tc-i${late(x) ? ' late' : ''}" href="#tc/intake/${x.id}"><b>${e(x.student)}</b><small>${e(sub(x, k))}</small></a>`).join('') || '<p class="note" style="margin:4px 2px">None</p>'}</div>`; }).join('')}</div>
-      <p class="note">Tap a student to move them on. A late step turns red and goes to Needs attention. After the 4-week review the student leaves Intake and shows under On plan.</p>`; }
+      `; }
   function sub(x, k){ const P = x.plan || x.place || {};
     if(k === 'ready') return [x.year, (x.subs || []).join(', ')].filter(Boolean).join(' · ');
     if(k === 'place') return `${x.placer || 'no tutor yet'} · due ${nice(x.due)}`;
@@ -190,7 +190,7 @@ if(typeof window !== 'undefined') window.TC = (function(){
       <div class="chips">${[['student', 'By student'], ['tutor', 'By tutor'], ['subject', 'By subject']].map(([k, l]) => `<button type="button" class="chip${PV.by === k ? ' on' : ''}" data-tcby="${k}">${l}</button>`).join('')}<span style="width:10px"></span>${PV.by === 'student' ? [['off', 'Off plan first'], ['all', 'All']].map(([k, l]) => `<button type="button" class="chip${PV.f === k ? ' on' : ''}" data-tcf="${k}">${l}</button>`).join('') : ''}</div>`;
     const pc = v => v == null || v === '' ? '–' : Math.round(v) + '%', sg = v => v == null ? '' : (v > 0 ? '+' : '') + v;
     if(PV.by === 'student') return head + `<div class="card">${show.map(x => `<button type="button" class="it" data-tcrow="${e(x.st)}|${e(x.sub)}"><span class="t"><b>${e(x.st)} · ${e(x.sub)}</b><small>${e(x.tutor)} · ${x.had} of ${x.expected}${x.behind ? `, ${x.behind} behind` : ''} · ${x.before == null && x.now == null ? 'no results yet' : `${pc(x.before)} → ${pc(x.now)}${x.ch != null ? ` (${sg(x.ch)})` : ''}`} · ${x.keep == null ? 'L&S –' : (x.keep >= 70 ? 'keeping L&S ' : 'not keeping L&S ') + x.keep + '%'}</small></span><span class="tag tc-${x.tag[0]}">${x.tag[1]}</span></button>`).join('') || '<p class="empty">No current tuition cards.</p>'}</div>
-      <p class="note">Who acts: marks falling while the student keeps the Learn &amp; Study system → the teaching or the plan (you). Falling and not keeping it → the Learning &amp; Study Coordinator. Change is against each student's own Before LHQ, never ranked across schools.</p>`;
+      `;
     const key = PV.by === 'tutor' ? 'tutor' : 'sub', grp = new Map(); L.forEach(x => { const k = x[key] || '(none)'; if(!grp.has(k)) grp.set(k, []); grp.get(k).push(x); });
     const obs = Object.values(((store.get('lhq_kpi', {}) || {}).obs) || {});
     return head + `<div class="card">${[...grp.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, X]) => { const C = X.filter(x => x.ch != null), av = C.length ? Math.round(C.reduce((s, x) => s + x.ch, 0) / C.length) : null, onP = X.filter(x => !x.behind).length;
@@ -224,7 +224,7 @@ if(typeof window !== 'undefined') window.TC = (function(){
     return `<a class="crumb" href="#tc">‹ Tuition</a><div class="ph"><div class="tt"><h1>Observations</h1><p>Each tutor once a term · ${done.length} of ${teaching.length} done</p></div></div>
       <div class="card">${teaching.map(n => { const last = O.filter(o => nk(o.tutor) === nk(n)).sort((a, b) => b.d.localeCompare(a.d))[0], th = last && last.d >= ts, bk = jobs.find(j => j.what.includes(n)), sc = last ? Object.values(last.c || {}) : [];
         return `<div class="it"><span class="t"><b>${e(n)}</b><small>${th ? `${nice(last.d)} · ${(sc.reduce((s, v) => s + v, 0) / sc.length).toFixed(1)} / 5` : bk ? 'booked ' + nice(bk.d) : last ? 'last ' + nice(last.d) + ' · not yet this term' : 'not yet observed'}</small></span>${th ? '<span class="tag ok">done</span>' : ''}${!th && !bk ? `<button class="btn sm" data-tcbook="${e(n)}">Book</button>` : ''}<button class="btn sm${th ? '' : ' n'}" data-tcobs="${e(n)}">Observe</button></div>`; }).join('') || '<p class="empty">No tutors on current cards.</p>'}</div>
-      <p class="note">The criteria are in Settings › Observations, to match your printed form. The score feeds the tutor's KPIs.</p>`; }
+      `; }
   function obsSheet(name){ const from = HD.addDays(t0(), -30), E = Object.values(((store.get('lhq_logs', {e: {}}) || {}).e) || {}).filter(x => x && !x.x && x.ty === 's' && nk(x.tutor) === nk(name) && x.d >= from && !['absent', 'cancelled'].includes(x.a)).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 40); const MR = window.MARA ? Object.values(((store.get('lhq_mara', {}) || {}).runs) || {}).filter(r => r && !r.del).flatMap(r => MARA.slots(r)).filter(x => x.topic && nk(x.tutor) === nk(name) && x.d >= from && x.d <= t0()).map(x => ({d: x.d, st: 'Marathon · ' + x.topic, sub: x.sub, md: x.mode === 'on' ? 'o' : '', prog: 'mara'})) : []; E.push(...MR); E.sort((a, b) => b.d.localeCompare(a.d));
     const sc = {}, C = crit(); let nt = '', ses = '0';
     const draw = () => { openSheet(`<div class="hx"><div><h3>Observe</h3><p class="note" style="margin:2px 0 0">${e(name)}</p></div><button class="ib" data-close>✕</button></div>
@@ -245,7 +245,7 @@ if(typeof window !== 'undefined') window.TC = (function(){
     const open = C.filter(x => x.state !== 'closed');
     return `<a class="crumb" href="#tc">‹ Tuition</a><div class="ph"><div class="tt"><h1>Complaints</h1><p>${open.filter(x => x.state === 'new').length} new · ${open.filter(x => x.state === 'handling').length} being handled · reply within 2 days</p></div><div class="acts"><button class="btn sm" data-tcnewc>+ Record one</button></div></div>
       <div class="card">${C.slice(0, 60).map(x => `<a class="it" href="#tc/cmp/${x.id}"><span class="t"><b>${e(x.from)}${x.st && nk(x.st) !== nk(x.from) ? ' · ' + e(first(x.st)) + "'s" : ''} ${e(x.sub || '')}</b><small>"${e(x.note.slice(0, 70))}" · ${HD.ago ? HD.ago(x.at) : ''}${x.how ? ' · ' + ({talk: 'talked to the tutor', change: 'tutor changed', no: 'not upheld'})[x.how] : ''}</small></span><span class="tag ${x.state === 'new' ? 'rd' : x.state === 'handling' ? 'am' : 'ok'}">${x.state === 'new' ? 'new' : x.state === 'handling' ? 'handling' : 'closed'}</span></a>`).join('') || '<p class="empty">No complaints. ✓</p>'}</div>
-      <p class="note">Families raise them in their app (More › Raise a concern). Complaints about money still go to admin.</p>`; }
+      `; }
   function cmpOne(x){ if(!x) return '<p class="empty">Not found.</p>';
     const E = Object.values(((store.get('lhq_logs', {e: {}}) || {}).e) || {}).filter(y => y && !y.x && y.ty === 's' && nk(y.st) === nk(x.st) && (!x.sub || nk(y.sub) === nk(x.sub))).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 5);
     return `<a class="crumb" href="#tc/cmp">‹ Complaints</a><div class="ph"><div class="tt"><h1>${e(x.from)}'s complaint</h1><p>${e([x.st, x.sub, x.tutor].filter(Boolean).join(' · '))} · ${new Date(x.at).toLocaleString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</p></div></div>
@@ -269,7 +269,7 @@ if(typeof window !== 'undefined') window.TC = (function(){
   function revList(){ const L = revDue(), V = REV();
     return `<a class="crumb" href="#tc">‹ Tuition</a><div class="ph"><div class="tt"><h1>Reviews due</h1><p>${L.length} card${L.length === 1 ? '' : 's'} ending in the next 3 weeks</p></div></div>
       <div class="card">${L.map(c => { const v = V[c.id]; return `<a class="it" href="#tc/rev/${c.id}"><span class="t"><b>${e(c.student)}</b><small>${e(c.number || '')} ends ${nice(c.periodEnd)} · ${(c.subjects || []).map(s => s.name).join(', ')}</small></span><span class="tag ${!v ? '' : v.conv === 'agreed' ? 'ok' : v.conv === 'no' ? 'rd' : 'am'}">${!v ? 'to do' : v.st === 'sent' ? ({agreed: 'agreed', thinking: 'thinking', no: 'not continuing'})[v.conv] || 'sent' : 'started'}</span></a>`; }).join('') || '<p class="empty">No cards ending in the next 3 weeks.</p>'}</div>
-      <p class="note">Reviews open 3 weeks before a card ends. "Agreed" goes to admin as a renewal quote to send. "Not continuing" asks why, and the reason goes to your reports.</p>`; }
+      `; }
   function revPage(id){ const c = cards().find(x => x.id === id); if(!c) return '<p class="empty">Not found.</p>'; const v = REV()[id] || {}, P = onPlan().filter(x => x.card === id || nk(x.st) === nk(c.student));
     const pill = (k, opts) => `<div class="chips">${opts.map(([o, l]) => `<button type="button" class="chip${v[k] === o ? ' on' : ''}" data-rv="${k}|${o}">${l}</button>`).join('')}</div>`;
     const lastRep = Object.values(((store.get('lhq_logs', {e: {}}) || {}).e) || {}).filter(y => y && !y.x && y.ty === 's' && nk(y.st) === nk(c.student) && y.n).sort((a, b) => b.d.localeCompare(a.d))[0];

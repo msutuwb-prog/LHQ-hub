@@ -103,7 +103,7 @@ window.TRKUI = (function(){
   async function reprint(T){ try{ const j = await hub.api('trk', {method: 'POST', body: JSON.stringify({action: 'reprint', id: T.id})});
       openSheet(`<div class="hx"><h3>Reprint from today</h3><button class="ib" data-close>✕</button></div><p class="note" style="margin:0 0 8px">${j.changes.length} date${j.changes.length === 1 ? '' : 's'} move · at most ${T.cap} a day</p>
         <div class="card">${j.changes.slice(0, 30).map(c => `<div class="it"><span class="t"><b>${e(c.t)} · Review ${c.n + 1}</b></span><s style="color:var(--muted);font-size:12.5px">${fd(c.from)}</s><b style="margin-left:8px">${fd(c.to)}</b></div>`).join('') || '<p class="empty">Nothing to move.</p>'}</div>
-        <div class="r2"><button class="btn" data-close>Cancel</button><button class="btn n" id="rpGo">Save and print</button></div><p class="note">The old dates stay in the tracker's history.</p>`);
+        <div class="r2"><button class="btn" data-close>Cancel</button><button class="btn n" id="rpGo">Save and print</button></div>`);
       document.getElementById('rpGo').onclick = async () => { try{ await hub.api('trk', {method: 'POST', body: JSON.stringify({action: 'reprint', id: T.id, apply: 1})}); closeSheet(); await load(true); const T2 = L.find(x => x.id === T.id); if(T2) printSheet(T2); }catch(err){ toast(err.message); } };
     }catch(err){ toast(err.message); } }
 

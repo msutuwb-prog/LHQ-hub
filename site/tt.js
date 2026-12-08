@@ -412,7 +412,7 @@ window.TT = (function(){
     return `${crumbH || ''}<div class="ph"><div class="tt"><h1>Timetable</h1><p>${e(k.name)}${k.level ? ' · ' + e(k.level) : ''}</p></div></div>
       <div class="tt-top"><span class="tt-stamp">Tentative${T.ver ? ` · version ${T.ver} · ${dshort(new Date(T.at + (globalThis.LHQ_TZ_MS || 7200000)).toISOString().slice(0, 10))}` : ''}</span><div class="tt-acts"><select class="in tt-wk" id="ttFWeek" aria-label="Which week">${[[0,'This week · ' + dshort(m0)],[1,'Next week · ' + dshort(S().addDays(m0, 7))],[2,'In 2 weeks'],[3,'In 3 weeks'],['u','The usual week']].map(([v, l]) => `<option value="${v}"${String(FS.week) === String(v) ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="btn sm" data-ttfdl>Download</button></div></div>
       <div class="card pad tt-card">${gridHTML(M, {dayI: FS.dayI})}</div>${usual ? '' : changesHTML(chg)}
-      <p class="note">Times can change. When they do, you get a message and the change shows here.</p>`;
+      `;
   }
   function famDownload(k){
     downloadSheet(usual => { const w = FS.week; if(usual) FS.week = 'u'; const {M, chg, T} = famModel(k, usual); FS.week = w;

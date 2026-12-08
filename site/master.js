@@ -109,7 +109,7 @@ window.MASTER = (function(){
       <div class="tt-key"><span><i style="background:var(--brand)"></i>Term to term</span><span><i style="background:#7c3aed"></i>Fast Track</span><span><i style="background:#0e7490"></i>Holiday</span><span><i style="background:var(--gold,#f4b223)"></i>Changed</span><span><i style="background:var(--ok)"></i>Added or make-up</span><span><i style="background:var(--rd)"></i>Cancelled</span></div>
       ${ST.sel.size ? `<div class="tt-pub" data-full><span class="t"><b>${ST.sel.size} selected</b>change them together</span><button class="btn sm" data-mtbulk="give">Give to…</button><button class="btn sm" data-mtbulk="shift">Move by…</button><button class="btn sm" data-mtbulk="cancel">Cancel…</button><button class="btn sm" data-mtbulk="clear">Clear</button></div>` : ''}
       ${n ? `<div class="tt-pub" data-full><span class="t"><b>${n} change${n === 1 ? '' : 's'} not published</b>for ${Object.keys(store().get('lhq_ttdraft', {}) || {}).length} student(s) · nobody is told until you publish</span><button class="btn n sm" data-mtpub>Publish all</button></div>` : ''}
-      <p class="note">The same sessions as every student's and tutor's timetable. Filter the view to see one tutor, subject, level, group or student.</p>`;
+      `;
   }
 
   /* ---------- a session: who's in it, change it ---------- */
@@ -248,7 +248,7 @@ window.MASTER = (function(){
   function groupsPage(){ const G = groups();
     return `${typeof crumb === 'function' ? crumb('#master', 'Master timetable') : ''}<div class="ph"><div class="tt"><h1>Groups</h1><p>Students who share a timetable</p></div>${may() ? '<div class="acts"><button class="btn n sm" data-grnew>+ New group</button></div>' : ''}</div>
       <div class="card one">${G.map(g => `<button type="button" class="it" data-grop="${g.id}"><span class="t"><b>${e(g.name)}</b><small>${(g.st || []).length} students · ${e(PROGN[g.prog] || 'Any programme')}</small></span><span class="chev">›</span></button>`).join('') || '<p class="empty">No groups yet. A group is, say, a Fast Track intake: change its session once and choose all of them or only some.</p>'}</div>
-      <p class="note">On the master, choose View › Group to see only a group's sessions. A student in a group can still have their own extra sessions.</p>`; }
+      `; }
   function openGroup(id){
     const G = store().get('lhq_groups', {}) || {}, g = Object.assign({id: id || 'g' + Date.now().toString(36), name: '', prog: 'ft', st: []}, G[id] || {}), sel = new Set(g.st), studs = (HD.students() || []).filter(s => s.cur || sel.has(s.key)).sort((a, b) => a.name.localeCompare(b.name));
     openSheet(`<div class="hx"><h3>${id ? 'Group' : 'New group'}</h3><button class="ib" data-close>✕</button></div>

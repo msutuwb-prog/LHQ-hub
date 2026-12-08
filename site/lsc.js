@@ -66,7 +66,7 @@ window.LSC = (function(){
       <div class="card">${N.map(x => { const n = Object.keys(x.steps).length; return `<a class="it${o && o.key === x.key ? ' ls-sel' : ''}" href="#lsc/start/${encodeURIComponent(x.key)}"><span class="t"><b>${e(x.st)}</b><small>started ${dl(x.start)} · ${n} of ${S.length} done</small><span class="ls-prog"><i style="width:${n / S.length * 100}%"></i></span></span><span class="chev">›</span></a>`; }).join('') || '<p class="empty">No new students.</p>'}</div>
       ${o ? `<div class="h2">${e(o.st)}</div><div class="card">${S.map((s, i) => { const d = o.steps[i], due = stepDue(o, i); return `<button type="button" class="it" data-lsstep="${e(o.key)}|${i}"><span class="ls-ck ${d ? 'done' : due <= t0() ? 'due' : ''}">${d ? '✓' : ''}</span><span class="t"><b>${e(s)}</b><small>${d ? 'done ' + dl(d) : 'due ' + dl(due)}</small></span></button>`; }).join('')}</div>
         ${Object.keys(o.steps).length >= S.length ? `<button class="btn n full" data-lsobdone="${e(o.key)}">Finished · move to Keeping the system</button>` : ''}` : ''}
-      <p class="note">Starts with the student's first tuition card. Steps are set in Settings › Learn & Study.</p>`; }
+      `; }
 
   /* ---------- the board ---------- */
   let FIL = 'slip', TUT = '';
@@ -163,7 +163,7 @@ window.LSC = (function(){
         <a class="ls-tile" href="#lsc/start"><span>Getting started</span><b>${N.length}</b><small>new students</small></a>
         <a class="ls-tile" href="#lsc/work"><span>Is it working?</span><b>${s0.marks && kch != null ? (kch > 0 ? '+' : '') + Math.round(kch) + ' pts' : '–'}</b><small>${s0.marks ? "keepers' marks since Before LHQ" : 'marks are off'}</small></a></div>
       <div class="h2">Today <span>${T.length}</span></div><div class="card">${T.slice(0, 12).map(x => `<a class="it" href="${x.href}"><span class="ls-ck ${x.w === 0 ? 'rd' : 'due'}"></span><span class="t"><b>${e(x.t)}</b><small>${e(x.sub)}</small></span><span class="chev">›</span></a>`).join('') || '<p class="empty">Nothing waiting. ✓</p>'}</div>
-      <p class="note">Sees SRAs, ARS, daily reports, study plans and focus time (weekly totals). Marks only if switched on. Never health notes, money or tutors' pay.</p>`; }
+      `; }
   const todayJobs = () => isLSC() ? today().map(x => ({key: 'lsc:' + x.t, t: x.t, sub: x.sub, href: x.href})) : [];
 
   /* ---------- Settings › Learn & Study ---------- */

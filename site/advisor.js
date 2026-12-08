@@ -252,7 +252,7 @@ window.ADV = (function(){
       <div class="card">${B.map(b => `<a class="it" href="#board/${b.id.slice(1)}"><span class="t"><b>${monL(b.id.slice(1))}</b><small>${b.st === 'sent' ? 'sent ' + dl(new Date(b.sentAt).toISOString().slice(0, 10)) + (b.sentBy ? ' · ' + e(b.sentBy) : '') : b.st === 'ok' ? 'approved, not sent' : 'draft'}</small></span><span class="chev">›</span></a>`).join('') || '<p class="empty">No board reports sent yet.</p>'}</div>
       <div class="card pad"><b>Download a report</b><div class="chips" style="margin-top:6px">${[['ab', 'Abridged'], ['full', 'Full']].map(([k, l]) => `<button type="button" class="chip${RP.kind === k ? ' on' : ''}" data-avrk="${k}">${l}</button>`).join('')}</div>
         <div class="chips">${[['m', 'Month'], ['fy', 'Plan year so far'], ['py', 'Last plan year']].map(([k, l]) => `<button type="button" class="chip${RP.per === k ? ' on' : ''}" data-avrpp="${k}">${l}</button>`).join('')}</div>
-        <button class="btn n full" data-avdl style="margin-top:8px">Download PDF</button><p class="note" style="margin:6px 0 0">Sections are set in Settings › Advisor.</p></div></div>`; }
+        <button class="btn n full" data-avdl style="margin-top:8px">Download PDF</button></div></div>`; }
   const RP = {kind: 'ab', per: 'fy'};
   const SECS = [['sum', 'Summary', 1, 1], ['money', 'Money against Budget', 1, 1], ['plan', 'Plan · five years', 1, 0], ['tutors', 'Tutors', 1, 0], ['students', 'Students', 1, 1], ['ops', 'Operations', 1, 0], ['fund', 'Funding and loans', 1, 0], ['risks', 'Risks', 1, 1], ['actions', 'Actions', 1, 1], ['comments', 'Comments', 1, 0]];
   const secsOf = () => (Array.isArray(SET().secs) && SET().secs.length ? SET().secs : SECS.map(s => ({k: s[0], n: s[1], full: !!s[2], ab: !!s[3]})));

@@ -113,7 +113,7 @@ window.HELPUI = (function(){
         ${(Cc.tour[k] || []).length ? `<button type="button" class="it" data-htour><span class="t"><b>Replay the welcome tour</b><small>${(Cc.tour[k] || []).length} cards</small></span><span class="chev">›</span></button>` : ''}
         ${L.length ? `<a class="it" href="${homeHash()}" data-hshow><span class="t"><b>Getting started</b><small>${n} of ${L.length} done</small></span></a>` : ''}</div>`}
       <div class="h2"><span>Questions</span><span>${FQ.length}</span></div><div class="card">${FQ.length ? FQ.map(x => `<details class="hw-d"><summary>${e(F(x.q))}</summary><div>${e(F(x.a))}</div></details>`).join('') : '<p class="note">Nothing found.</p>'}</div>
-      <div class="h2"><span>Words we use</span><span>${W.length}</span></div><div class="card">${W.map(x => `<details class="hw-d"><summary>${e(F(x.w))}</summary><div>${e(F(x.d))}</div></details>`).join('')}</div>
+      ${W.length ? `<div class="h2"><span>Words we use</span><span>${W.length}</span></div><div class="card">${W.map(x => `<details class="hw-d"><summary>${e(F(x.w))}</summary><div>${e(F(x.d))}</div></details>`).join('')}</div>` : ''}
       ${PG.length ? `<div class="h2"><span>Pages</span></div><div class="card">${PG.map(x => `<button type="button" class="it" data-hpg="${e(x.id)}"><span class="t"><b>${e(F(x.t))}</b></span><span class="chev">›</span></button>`).join('')}</div>` : ''}
       <a class="btn n full" target="_blank" rel="noopener" href="${askHref('Help')}">Ask LHQ</a>
       ${isDir() || sug() ? `<div class="card" style="margin-top:16px"><a class="it" href="#set/helped"><span class="t"><b>Help content</b><small>${isDir() ? 'Edit' : 'Suggest changes'}</small></span></a></div>` : ''}`; }

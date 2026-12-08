@@ -91,7 +91,7 @@ window.SPLAN = (function(){
       ${pm ? `${inB.length ? `<div class="h2">In your blocks</div><div class="card">${inB.map(x => `<button class="it" style="width:100%" data-sped="${pm.indexOf(x)}"><span class="t"><b>${esc(x.label)}</b><small>${x.s}–${x.e} · in ${esc((B.find(b => b.id === x.blk) || {}).name || 'Study')}</small></span><span class="chev">›</span></button>`).join('')}</div>` : ''}
         ${pm.length ? '' : '<p class="note">Nothing due. Free time stays free.</p>'}
         <div style="display:flex;gap:8px">${pm.some(x => !x.blk) ? `<button class="btn n" style="flex:1" data-spadd>Add ${pm.filter(x => !x.blk).length} block${pm.filter(x => !x.blk).length === 1 ? '' : 's'}</button>` : ''}<button class="btn" style="flex:1" data-spclear>Close</button></div>
-        <p class="note" style="margin-top:8px">Tap a suggestion to change its time, swap or remove it. <button class="sp-lnk" data-sprules>How it's chosen</button></p>` : ''}
+        <p class="note" style="margin-top:8px"><button class="sp-lnk" data-sprules>How it's chosen</button></p>` : ''}
       ${mine ? `<button class="btn ${pm ? '' : 'n'} full" style="margin-top:10px" data-spnew="${d}">+ Add</button>` : `<p class="note">Their own blocks stay private.</p>`}`;
   }
   const views = (v, d) => `<div class="seg sp-vw">${[['day','Day','#me/day/' + d],['week','Week','#me/week/' + monOf(d)],['month','Month','#me/calendar/' + d.slice(0, 7) + '/' + d],['year','Year','#me/year/' + d]].map(([k, l, h]) => `<a class="${v === k ? 'on' : ''}" href="${h}">${l}</a>`).join('')}</div>`;
@@ -137,7 +137,7 @@ window.SPLAN = (function(){
     return head + `<div class="card">${P.map((x, i) => { const s = x.kind === 'sra' ? S.find(y => y.id === x.ref) : null;
       return `<div class="it"><span class="t"><b>${esc(x.label.replace(/^ARS \+ SRA: /, ''))}</b><small>${x.s}–${x.e}${x.sub ? ' · ' + esc(x.sub) : ''}${x.kind === 'sra' ? ' · ARS first, then the SRA' : ''}</small></span>${s && window.FAM ? FAM.steps(s) : `<button class="sp-tk ${dn[key(i)] ? 'on' : ''}" data-sptk="${key(i)}" aria-label="Done">${dn[key(i)] ? '✓' : ''}</button>`}</div>`; }).join('') || '<p class="empty">Nothing due. Use it for revision of your choice.</p>'}</div>
       ${P.length ? (f => f ? `<a class="btn n full" href="#me/focus/${f.kind === 'sra' ? encodeURIComponent(f.ref) : 'blk:' + b.id}">Start focus · ${esc(f.label.replace(/^ARS \+ SRA: |^Focus: /, ''))}</a>` : '')(P.find((x, i) => x.kind !== 'wrap' && !(x.kind === 'sra' ? (S.find(y => y.id === x.ref) || {}).done : dn[key(i)]))) : ''}
-      <p class="note" style="margin-top:8px">Chosen by your SRA tracker. Ticks here are the same as in Practice.</p>`;
+      `;
   }
 
   /* ---------- My week ---------- */
@@ -190,7 +190,7 @@ window.SPLAN = (function(){
       openSheet(`<div class="hx"><h3>Suggested week</h3><button class="ib" data-close>✕</button></div><p class="sp">Built around your LHQ sessions · repeats from ${dl(mon)}</p>
         <div class="seg" style="display:flex;margin-bottom:10px">${[['term','School term'],['exam','Exam season'],['hol','Holiday']].map(([v, l]) => `<button style="flex:1" class="${kind === v ? 'on' : ''}" data-sgk="${v}">${l}</button>`).join('')}</div>
         <div class="card">${D.map(w => { const S = sessionsOn(k, add(mon, (w + 6) % 7)), B = L.filter(x => x.w === w); return `<div class="it"><span class="sp-dy"><b>${WD[w]}</b></span><span class="t"><small>${S.map(s => s.s + ' ' + esc(s.n) + ' 🔒').join(' · ') || '–'}</small><b style="font-weight:700">${B.map(b => `${b.s} ${esc(b.name)} ${dur(mins(b.e) - mins(b.s))}`).join(' · ') || '–'}</b></span></div>`; }).join('')}</div>
-        <button class="btn n full" data-sggo>Add these blocks</button><p class="note" style="margin-top:8px">Change or delete any of them after.</p>`);
+        <button class="btn n full" data-sggo>Add these blocks</button>`);
       document.querySelectorAll('[data-sgk]').forEach(b => b.onclick = () => { kind = b.dataset.sgk; draw(); });
       document.querySelector('[data-sggo]').onclick = async () => { try{ for(const x of L) await hub.api('family', {method: 'POST', body: JSON.stringify({action: 'block', block: {name: x.name, type: x.type, s: x.s, e: x.e, rep: 'days', days: [x.w], from: mon, rem: [0], foc: x.type === 'study' ? 1 : 0}})}); closeSheet(); if(window.FAM && FAM.refresh) await FAM.refresh(); toast('Added'); render(); }catch(e){ toast(e.message); } }; };
     draw();

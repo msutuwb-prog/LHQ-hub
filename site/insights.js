@@ -380,7 +380,7 @@ window.INS = (function(){
       ${fc || kpi('Biggest category', cats.length ? esc(sortObj(f.byCat)[0] ? sortObj(f.byCat)[0][0] : '–') : '–', sortObj(f.byCat)[0] ? mkShort(sortObj(f.byCat)[0][1]) : '')}</div>
     <div class="card pad"><div class="cap">Compared with ${b.periodLabel(pp)}${part} · biggest rises first</div>
       ${cats.map(x => `<a class="ins-cmp" href="#biz/cat/${period}/${encodeURIComponent(x.c)}"><b>${esc(x.c)}</b><span>${mkShort(x.now)}</span><span class="fl">${mkShort(x.before)}</span><span class="${x.d > 0 ? 'dn' : x.d < 0 ? 'up' : 'fl'}">${x.d > 0 ? '▲ +' : x.d < 0 ? '▼ −' : ''}${x.d ? mkShort(Math.abs(x.d)) : 'same'}</span></a>`).join('') || '<p class="empty" style="margin:0">No payments yet.</p>'}
-      <p class="note">Tap a category to see 12 months of it.</p></div>
+      </div>
     <div class="card pad"><div class="cap">Payments, last 12 months</div>${lineChart(M.map(m => b.monShort(m)), sortObj(groupSum(b.spendLive().filter(e => M.includes(ym(e.date)) && !b.NOT_COST.includes(e.cat)), e => e.cat, e => num(e.amount))).slice(0, 5).map(([c], i) => ({name: c, col: COLORS[i], vals: M.map(m => b.figures([m]).byCat[c] || 0)})), {bars: true, label: 'Top payment categories by month'})}</div>`;
   }
   /* a spending category's own page */

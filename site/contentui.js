@@ -26,7 +26,7 @@ window.CONTENTUI = (function(){
       ${od.length ? `<div class="h2">Overdue <em>${od.length}</em></div><div class="card">${od.slice(0, 8).map(row).join('')}</div>` : ''}
       <div class="seg" style="margin:6px 0 10px">${[['subject', 'By subject'], ['level', 'By class'], ['tutor', 'By tutor']].map(([k, l]) => `<button class="${MV === k ? 'on' : ''}" data-comv="${k}">${l}</button>`).join('')}</div>
       <div class="card pad tt-card" data-full><div class="tt-wide" style="display:block">${map()}</div></div>
-      <p class="note">Each box: approved of the topics (or chapters) it's made for. Tap a box to assign what's missing.</p>`;
+      `;
   }
   function map(){ const T = cf().types.filter(ty => ty.counts !== false), S = taught();
     const pc = x => x.n ? Math.round(x.ok / x.n * 100) : null, cell = (x, s, ty) => { const p = pc(x); return `<button type="button" class="co-c" data-coas="${e(s ? s.id : '')}|${e(ty ? ty.id : '')}" style="--p:${p || 0}%">${p == null ? '–' : p + '%'}${x.open ? `<small>${x.open} open</small>` : ''}</button>`; };
@@ -44,7 +44,7 @@ window.CONTENTUI = (function(){
     return `<a class="crumb" href="#content">‹ Content</a><div class="ph"><div class="tt"><h1>Reviews</h1><p>Review within ${cf().review} days</p></div></div>
       <div class="seg" style="margin-bottom:10px">${[['submitted', 'To review'], ['changes', 'Changes'], ['approved', 'Done']].map(([k, l]) => `<button class="${RV === k ? 'on' : ''}" data-corv="${k}">${l} ${n(k)}</button>`).join('')}</div>
       <div class="card">${F.map(row).join('') || '<p class="empty">Nothing here. ✓</p>'}</div>
-      <p class="note">To review: submitted and waiting for you, oldest first. Changes: you asked for changes; the tutor is fixing them. Done: approved, with your rating.</p>`; }
+      `; }
 
   /* ---------- tutors ---------- */
   let TP = 'term';
@@ -54,7 +54,7 @@ window.CONTENTUI = (function(){
     return `<a class="crumb" href="#content">‹ Content</a><div class="ph"><div class="tt"><h1>Tutors</h1><p>Ranked by on time and quality, not by how many pieces</p></div></div>
       <div class="seg" style="margin-bottom:10px">${[['week', 'Week'], ['month', 'Month'], ['term', 'Term']].map(([k, l]) => `<button class="${TP === k ? 'on' : ''}" data-cotp="${k}">${l}</button>`).join('')}</div>
       <div class="card">${T.map((x, i) => `<a class="it" href="#content/tutor/${enc(x.tu)}" style="flex-wrap:wrap"><span class="t" style="min-width:160px"><b>${i + 1} · ${e(x.tu)}</b><small>${x.k.onN} of ${x.k.due} due on time · ${x.k.open} open${x.k.open >= 10 ? ' · heavy' : ''}</small></span><span class="ls-cols"><span><small>On time</small>${x.k.ont == null ? '–' : x.k.ont + '%'}</span><span><small>Quality</small>${x.k.qua == null ? '–' : x.k.qua}</span><span><small>First time</small>${x.k.first == null ? '–' : x.k.first + '%'}</span><span><small>Open</small>${x.k.open}</span></span></a>`).join('') || '<p class="empty">Nothing assigned yet.</p>'}</div>
-      <p class="note">Open = pieces assigned and not approved yet, so you can see who's overloaded.</p>`; }
+      `; }
   function kpiCard(k){ const tg = cf().tg, it = (l, v, s, ok) => `<div class="it"><span class="t"><b>${l}</b><small>${s}</small></span><b style="color:var(${v == null ? '--muted' : ok ? '--ok' : '--am'})">${v == null ? '–' : v}</b></div>`;
     return `<div class="card">${it('On time', k.ont == null ? null : k.ont + '%', `submitted by the due date · target ${tg.ont}%`, k.ont >= tg.ont)}${it('Quality', k.qua, `average rating · target ${tg.qua}`, k.qua >= tg.qua)}${it('Approved first time', k.first == null ? null : k.first + '%', `no changes needed · target ${tg.first}%`, k.first >= tg.first)}${it('Fix speed', k.fix == null ? null : k.fix + ' days', `feedback to resubmission · target ${tg.fix} days`, k.fix != null && k.fix <= tg.fix)}</div>`; }
   function tutorPage(name){ name = dec(name || ''); const [a, b] = per(), k = C().kpis(P(), name, a, b, t0()), L = live().filter(p => nk(p.tutor) === nk(name)), S = [...new Set(L.map(p => p.syl))];
