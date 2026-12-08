@@ -99,10 +99,10 @@
       ${P ? `<p class="note">From the Plan: ${P.n} tuition students, ${P.kids} activity children, ${P.multi}% also in a programme, ${P.kept}% kept each month${P.scaled ? ` · scaled down to fit ${MAX}` : ''}.</p>` : ''}
       <div class="h2">People</div><div class="sbx-g">${num('n', 'Tuition students', 1, MAX, 1)}${num('kids', 'Children in activities', 0, MAX, 1)}${num('kidsTu', 'of them also in tuition', 0, 100, 1, '%')}${num('multi', 'In more than one programme', 0, 100, 1, '%')}${num('perFam', 'Children per family', 1, 2, .05)}</div>
       <div class="h2">Returning and payments</div><div class="sbx-g">${num('kept', 'Kept each month', 30, 99, 1, '%')}${num('onTime', 'Payments on time', 0, 100, 1, '%')}${num('inst', 'Paying in instalments', 0, 100, 1, '%')}<label class="f"><span>History</span><select class="in" id="sx_months">${[3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(m => `<option ${+o.months === m ? 'selected' : ''} value="${m}">${m} months</option>`).join('')}</select></label></div>
-      <p class="note">Years come from Years we teach, programmes from Programmes, tutors and staff are your real ones. Attendance, SRAs, enquiries, partners and costs use the usual demo rates.</p>
+      
       <div class="h2">Your assumptions <button class="btn sm" data-sxadd>+ Add a setting</button></div>
       <div class="card one">${(o.ass || []).map((a, i) => `<div class="it"><span class="t"><b>${esc(a.name)} <span class="sbx-ass">Your assumption</span></b><small>${a.link && a.m ? `Moves ${esc((MEAS.find(x => x[0] === a.m) || [])[1] || a.m)} by ${+a.chg > 0 ? '+' : ''}${+a.chg}${(MEAS.find(x => x[0] === a.m) || [])[2] === '%' ? ' points' : '%'}` : 'Shown only'}${a.note ? ' · ' + esc(a.note) : ''}</small></span><button class="btn sm" data-sxdel="${i}">Remove</button></div>`).join('') || '<p class="empty">None. Example: "ARS done on time", linked to Students kept each month, +3.</p>'}</div>
-      <p class="note">An assumption is never applied to the real Hub. The Hub later shows what really happened next to it.</p>
+      
       <div class="card pad" style="margin-top:12px"><b>${e.n + e.kids} people</b> · ${e.n} in tuition, ${e.kids} in activities · ${e.months} months${(o.ass || []).some(a => a.link) ? ' · with your assumptions' : ''}
         <div class="r2" style="margin-top:10px"><button class="btn n" data-sxbuild>${info ? 'Rebuild' : 'Build'}</button>${info ? `<button class="btn" data-sxmonth>Add a month</button>` : ''}</div></div>`}`;
   }
@@ -111,7 +111,7 @@
       <label class="f"><span>What it does</span><select class="in" id="sa_l"><option value="">Shown only</option><option value="1">Linked to a measure</option></select></label>
       <div class="r2"><label class="f"><span>Measure</span><select class="in" id="sa_m">${MEAS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label><label class="f"><span>Moves it by</span><input class="in" id="sa_c" type="number" value="3"></label></div>
       <label class="f"><span>Note (optional)</span><input class="in" id="sa_note" placeholder="Why you think so"></label>
-      <p class="note">For a % measure the change is in points (85% + 3 = 88%); for a count it's a % of it.</p><button class="btn n full" id="saGo">Add</button>`);
+      <button class="btn n full" id="saGo">Add</button>`);
     $('saGo').onclick = () => { const n = $('sa_n').value.trim(); if(!n) return toast('Name it'); const o = SET(); o.ass = (o.ass || []).concat({name: n, link: !!$('sa_l').value, m: $('sa_m').value, chg: +$('sa_c').value || 0, note: $('sa_note').value.trim()}); keep(o); closeSheet(); draw(); }; }
 
   const readForm = () => { const o = SET(); ['n', 'kids', 'kidsTu', 'multi', 'perFam', 'kept', 'onTime', 'inst'].forEach(k => { const el = $('sx_' + k); if(el && !el.disabled) o[k] = +el.value; }); const m = $('sx_months'); if(m) o.months = +m.value; const f = $('sx_from'); if(f) o.from = f.value; return o; };

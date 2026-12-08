@@ -44,7 +44,7 @@ window.GATEUI = (function(){
       <div class="gt-leg"><span>${stg('off')}nobody</span><span>${stg('dir')}only you</span><span>${stg('pilot')}you + people you pick</span><span>${stg('on')}everyone it's for</span></div>
       ${areas.map(a => `<div class="h2">${e(a)} <em>${F.filter(f => f.a === a).length}</em></div><div class="card one">${F.filter(f => f.a === a).map(f => { const st = G().stage(f.k), own = G().own(f.k), P = open(f.k).length;
         return `<button type="button" class="it" data-gtf="${f.k}"><span class="t"><b>${e(f.n)}</b><small>${e([f.d, (f.needs || []).length ? 'needs ' + f.needs.map(n => G().BY[n].n).join(' · ') : '', own !== st ? `set to ${G().SN[own]}, held at ${G().SN[st]} by what it needs` : ''].filter(Boolean).join(' · '))}</small></span>${P ? `<span class="gt-cnt">${P}</span>` : ''}${stg(st, G().whoOf(f.k).length)}</button>`; }).join('')}</div>`).join('')}
-      <p class="note">Always on and not listed: sign-in, students, tuition cards, quotes, invoices, receipts, Settings. Switching something off deletes nothing.</p>`;
+      `;
   }
   const people = () => ((HD.people ? HD.people() : []) || []).filter(p => p.role !== 'director' && p.active !== false);
   const ROLE = {admin: 'Admin', tutor: 'Tutor', bdo: 'BDO', acct: 'Accountant', student: 'Student', parent: 'Parent'};
@@ -89,7 +89,7 @@ window.GATEUI = (function(){
     if(t.hasAttribute('data-gtlaunch')) return openLaunch(); if(t.hasAttribute('data-gtprob')) return openProblems(); });
   /* People & access › a person: what they can see, and adding them to a pilot (frame 9) */
   function personBlock(p){ const yes = G().F.filter(f => G().on(f.k, p)), no = G().F.filter(f => !G().on(f.k, p));
-    return `<div class="card pad"><div class="cap">Features · sees ${yes.length} of ${G().F.length}</div><p class="note" style="margin:0 0 8px">Permissions decide what they may do; Settings › Features decides what exists for them.</p>
+    return `<div class="card pad"><div class="cap">Features · sees ${yes.length} of ${G().F.length}</div>
       ${no.length ? `<div class="card one" style="margin:0">${no.map(f => { const st = G().stage(f.k); return `<div class="it"><span class="t"><b>${e(f.n)}</b><small>${G().SN[st]}${st === 'off' ? ' · nobody' : ''}</small></span>${st === 'dir' || st === 'pilot' ? `<button class="btn sm" data-gtadd="${f.k}|${e(p.id)}">Add to the pilot</button>` : ''}</div>`; }).join('')}</div>` : '<p class="note" style="margin:0">Everything that is switched on.</p>'}</div>`; }
   document.addEventListener('click', ev => { const b = ev.target.closest('[data-gtadd]'); if(!b) return; const [k, id] = b.dataset.gtadd.split('|');
     const cur = Object.assign({}, ((store().get('lhq_settings', {}) || {}).gate) || {}), g = Object.assign({st: G().own(k), who: []}, cur[k] || {});

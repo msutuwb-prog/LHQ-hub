@@ -26,7 +26,7 @@ window.KPIX = (function(){
       <div class="h2">KPIs <em>${core.filter(x => !x.d.del && !x.d.off).length + extra.filter(x => !x.d.off && !x.d.del).length} in use</em></div>
       <div class="card pad">${core.filter(x => !x.d.del).map(row).join('')}${extra.filter(x => !x.d.del).map(row).join('')}
         <button type="button" class="btn sm" data-kxadd style="margin-top:8px">+ Add a KPI</button>${removed.length ? `<p class="note" style="margin:8px 0 0">Removed: ${removed.map(x => `<button type="button" class="lnk" data-kxback="${x.id}">${e(x.n)} (put back)</button>`).join(' · ')}</p>` : ''}</div>
-      <p class="note">Weight decides how much a KPI counts when KPIs are added together. Switched-off KPIs keep their history.</p>
+      
       <div class="h2">Falling short</div><div class="card pad"><div class="it" style="padding:6px 0"><span class="t">A KPI below target</span><input class="in" style="width:70px;text-align:right" inputmode="numeric" id="kRun" value="${D.run}"> weeks running</div><div class="it" style="padding:6px 0"><span class="t">Or below target at once</span><input class="in" style="width:70px;text-align:right" inputmode="numeric" id="kMany" value="${D.many}"> KPIs</div></div>
       ${bonusEditor()}
       <div class="acts"><button class="btn n" id="kxSave">Save</button><a class="btn" href="#kpi">KPIs</a>${D.bonus.on ? '<a class="btn" href="#kpib">Bonuses to approve</a>' : ''}</div>`;
@@ -55,7 +55,7 @@ window.KPIX = (function(){
   const re = () => { if(typeof render === 'function') render(); };
   function addKpi(){ openSheet(`<div class="hx"><h3>Add a KPI</h3><button class="ib" data-close>✕</button></div><label class="f"><span>Name</span><input class="in" id="kaN" placeholder="e.g. Calls to parents"></label>
       <label class="f"><span>Comes from</span><select class="in" id="kaS">${Object.entries(K().SRC).map(([k, l]) => `<option value="${k}">${e(l)}</option>`).join('')}</select></label><label class="f"><span>Target %</span><input class="in" id="kaT" inputmode="numeric" value="80"></label>
-      <p class="note">Hub figures fill themselves in. A score the Director enters is typed each month under KPIs › Scores.</p><button class="btn n full" id="kaGo">Add</button>`);
+      <button class="btn n full" id="kaGo">Add</button>`);
     $('kaGo').onclick = () => { const n = $('kaN').value.trim(); if(!n) return toast('Name it'); rd(); D.extra.push({id: 'x' + Date.now().toString(36), name: n, src: $('kaS').value, tg: +$('kaT').value || 0, w: 1}); closeSheet(); re(); }; }
   function preview(){ const C = ctx(), terms = (SET().terms || []).filter(t => t[2] < C.t).sort((a, b) => a[2].localeCompare(b[2])), T = terms.pop();
     const r = T ? {type: 'term', a: T[1], b: T[2], name: T[0]} : K().range('month', HD.addDays(C.t, -30)), set = Object.assign({}, SET(), {kpi: Object.assign({}, SET().kpi || {}, {tg: D.tg, defs: D.defs, extra: D.extra, bonus: D.bonus})}), C2 = Object.assign({}, C, {set});
@@ -100,7 +100,7 @@ window.KPIX = (function(){
     const T = tutors().map(tu => { const base = window.TPAY ? (TPAY.month(C, tu, m).lines.filter(l => !l.kpib).reduce((s, l) => s + l.amt, 0)) : 0, b = K().bonus(C, tu, r, base), cur = ((pay.kpib || {})[nk(tu) + '|' + m]) || null; return {tu, b, cur}; });
     return head + `<div class="card">${T.map(({tu, b, cur}) => `<div class="it" style="flex-wrap:wrap;align-items:flex-start"><span class="t" style="min-width:200px"><b>${e(tu)}</b><small>${b.lines.map(l => `${e(l.label.replace('KPI bonus · ', ''))}: ${e(l.sub)} → ${mk(l.amt)}`).join('<br>') || 'No rules apply'}${!b.ok ? `<br><b style="color:var(--rd)">${b.ses} sessions · under the minimum ${b.min}</b>` : ''}${b.cap && b.lines.reduce((s, l) => s + l.amt, 0) > b.cap ? `<br>capped at ${mk(b.cap)}` : ''}</small></span>
       <b style="margin-left:auto">${mk(b.total)}</b>${cur && cur.ok ? `<span class="tag ok">Approved</span><button class="btn sm" data-kbok="${e(tu)}|0">Undo</button>` : b.total > 0 ? `<button class="btn n sm" data-kbok="${e(tu)}|1">Approve</button>` : ''}</div>`).join('') || '<p class="empty">No tutors.</p>'}</div>
-      <p class="note">Approved lines appear on the payslip under Allowances and bonuses. A payslip already approved keeps what it had.</p>`;
+      `;
   }
   function scoresPage(){ const C = ctx(), A = K().active(C.set).filter(a => a.src === 'manual'), m = BM || C.t.slice(0, 7), man = (C.kpi.man || {});
     return `<a class="crumb" href="#kpib">‹ KPI bonuses</a><div class="ph"><div class="tt"><h1>Scores to enter</h1><p>KPIs that are a score the Director enters · ${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}</p></div></div>

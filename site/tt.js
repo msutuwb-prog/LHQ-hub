@@ -265,7 +265,7 @@ window.TT = (function(){
         <div class="tt-addr"><button type="button" class="btn sm" data-txadd="Break">+ Break</button><button type="button" class="btn sm" data-txadd="Lunch">+ Lunch</button></div></div>
       <div class="toggle"><div class="t"><b>Move what follows</b><small>Change a time or length and the slots after it shift</small></div><button type="button" class="sw-t ${T.follow ? 'on' : ''}" id="txF" role="switch" aria-checked="${T.follow}" aria-label="Move what follows"></button></div>
       <label class="f"><span>Sessions change</span></label><div class="tt-reach"><button type="button" class="${T.scope === 'week' ? 'on' : ''}" data-txscope="week"><b>This week only</b><small>${dshort(weekMon())} – ${dshort(S().addDays(weekMon(), 6))}</small></button><button type="button" class="${T.scope === 'from' ? 'on' : ''}" data-txscope="from"><b>From now on</b><small>from <input type="date" id="txFrom" value="${e(T.from)}" aria-label="From"></small></button></div>
-      <p class="note">Breaks and lunch apply every week from when you publish. They never count as sessions or pay.</p>
+      
       <div class="r2"><button class="btn" id="txPat">Save as a pattern</button><button class="btn n" id="txGo">Add to draft</button></div>`);
     const sh = document.getElementById('sheet');
     sh.querySelector('#txDay').onchange = ev => { T.day = ev.target.value; const w = ST.week; ST.week = 'usual'; const {M} = staffModel(T.s); ST.week = w; T.rows = rowsFor(M, T.day === 'all' ? T.days[0] : T.day); drawTimes(); };
@@ -426,7 +426,7 @@ window.TT = (function(){
       <div class="card pad"><label class="f"><span>Who can edit and publish</span><select class="in" id="ttWho">${[['admin','Director and admin'],['dir','Director only']].map(([k, l]) => `<option value="${k}"${c.who === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="f"><span>Note on every timetable</span><input class="in" id="ttNote" value="${e(c.note)}"></label><button class="btn n" id="ttSetSave">Save</button></div>
       <div class="h2">Patterns <em>${(c.patterns || []).length}</em></div><div class="card">${(c.patterns || []).map((p, i) => `<div class="it"><span class="t"><b>${e(p.name)}</b><small>${(p.days || []).map(d => DN[d]).join(', ')} · ${p.rows.filter(r => r.kind === 's').length} sessions${p.rows.some(r => r.kind === 'b') ? ' · ' + p.rows.filter(r => r.kind === 'b').map(r => `${e(r.label)} ${e(r.s)}`).join(', ') : ''}</small></span><button class="btn sm" data-ttpatrm="${i}">Remove</button></div>`).join('') || '<p class="empty">None yet. Make one from a student\'s Timetable › Edit › Times and breaks › Save as a pattern.</p>'}</div>
-      <p class="note">Patterns fill in a quote's or invoice's timetable in one go. Tutors ask LHQ to move a session from their calendar; you approve it under Home › Move a session?</p>`; }
+      `; }
   function saveSet(patch){ const all = Object.assign({}, store().get('lhq_settings', {}) || {}); all.tt = Object.assign({}, setting(), patch); if(typeof saveSettings === 'function') saveSettings({tt: all.tt}); else store().set('lhq_settings', all); }
 
   /* ---------- clicks ---------- */

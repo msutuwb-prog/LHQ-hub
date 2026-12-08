@@ -239,7 +239,7 @@ window.MASTER = (function(){
     openSheet(`<div class="hx"><h3>Term cards and the holiday</h3><button class="ib" data-close>✕</button></div><p class="sp">Holiday ${ds(from)} – ${ds(to)} · ${len} days</p>
       <div class="card one">${L.map(c => `<div class="it" style="flex-wrap:wrap"><span class="t" style="min-width:180px"><b>${e(c.student)} · ${e(c.number || '')}</b><small>to ${ds(c.periodEnd)} · ${left(c)} sessions fall in the holiday</small></span>
         <button class="btn sm" data-hc="${e(c.id)}|end">End ${ds(S().addDays(from, -1))}</button><button class="btn sm n" data-hc="${e(c.id)}|cont">Continue · to ${ds(S().addDays(c.periodEnd, len))}</button></div>`).join('') || '<p class="empty">None left.</p>'}</div>
-      <p class="note">End: the card stops before the holiday; the sessions left are settled (credit or refund) or carried to the next card. Continue: the end date moves after the holiday and sessions resume when term starts. The family is told either way.</p>`);
+      `);
     document.querySelectorAll('[data-hc]').forEach(b => b.onclick = async () => { const [id, how] = b.dataset.hc.split('|'); b.disabled = true;
       try{ const r = await hub.api('tt', {method: 'POST', body: JSON.stringify({action: 'holcard', id, how, from, to})}); await hub.pull(); toast(r.text || 'Done'); openHolCards(from, to); }catch(err){ b.disabled = false; toast(err.message); } });
   }
@@ -286,7 +286,7 @@ window.MASTER = (function(){
     return `${typeof crumb === 'function' ? crumb('#master', 'Master timetable') : ''}<div class="ph"><div class="tt"><h1>Schools' calendars</h1><p>Each school our students attend, with its terms, holidays and exams</p></div></div>
       ${sugg}${comingCard(12)}<div class="h2">Schools <em>${L.length}</em></div><div class="card one">${L.map(sc => { const c = calOfSchool(sc.k), nx = c.find(x => x.from >= today());
         return `<button type="button" class="it" data-sco="${e(sc.k)}"><span class="t"><b>${e(sc.name)}</b><small>${sc.cur} current student${sc.cur === 1 ? '' : 's'} · ${c.length ? `${c.length} dates${nx ? ' · next: ' + (KINDS.find(k => k[0] === nx.kind) || ['', ''])[1].toLowerCase() + ' ' + ds(nx.from) : ''}` : 'no dates yet'}</small></span><span class="chev">›</span></button>`; }).join('') || '<p class="empty">Add each student\'s school on their details page first.</p>'}</div>
-      <p class="note">The BDO or admin enters each school's dates from its circular. The jobs go to whoever does them: holiday sessions to admin, marketing to the BDO.</p>`; }
+      `; }
   function openSchool(k){
     const A = store().get(SCK, {}) || {}, sc = schoolList().find(x => x.k === k) || {k, name: k}, rows = calOfSchool(k).map(x => Object.assign({}, x));
     const draw = () => { openSheet(`<div class="hx"><h3>${e(sc.name)}</h3><button class="ib" data-close>✕</button></div><p class="sp">${(sc.st || []).length} students · this school's dates</p>

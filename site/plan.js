@@ -151,7 +151,7 @@
   }
   function overview(){
     const C = conf(), y = C.fy;
-    if(!streams().length) return head('Plan', `Year 1 · ${fyL(y)} · Sep to Aug`) + tabs('') + (isDir() ? `<div class="card pad"><b>Start the plan</b><p class="note" style="margin:6px 0 12px">The Hub fills in the streams from today's students, fees and sessions, and the running costs from Spending. Change any of it after.</p><button class="btn n" data-plseed>Start from today's figures</button></div>` : '<p class="empty">The Director hasn\'t started the plan yet.</p>');
+    if(!streams().length) return head('Plan', `Year 1 · ${fyL(y)} · Sep to Aug`) + tabs('') + (isDir() ? `<div class="card pad"><b>Start the plan</b><button class="btn n" data-plseed>Start from today's figures</button></div>` : '<p class="empty">The Director hasn\'t started the plan yet.</p>');
     const m = model(0, CS), A = actuals(y), toDate = planToDate(model(0, 'exp'), y), T = target(y), P = planItems().filter(i => fyOf(i.d1 || tday()) === y);
     const slip = P.filter(isSlipping), done = P.filter(i => i.status === 'done'), tot = m.inc || 1;
     return head('Plan', `Year 1 · ${fyL(y)} · Sep to Aug`) + tabs('') + caseSeg() + `
@@ -417,7 +417,7 @@
     return head('Schools', `${act.length} students · from the student profiles`) + tabs('schools') +
       `<div class="card one">${Object.entries(by).sort((a, b) => b[1].n - a[1].n).map(([sc, o]) => { const sr = schoolRecs().find(x => String(x.name).toLowerCase() === sc.toLowerCase()), lv = sr && (sr.log || []).filter(l => l.kind === 'visit').slice(-1)[0]; return row(esc(sc), `${o.L.slice(0, 3).map(s => esc(first(s.name))).join(', ')}${o.n > 3 ? ' and ' + (o.n - 3) + ' more' : ''}${lv ? ' · visited ' + nice(lv.d) : ''}`, o.n, M(o.amt), sc === 'School not set' ? '#students/missing' : null, sc !== 'School not set' && (isDir() || (me().perms || []).includes('bdo')) ? `<button class="pl-ed" data-schlog="${esc(sc)}" title="Contact log">✎</button>` : ''); }).join('') || '<p class="empty">No active students.</p>'}</div>
       ${Object.keys(kb).length ? `<div class="h2">Partner children by school <em>${K.length}</em></div><div class="card one">${Object.entries(kb).map(([sc, L]) => row(esc(sc), L.slice(0, 4).map(k => esc(first(k.name))).join(', ') + (L.some(k => k.moved) ? ` · ${L.filter(k => k.moved).length} now in tuition` : ''), L.length)).join('')}</div>` : ''}
-      <p class="note">Set a student's school on their details page. Your share of each school: release 3.</p>`;
+      `;
   }
   function whoPage(){
     if(!isDir()) return '';

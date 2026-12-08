@@ -40,7 +40,7 @@
     return `<div class="ph"><div class="tt"><h1>Enquiries</h1><p>${MOL[+ym.slice(5) - 1]} · ${M.length} · ${M.filter(e => e.srcOwner === 'bdo').length} from the BDO</p></div><div class="acts"><button class="btn n" data-enqnew>+ New enquiry</button></div></div>
       <div class="chips">${[['open','Open'],['ready','Ready to enrol'],['enrolled','Enrolled'],['lost','Lost'],['all','All']].map(([k, l]) => `<button class="chip ${EF === k ? 'on' : ''}" data-enqf="${k}">${l} <i>${({open: L.filter(isOpen).filter(e => e.stage !== 'ready'), ready: L.filter(e => e.stage === 'ready'), enrolled: L.filter(e => e.stage === 'enrolled'), lost: L.filter(e => e.stage === 'lost'), all: L})[k].length}</i></button>`).join('')}</div>
       <div class="card one">${F.map(row).join('') || `<p class="empty">${P() ? 'Nothing here.' : 'Loading…'}</p>`}</div>
-      <p class="note">Source: LHQ (marketing, walk-ins, families we teach) or BDO (their visits, partners, events, contacts). Admin confirms it, then it's locked 🔒.</p>`;
+      `;
   }
   function enqSheet(id){
     const e = id ? enqs().find(x => x.id === id) : null, st = e ? JSON.parse(JSON.stringify(e)) : {who:'', phone:'', for:'tuition', year:'', school:'', subj:'', src:'', srcOwner:'', stage:'new', follow: addD(tday(), 2), notes:'', d: tday()};
@@ -178,7 +178,7 @@
     return `<a class="crumb" href="#spay">‹ Staff payslips</a><div class="ph"><div class="tt"><h1>${MOL[+ym.slice(5) - 1]} ${ym.slice(0, 4)}</h1><p>${esc(p.name)} · ${s ? ST[s.st] : 'Draft'}${c.prob && c.prob >= tday() ? ' · probation until ' + nice(c.prob) : ''}</p></div>${isDir() ? `<div class="acts"><a class="btn" href="#spayset/${esc(pid)}">Pay settings</a></div>` : ''}</div>
       <div class="card pad"><table class="bd-pay">${L.map(l => `<tr><td>${esc(l.t)}${l.s ? `<small>${esc(l.s)}</small>` : ''}</td><td>${MW(l.amt)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${MW(tot)}</b></td></tr></table></div>${steps}
       ${!c.salary && !s ? `<p class="note">${isDir() ? 'Set the pay first.' : 'The Director sets the pay first.'}</p>` : !s ? (self && !isDir() ? '<p class="note">Someone else prepares your own payslip.</p>' : `<button class="btn n full" data-spprep="${esc(pid)}">${isDir() ? 'Approve payslip' : 'Prepare · send to the Director'}</button>`) : s.st === 'prepared' && isDir() ? `<div class="r2"><button class="btn" data-spreopen="${esc(pid)}">Reopen</button><button class="btn n" data-spok="${esc(pid)}">Approve payslip</button></div>` : s.st === 'confirmed' && isDir() ? `<button class="btn full" data-spreopen="${esc(pid)}">Reopen</button>` : ''}
-      <p class="note" style="margin-top:8px">Every commission line names the student and the date they paid.</p>`;
+      `;
   }
   function paySettings(pid){
     loadSp(); if(!isDir()) return ''; const p = ((SP && SP.people) || []).find(x => x.id === pid); if(!p) return `<p class="empty">${SP ? 'Not found.' : 'Loading…'}</p>`;
