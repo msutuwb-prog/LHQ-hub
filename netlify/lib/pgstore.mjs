@@ -9,7 +9,7 @@
      kv/lhq_logs       -> logs        (one row per logged line: session, SRA given or handed in, assessment marks)
      kv/lhq_treps      -> tutor_reports, kv/lhq_classes -> classes
      kv/lhq_settings, _templates, _counters, _repEdits, _tlinks, _budget -> settings (key hub:lhq_…)
-     kv/lhq_trk, _mbk, _makeups, _push -> hub_rows (one row per entry, keyed by store and id)
+     kv/lhq_trk, _mbk, _makeups, _push and the 18 lists in ROWS2 -> hub_rows (one row per entry, keyed by store and id)
      everything else   -> hub_kv      (index and the other lists)
    An etag changes on every write; a conditional write that loses the race returns { modified: false }, as Blobs does. */
 import crypto from "node:crypto";
@@ -105,9 +105,11 @@ const ROWSET = store => ({
   drop: (T, id) => T.q("DELETE FROM hub_rows WHERE store = $1 AND id = $2", [store, id]),
   all: T => T.q("DELETE FROM hub_rows WHERE store = $1", [store])
 });
-const MAPS = { "kv/lhq_trk": ROWSET("lhq_trk"), "kv/lhq_mbk": ROWSET("lhq_mbk"), "kv/lhq_makeups": ROWSET("lhq_makeups"), "kv/lhq_push": ROWSET("lhq_push"), "kv/lhq_spend": MONEY("spend"), "kv/lhq_income": MONEY("income"), "kv/lhq_students": STUDENTS, "kv/lhq_logs": LOGS, "kv/lhq_treps": TREPS, "kv/lhq_classes": CLASSES };
+/* Group B step 4 (9 Dec 2026): 18 more lists that grow with students and sessions, one row per entry */
+const ROWS2 = ["moves", "sradone", "sreports", "notices", "myexams", "asks", "sxp", "school", "fu", "focus", "plan", "ann", "mchg", "mask", "fb", "wish", "areps", "dreps"];
+const MAPS = { ...Object.fromEntries(ROWS2.map(k => ["kv/lhq_" + k, ROWSET("lhq_" + k)])), "kv/lhq_trk": ROWSET("lhq_trk"), "kv/lhq_mbk": ROWSET("lhq_mbk"), "kv/lhq_makeups": ROWSET("lhq_makeups"), "kv/lhq_push": ROWSET("lhq_push"), "kv/lhq_spend": MONEY("spend"), "kv/lhq_income": MONEY("income"), "kv/lhq_students": STUDENTS, "kv/lhq_logs": LOGS, "kv/lhq_treps": TREPS, "kv/lhq_classes": CLASSES };
 const WRAPPED = new Set(["kv/lhq_logs", "kv/lhq_treps"]);   // {e: {...}} with other fields beside e
-const MAPLOCK = { "kv/lhq_trk": 4711106, "kv/lhq_mbk": 4711107, "kv/lhq_makeups": 4711108, "kv/lhq_push": 4711109, "kv/lhq_spend": 4711100, "kv/lhq_income": 4711101, "kv/lhq_students": 4711102, "kv/lhq_logs": 4711103, "kv/lhq_treps": 4711104, "kv/lhq_classes": 4711105 };
+const MAPLOCK = { ...Object.fromEntries(ROWS2.map((k, i) => ["kv/lhq_" + k, 4711120 + i])), "kv/lhq_trk": 4711106, "kv/lhq_mbk": 4711107, "kv/lhq_makeups": 4711108, "kv/lhq_push": 4711109, "kv/lhq_spend": 4711100, "kv/lhq_income": 4711101, "kv/lhq_students": 4711102, "kv/lhq_logs": 4711103, "kv/lhq_treps": 4711104, "kv/lhq_classes": 4711105 };
 const asTx = fn => tx(fn);
 async function mapGet(key) {
   return asTx(async T => {
@@ -140,7 +142,7 @@ async function mapPut(key, value, mode, match) {
 }
 
 /* single values in the settings table: lists, messages, numbering, report edits, tutor links, budgets */
-const SETTINGS = new Set(["kv/lhq_settings", "kv/lhq_templates", "kv/lhq_counters", "kv/lhq_repEdits", "kv/lhq_tlinks", "kv/lhq_budget", "kv/lhq_avail", "kv/lhq_cardack", "kv/lhq_reqs", "kv/lhq_clashes", "kv/lhq_moves", "kv/lhq_confirmer", "kv/lhq_sradone", "kv/lhq_sreports", "kv/lhq_notices", "kv/lhq_targets", "kv/lhq_myexams", "kv/lhq_kpi", "kv/lhq_pay", "kv/lhq_asks", "kv/lhq_calopt", "kv/lhq_sxp", "kv/lhq_school", "kv/lhq_fu", "kv/lhq_obj", "kv/lhq_focus", "kv/lhq_plan", "kv/lhq_push", "kv/lhq_pushlog"]);
+const SETTINGS = new Set(["kv/lhq_settings", "kv/lhq_templates", "kv/lhq_counters", "kv/lhq_repEdits", "kv/lhq_tlinks", "kv/lhq_budget", "kv/lhq_avail", "kv/lhq_cardack", "kv/lhq_reqs", "kv/lhq_clashes", "kv/lhq_confirmer", "kv/lhq_targets", "kv/lhq_kpi", "kv/lhq_pay", "kv/lhq_calopt", "kv/lhq_obj", "kv/lhq_push", "kv/lhq_pushlog"]);
 const skey = key => "hub:" + key.slice(3);
 async function setGet(key) { return one("SELECT value AS v, ver::text AS etag FROM settings WHERE key = $1 AND NOT del", [skey(key)]); }
 async function setPut(key, value, mode, match) {

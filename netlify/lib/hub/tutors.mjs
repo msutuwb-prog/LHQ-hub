@@ -306,7 +306,7 @@ export async function confirmSession(req, me) {
    people without their passwords, and the activity record. Enough to rebuild the Hub on another service. */
 export async function fullBackup(me) {
   if (!isDirector(me)) return fail("Only the Director can make a full backup.", 403);
-  const s = store(), keys = (await s.list()).blobs.map(b => b.key).filter(k => !/^(lock|tmp)\//.test(k)), data = {};
+  const s = store(), keys = (await s.list()).blobs.map(b => b.key).filter(k => !/^(lock|tmp|bak)\//.test(k)), data = {};
   for (let i = 0; i < keys.length; i += 25) await Promise.all(keys.slice(i, i + 25).map(async k => { const v = await s.get(k, { type: "json" }).catch(() => null); data[k] = v != null ? v : await s.get(k).catch(() => null); }));
   const people = (await getPeople()).map(p => { const o = {}; Object.keys(p).forEach(k => { if (!/salt|hash|pin|token|secret|code|^pv$|fails|locked/i.test(k)) o[k] = p[k]; }); return o; });
   let activity = [];

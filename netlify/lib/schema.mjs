@@ -464,4 +464,20 @@ WHERE s.key = 'hub:lhq_makeups' AND NOT s.del AND jsonb_typeof(s.value) = 'objec
 ON CONFLICT DO NOTHING;
 DELETE FROM hub_kv WHERE key IN ('kv/lhq_trk', 'kv/lhq_mbk', 'kv/lhq_push');
 UPDATE settings SET del = true WHERE key = 'hub:lhq_makeups';
+` },
+  /* Group B, step 4 (9 Dec 2026): 18 more lists that grow with students and sessions get one row per entry: SRAs handed in,
+     students' reports, notices, exams, move requests, school results, follow-ups, focus time, plans, announcements, and others.
+     Only entries that are objects or lists move (every entry these lists hold is one); the old values are kept (settings marked
+     deleted, hub_kv under bak/) until the launch clean-up. */
+  { id: 9, name: "more lists as rows", sql: `
+INSERT INTO hub_rows (store, id, body)
+SELECT substr(s.key, 5), e.key, e.value FROM settings s, jsonb_each(s.value) e
+WHERE s.key IN ('hub:lhq_moves', 'hub:lhq_sradone', 'hub:lhq_sreports', 'hub:lhq_notices', 'hub:lhq_myexams', 'hub:lhq_asks', 'hub:lhq_sxp', 'hub:lhq_school', 'hub:lhq_fu', 'hub:lhq_focus', 'hub:lhq_plan') AND NOT s.del AND jsonb_typeof(s.value) = 'object' AND jsonb_typeof(e.value) IN ('object', 'array')
+ON CONFLICT DO NOTHING;
+UPDATE settings SET del = true WHERE key IN ('hub:lhq_moves', 'hub:lhq_sradone', 'hub:lhq_sreports', 'hub:lhq_notices', 'hub:lhq_myexams', 'hub:lhq_asks', 'hub:lhq_sxp', 'hub:lhq_school', 'hub:lhq_fu', 'hub:lhq_focus', 'hub:lhq_plan');
+INSERT INTO hub_rows (store, id, body)
+SELECT substr(k.key, 4), e.key, e.value FROM hub_kv k, jsonb_each(k.value) e
+WHERE k.key IN ('kv/lhq_ann', 'kv/lhq_mchg', 'kv/lhq_mask', 'kv/lhq_fb', 'kv/lhq_wish', 'kv/lhq_areps', 'kv/lhq_dreps') AND jsonb_typeof(k.value) = 'object' AND jsonb_typeof(e.value) IN ('object', 'array')
+ON CONFLICT DO NOTHING;
+UPDATE hub_kv SET key = 'bak/' || key WHERE key IN ('kv/lhq_ann', 'kv/lhq_mchg', 'kv/lhq_mask', 'kv/lhq_fb', 'kv/lhq_wish', 'kv/lhq_areps', 'kv/lhq_dreps');
 ` }];
