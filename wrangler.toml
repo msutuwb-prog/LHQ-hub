@@ -29,7 +29,8 @@ crons = ["*/15 * * * *"]
 [observability]
 enabled = true
 
-# The database: Supabase through Hyperdrive. Fill in the id from Storage & Databases › Hyperdrive (not secret).
-# [[hyperdrive]]
-# binding = "HYPERDRIVE"
-# id = ""
+# The database: the test copy's Supabase (session pooler, port 5432) through Hyperdrive "lhq-test-db", caching off.
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id = "398147e26252418faed720db27df966b"
+localConnectionString = "postgres://lhq:lhq@127.0.0.1:5432/lhq_cf"
