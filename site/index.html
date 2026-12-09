@@ -163,6 +163,7 @@ a.it:hover .t b,button.it:hover .t b{text-decoration:underline;text-underline-of
 .ac-sel{width:auto;flex:1;min-width:120px;max-width:240px}
 .ac-tks .tk .cbx{border-color:var(--c,var(--line))}.ac-tks .tk.on .cbx{background:var(--c,var(--accent));border-color:var(--c,var(--accent));color:#fff}
 .ac-r{align-items:flex-start}
+.ap-menu{display:flex;border:1px solid var(--line);border-radius:12px;margin:6px 0 0}.ap-menu span{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;color:var(--muted)}.ap-menu small{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ap-sw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:14px}.ap-sw button{border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:8px;display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--ink);font:inherit;min-width:0}.ap-sw button.on{border-color:var(--ink)}.ap-sw i{width:22px;height:22px;border-radius:50%;flex:none}.ap-sw small{font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ac-i,.ac-tks{--payc:#9a6a00}[data-theme=dark] .ac-i,[data-theme=dark] .ac-tks{--payc:#f4c35a}
 .ac-mcs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.ac-mcs .mc{cursor:pointer;font:inherit;color:inherit;padding:12px 14px}.ac-mcs .mc:hover{border-color:var(--muted)}.ac-mcs .mc .v{font-size:22px;font-weight:800;color:var(--brand);display:flex;align-items:center;gap:3px}.ac-mcs .mc .v .mca{opacity:.55;font-size:16px}.ac-mcs .mc .s{font-size:12px;color:var(--muted)}.ac-mcs .mc.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -2117,7 +2118,7 @@ S.account = () => { const m = me(), L = LHQNav.layout();
   ${isDir() ? `<div class="card pad"><div class="cap">If you forget your PIN</div><p class="note" style="margin:0">As Director, nobody else can reset your PIN. Tap "Forgot your PIN?" when signing in and use the setup code (the first 8 characters of LHQ_SECRET in Netlify). Keep it somewhere safe.</p></div>` : ''}`}
   <div class="card pad"><div class="cap">Sign out</div><p class="note" style="margin:0 0 10px">Clears this device. Everything stays online.</p><button class="btn rd" id="outGo">${ic('out',16)} Sign out of this device</button></div>`; };
 
-/* Appearance: how the Hub looks. Theme, text size and bar or sidebar are per device; Lean or Full, the menu and Home cards follow the person */
+/* Appearance: how the Hub looks. Theme, colour (staff only) and text size are per device; the menu is fixed per role; Lean or Full and Home cards follow the person */
 /* phone notifications (push.js): filled in once the server answers */
 S.notifications = () => { setTimeout(fillPush, 0); return `<h2 class="sec-h">Notifications</h2><div id="lpPage"><p class="note">Loading…</p></div>${window.SOUNDS ? '<div class="card" style="margin-top:12px"><a class="it" href="' + (me().role === 'tutor' ? '#teach/sounds' : me().role === 'student' || me().role === 'parent' ? '#me/sounds' : '#sounds') + '"><span class="t"><b>Sounds</b><small>While LHQ Hub is open</small></span><span class="chev">›</span></a></div>' : ''}`; };
 async function fillPush(){ const el = $('lpPage'); if(!el || !window.LHQPush) return; el.innerHTML = await LHQPush.page(); LHQPush.bindPage(fillPush); }
@@ -2125,21 +2126,18 @@ S.appearance = () => { const L = LHQNav.layout(), th = lhqTheme.choice(), tx = l
   const seg = (attr, cur, opts) => `<div class="seg" style="margin-bottom:${attr === 'data-layout' || attr === 'data-view' ? 6 : 14}px">${opts.map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" ${attr}="${v}">${l}</button>`).join('')}</div>`;
   let menu = '';
   if(staffNav){
-    const P = LHQNav.pool(), C = LHQNav.chosenKeys(), custom = Array.isArray(me().nav);
-    const tick = on => `<span class="cbx" style="${on ? 'background:var(--accent);border-color:var(--accent);color:var(--onaccent)' : ''}">${on ? '✓' : ''}</span>`;
-    const row = (k, l, i) => { const on = i >= 0; return `<div class="it" style="padding:8px 0"><button class="tk" data-navk="${k}" style="flex:1;min-width:0">${tick(on)}<span class="ico" style="color:var(--brand)">${LHQNav.ic(k, 18)}</span>${esc(l)}</button>${on ? `<button class="btn sm" data-navmv="${i}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button><button class="btn sm" data-navmv="${i}:1" ${i === C.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>` : ''}</div>`; };
-    menu = `<div class="card pad"><div class="cap">Bar and sidebar</div>
-      <div class="it" style="padding:8px 0;opacity:.6"><span class="tk" style="cursor:default">${tick(true)}<span class="ico">${LHQNav.ic('home', 18)}</span>Home</span></div>
-      ${C.map((k, i) => row(k, P.find(x => x[0] === k)[1], i)).join('')}${P.filter(x => !C.includes(x[0])).map(([k, l]) => row(k, l, -1)).join('')}
-      <p class="note" style="margin:8px 0 0">Home and 3 of your choice. The rest are under More.${custom ? ' <button class="btn sm" data-navreset style="margin-left:6px">Reset</button>' : ''}</p></div>`;
+    /* fixed per role (Batch A3): shown, not chosen */
+    const P = LHQNav.pool(), C = LHQNav.chosenKeys();
+    menu = `<div class="card pad"><div class="cap">Your menu</div><div class="ap-menu">${[['home','Home']].concat(C.map(k => [k, P.find(x => x[0] === k)[1]]), LHQNav.moreItems().length ? [['more','More']] : []).map(([k, l]) => `<span>${LHQNav.ic(k, 18)}<small>${esc(l)}</small></span>`).join('')}</div>
+      <p class="note" style="margin:8px 0 0">The same for everyone in your role, so help and the tour match what you see. The rest are under More.</p></div>`;
   }
   return `<h2 class="sec-h" style="margin-bottom:14px">Appearance</h2>
   <div class="h2">This device</div>
   <div class="card pad"><div class="cap">Theme</div>${seg('data-thm', th, [['light','Light'],['dark','Dark'],['auto','Auto']])}
-    <div class="cap">Colour</div><div class="ap-sw">${[['navy','Navy','#073763','#f4b223'],['teal','Teal','#0f766e','#2dd4bf'],['purple','Purple','#6d28d9','#c4b5fd'],['forest','Forest','#166534','#4ade80'],['rose','Rose','#be123c','#fda4af'],['sunset','Sunset','#c2410c','#fdba74']].map(([v, l, a, b]) => `<button type="button" class="${lhqTheme.col() === v ? 'on' : ''}" data-apcol="${v}"><i style="background:${lhqTheme.get() === 'dark' ? b : a}"></i><small>${l}</small></button>`).join('')}</div>
+    ${['student','parent'].includes(me().role) ? '' : `<div class="cap">Colour</div><div class="ap-sw">${[['navy','Navy','#073763','#f4b223'],['teal','Teal','#0f766e','#2dd4bf'],['purple','Purple','#6d28d9','#c4b5fd'],['forest','Forest','#166534','#4ade80'],['rose','Rose','#be123c','#fda4af'],['sunset','Sunset','#c2410c','#fdba74']].map(([v, l, a, b]) => `<button type="button" class="${lhqTheme.col() === v ? 'on' : ''}" data-apcol="${v}"><i style="background:${lhqTheme.get() === 'dark' ? b : a}"></i><small>${l}</small></button>`).join('')}</div>`}
     <div class="cap">Text size</div>${seg('data-txt', tx, [['s','Standard'],['l','Large'],['xl','Larger']])}
     <div class="cap">Motion</div>${seg('data-motion', window.MOTION ? MOTION.get() : 'off', [['on','On'],['off','Off']])}<p class="note" style="margin:-8px 0 14px">Figures count up and bars fill the first time a page opens each day. Off: everything shows at once.</p>
-    <div class="x-ph"><div class="cap">Menu</div>${seg('data-layout', L, [['bottom','Bottom bar'],['side','Sidebar']])}</div></div>
+    </div>
   <div class="h2">Everywhere you sign in</div>
   ${me().role === 'parent' ? '' : `<div class="card pad"><div class="cap">What you see</div>${seg('data-view', LEAN() ? 'lean' : 'full', [['lean', me().role === 'student' && LEAN() && Object.keys(me().feat || {}).length ? `Lean · ${Object.keys(me().feat).length} added` : 'Lean'],['full','Full']])}
     <p class="note" style="margin:0">${me().role === 'student' ? (LEAN() ? 'Sessions, SRAs, marks, school results. Add more with the pencil on Home.' : 'Everything: cards, Focus, Plan my day, Habits, Review.') : LEAN() ? 'Main places and fields. The rest under More.' : 'Everything in view.'}</p>

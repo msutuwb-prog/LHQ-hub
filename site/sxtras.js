@@ -237,7 +237,8 @@ window.SX = (function(){
   /* ---------- the bar: Home, Practice, two of their choice, More ---------- */
   const CHOICE = [['mcal','Calendar','index.html#me/calendar'],['mprog','Progress','index.html#me/progress'],['mfocus','Focus','index.html#me/focus'],['mrep','Report','index.html#me/report']];
   const isFull = () => window.FAM && FAM.has ? FAM.has('focus') : ((((window.hub && hub.session && hub.session()) || {}).me || {}).view === 'full');
-  const barPicks = () => { const p = read('lhq_sxbar', ['mcal', 'mprog']).filter(x => CHOICE.some(c => c[0] === x) && (x !== 'mfocus' || isFull())); return p.length === 2 ? p : ['mcal', 'mprog']; };
+  /* the student's bar is fixed (Batch A3): Home, Practice, Calendar, Progress, More */
+  const barPicks = () => ['mcal', 'mprog'];
   function barPage(){
     css(); const P = barPicks();
     return `<a class="crumb" href="#me/more">‹ More</a><div class="ph"><div class="tt"><h1>Edit the bar</h1><p>Choose two</p></div></div>

@@ -23,7 +23,9 @@
   document.documentElement.classList.toggle('tx-l', text() === 'l'); document.documentElement.classList.toggle('tx-xl', text() === 'xl');
   /* colour theme on this device: changes the accent only (buttons, selected tabs, the bar, the timer ring, chart lines) */
   const CKEY = 'lhq_col', COLS = ['navy', 'teal', 'purple', 'forest', 'rose', 'sunset'];
-  const col = () => { try{ const v = localStorage.getItem(CKEY); return COLS.includes(v) ? v : 'navy'; }catch(e){ return 'navy'; } };
+  /* students and parents see LHQ's navy only (Batch A3): one look for families; light or dark and text size stay theirs */
+  const fam = () => { try{ const r = ((JSON.parse(localStorage.getItem('lhq_session') || 'null') || {}).me || {}).role; return r === 'student' || r === 'parent'; }catch(e){ return false; } };
+  const col = () => { if(fam()) return 'navy'; try{ const v = localStorage.getItem(CKEY); return COLS.includes(v) ? v : 'navy'; }catch(e){ return 'navy'; } };
   function setCol(v){ try{ localStorage.setItem(CKEY, v); }catch(e){} if(v === 'navy') delete document.documentElement.dataset.col; else document.documentElement.dataset.col = v; }
   if(col() !== 'navy') document.documentElement.dataset.col = col();
   const logo = () => document.documentElement.dataset.theme === 'dark' ? 'logo-white.png' : 'logo.png';

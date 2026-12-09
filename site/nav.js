@@ -37,14 +37,16 @@
     if(m.role === 'director' || (m.perms || []).includes('tcoord')) L.push(['tc','Tuition','index.html#tc']);
     L.push(['settings','Settings','index.html#settings']); return L; };
   const DEF = () => (who().perms || []).includes('lsc') && who().role !== 'director' ? ['trk', 'students', 'calendar'] : (who().perms || []).includes('tcoord') && who().role !== 'director' ? ['tc', 'students', 'calendar'] : ['students', 'docs', bizOK() ? 'business' : 'reports'];
-  /* the 3 places after Home in the bar and sidebar: each person's choice, or the default */
-  const chosenKeys = () => { const P = pool().map(x => x[0]), n = who().nav; const L = (Array.isArray(n) ? n : DEF()).filter(k => P.includes(k)).slice(0, 3); return L; };
+  /* the 3 places after Home in the bar and sidebar */
+  /* fixed per role (Batch A3, decided 9 Dec): everyone in a role sees the same menu, so the tour, help and training match */
+  const chosenKeys = () => { const P = pool().map(x => x[0]); return DEF().filter(k => P.includes(k)).slice(0, 3); };
   const chosen = () => { const P = pool(); return chosenKeys().map(k => P.find(x => x[0] === k)); };
   /* the rest, under More */
   const moreItems = () => { const c = chosenKeys(); return pool().filter(x => !c.includes(x[0])); };
   /* the sidebar has room: in Full it lists every place, in Lean the same as the bar */
   const sideItems = () => { const m = who(); if(['tutor','student','parent'].includes(m.role) || (m.role !== 'director' && (m.perms || []).includes('advisor'))) return items(); return lean() ? items() : [HOME].concat(chosen(), moreItems()); };
-  function layout(){ try{ return localStorage.getItem(KEY) === 'side' ? 'side' : 'bottom'; }catch(e){ return 'bottom'; } }
+  /* the bar on a phone, the sidebar on a computer: set by the screen, not chosen (Batch A3) */
+  function layout(){ return 'bottom'; }
   function setLayout(v){ try{ localStorage.setItem(KEY, v); }catch(e){} apply(); }
   function apply(){ document.body.classList.toggle('hn-L-side', layout() === 'side'); document.body.classList.toggle('hn-L-bottom', layout() !== 'side'); }
   let current = '';

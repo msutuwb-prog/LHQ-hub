@@ -80,12 +80,14 @@ window.FAM = (function(){
     })();
     return loading;
   }
-  /* stay current: on coming back to the app, and every 2 minutes while it's on screen (not while something is being filled in) */
+  /* stay current when a page is opened, not on a timer (Batch A5): on coming back to the app, and on moving to another page if
+     what's shown is over a minute old (not while something is being filled in). Push notifications cover what happens in between. */
   (() => {
     const busy = () => (typeof form !== 'undefined' && form) || document.querySelector('#sheet:not([hidden])') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
     const tick = min => { if(document.visibilityState !== 'visible' || !location.hash.startsWith('#me') || !data || busy()) return; if(Date.now() - (data.at || 0) > min) fetchData(); };
     document.addEventListener('visibilitychange', () => tick(15000));
-    setInterval(() => tick(110000), 120000);
+    addEventListener('pageshow', () => tick(15000));
+    addEventListener('hashchange', () => tick(60000));
   })();
   const me = () => (hub.session() || {}).me || {};
   const isParent = () => me().role === 'parent';
@@ -295,7 +297,7 @@ window.FAM = (function(){
       ${isParent() ? '' : `${has('focus') ? `<a class="it" href="#me/focus"><span class="t"><b>Focus</b></span><span class="chev">›</span></a>` : ''}
       <a class="it" href="#me/reminders"><span class="t"><b>Reminders</b></span><span class="chev">›</span></a>
       <a class="it" href="#me/sharing"><span class="t"><b>Sharing</b></span><span class="chev">›</span></a>
-      <a class="it" href="#me/bar"><span class="t"><b>Edit the bar</b></span><span class="chev">›</span></a>`}
+`}
       <a class="it" href="#exams"><span class="t"><b>Exam timetable</b></span><span class="chev">›</span></a>
       <a class="it" href="#set/notifications"><span class="t"><b>Notifications</b></span><span class="chev">›</span></a>
       <a class="it" href="#me/callink"><span class="t"><b>Calendar link</b><small>Google Calendar or iPhone</small></span><span class="chev">›</span></a>
@@ -357,7 +359,6 @@ window.FAM = (function(){
       if(window.SPLAN && ['day','week','year','blk','snooze'].includes(sub0)) return SPLAN.page(k, sub0, a1, route.args[2], route.args[3]);
       if(!isParent() && sub0 === 'focus') return SX.focusPage(k, a1 ? decodeURIComponent(a1) : '');
       if(!isParent() && sub0 === 'reminders') return SX.reminders();
-      if(!isParent() && sub0 === 'bar') return SX.barPage();
       if(!isParent() && sub0 === 'sharing') return SX.sharing(k);
       if(sub0 === 'switch'){ kidI = Math.max(0, +a1 || 0); write('lhq_family_kid', kidI); setTimeout(() => { location.hash = '#me'; }, 0); return ''; }
       if(sub0 === 'callink') return calLink();
@@ -488,7 +489,7 @@ window.FAM = (function(){
     if(!me0) G.push({g: 'Your dates and blocks', items: ((k.sx || {}).plan || []).map(b => ({t: b.name || 'Block', s: b.all ? 'all day · ' + day(b.from) : `${b.s}–${b.e} · ${({once: day(b.from), daily: 'every day', weekdays: 'weekdays', days: 'chosen days'})[b.rep] || ''}`, href: '#me/blk/' + b.id + '/' + (b.all || b.rep === 'once' ? b.from : T())}))});
     if(me0){ const seen = new Set(); G.push({g: 'Payments', items: kids().flatMap(c => c.pay || []).filter(p => !seen.has(p.id) && seen.add(p.id)).map(p => ({t: `${p.number || ''} · ${firstN(p.student || k.name)}`, s: `${mk(p.total || p.amount || 0)}${p.type === 'invoice' ? (p.balance > 0.5 ? ' · balance ' + mk(p.balance) : ' · paid') : ''}`, k: (p.number || '').replace(/-/g, ' ') + ' ' + (p.total || p.amount || ''), href: '#me/payments'}))}); }
     const pages = [['#me','Home'],['#me/practice','Practice','sras ars take-home'],['#me/calendar','Calendar','month'],['#me/progress', me0 ? 'Sessions' : 'Progress','marks targets'],['#me/exams', me0 ? 'Exams' : 'My exams','timetable papers'],['#me/review','Review','week month term year went well lagged'],['#me/school','School results','mid-term end of term grades']]
-      .concat(me0 ? [['#me/payments','Payments','invoices receipts statement balance next payment']] : [['#me/report','Today\'s report','daily'],['#me/reminders','Reminders','sra hour'],['#me/sharing','Sharing','tutors see'],['#me/bar','Edit the bar']])
+      .concat(me0 ? [['#me/payments','Payments','invoices receipts statement balance next payment']] : [['#me/report','Today\'s report','daily'],['#me/reminders','Reminders','sra hour'],['#me/sharing','Sharing','tutors see']])
       .concat(me0 ? [] : [has('focus') && ['#me/focus','Focus','timer pomodoro'], has('habits') && ['#me/habits','Habits'], has('plan') && ['#me/day','Day · Plan my day','schedule'], has('plan') && ['#me/week','My week','schedule blocks activities'], has('plan') && ['#me/year','Year'], ['#me/school','School results','marks report']].filter(Boolean))
       .concat([['#set/appearance','Appearance','theme dark colour text size lean full'],['#set/notifications','Notifications','quiet hours']]);
     G.push({g: 'Pages', items: pages.map(([h, t, kw]) => ({t, k: kw || '', href: h}))});
