@@ -370,7 +370,7 @@ export function addrOf(name, PR) {
   return TITLES_OK.includes(w.title) && sur ? w.title + " " + sur : String(name || "");
 }
 export async function addrMap() {
-  const PR = (await store().get("kv/lhq_prof", { type: "json" })) || {}, m = new Map();
+  const SO = store(), PR = (SO.rowsLike ? await SO.rowsLike("kv/lhq_prof", "p:") : await SO.get("kv/lhq_prof", { type: "json" })) || {}, m = new Map();
   (await getPeople()).forEach(p => { if (p && p.name) { const a = addrOf(p.name, PR); if (a && a !== p.name) m.set(nk(p.name), a); } });
   /* tutors on cards without an account: only when LHQ gave the surname or the wording */
   Object.entries(PR).forEach(([k, P]) => { const w = P && P.who; if (k.startsWith("p:") && w && !m.has(k.slice(2)) && (w.addr || (w.sur && TITLES_OK.includes(w.title)))) m.set(k.slice(2), addrOf(k.slice(2), PR)); });
@@ -439,8 +439,11 @@ export async function familyData(me, opt = {}) {
   const kids = opt.kids || await familyOf(me);
   if (!kids.length) return { kids: [] };
   await import("../../../site/schedule.js"); await import("../../../site/sra.js"); const S = globalThis.SCHED, SR = globalThis.SRA, TTD = await ttKv(); S.useTT(TTD); S.useSet((await store().get("kv/lhq_settings", { type: "json" })) || {}); await sraSetup(SR);
-  const t = mwToday(), docs = (await readAll("doc/")).filter(d => d && !d.del), cards = docs.filter(d => d.type === "card"), ttOnF = opt.staff || await gOn("tt", me);
-  const [logs, conf, done, moves, mus, sreps, nts, set, focus, plan] = await Promise.all(["lhq_logs", "lhq_confirmer", "lhq_sradone", "lhq_moves", "lhq_makeups", "lhq_sreports", "lhq_notices", "lhq_settings", "lhq_focus", "lhq_plan"].map(k => store().get("kv/" + k, { type: "json" })));
+  /* a family's page reads only that family's documents, log lines and rows (Group B step 5); opt.full reads everything, as before */
+  const SO = store(), fast = !opt.full && !!SO.docsFor, keys = kids.map(k => k.key);
+  const getK = k => !fast ? SO.get("kv/" + k, { type: "json" }) : k === "lhq_logs" ? SO.logsFor(keys) : SO.canTarget("kv/" + k) ? SO.rowsFor("kv/" + k, keys) : SO.get("kv/" + k, { type: "json" });
+  const t = mwToday(), docs = (fast ? await SO.docsFor(keys) : await readAll("doc/")).filter(d => d && !d.del), cards = docs.filter(d => d.type === "card"), ttOnF = opt.staff || await gOn("tt", me);
+  const [logs, conf, done, moves, mus, sreps, nts, set, focus, plan] = await Promise.all(["lhq_logs", "lhq_confirmer", "lhq_sradone", "lhq_moves", "lhq_makeups", "lhq_sreports", "lhq_notices", "lhq_settings", "lhq_focus", "lhq_plan"].map(getK));
   await import("../../../site/sreport.js"); const SP = globalThis.SREP;
   const E = Object.values((logs && logs.e) || {}).filter(e => e && !e.x);
   const items = S.items(cards, t);
@@ -535,9 +538,10 @@ export async function familyData(me, opt = {}) {
 export async function familyGet(me) {
   if (!["student", "parent"].includes(me.role)) return fail("This part is for students and parents.", 403);
   const co = ((await store().get("kv/lhq_calopt", { type: "json" })) || {})[me.id] || {};
-  const AMf = await addrMap(), fd = formalise(await familyData(me), AMf), PR = (await store().get("kv/lhq_prof", { type: "json" })) || {}, SR = (await store().get("kv/lhq_students", { type: "json" })) || {};
+  const AMf = await addrMap(), fd0 = await familyData(me), fd = formalise(fd0, AMf), SO = store(), KK = (fd0.kids || []).map(k => k.key);
+  const PR = (SO.rowsFor ? await SO.rowsFor("kv/lhq_prof", KK.map(k => "s:" + k).concat(["p:" + nk(me.name)])) : await SO.get("kv/lhq_prof", { type: "json" })) || {}, SR = (SO.rowsFor ? await SO.rowsFor("kv/lhq_students", KK) : await SO.get("kv/lhq_students", { type: "json" })) || {};
   (fd.kids || []).forEach(k => { if (k.tt) k.tt.changes = (k.tt.changes || []).map(x => Object.assign({}, x, { text: formaliseText(x.text, AMf), why: formaliseText(x.why, AMf) })); k.prof = Object.assign({}, PR["s:" + k.key] || {}); k.dob = ((SR[k.key] || {}).dob) || ""; });
-  if (await gOn("trk", me).catch(() => false)) { const TK = Object.values((await store().get("kv/lhq_trk", { type: "json" })) || {}).filter(T => T && !T.del && T.key); (fd.kids || []).forEach(k => { k.trk = TK.filter(T => T.key === k.key); }); }
+  if (await gOn("trk", me).catch(() => false)) { const TK = Object.values((SO.rowsFor ? await SO.rowsFor("kv/lhq_trk", KK) : await SO.get("kv/lhq_trk", { type: "json" })) || {}).filter(T => T && !T.del && T.key); (fd.kids || []).forEach(k => { k.trk = TK.filter(T => T.key === k.key); }); }
   { const X = (await store().get("kv/lhq_lss", { type: "json" })) || {}, ST = (((await store().get("kv/lhq_settings", { type: "json" })) || {}).lsc || {});
     (fd.kids || []).forEach(k => { k.lss = Object.values(X.steps || {}).filter(x => x && !x.del && x.st === k.key && ["student", "parent"].includes(x.who) && (!x.done || x.done.at > Date.now() - 7 * 864e5)).map(x => ({ id: x.id, t: x.t, who: x.who, d: x.d, by: x.by, done: x.done || null }));
       k.bys = { items: Array.isArray(ST.bys) ? ST.bys : null, got: (X.bys || {})[k.key] || {} }; }); }

@@ -480,4 +480,21 @@ SELECT substr(k.key, 4), e.key, e.value FROM hub_kv k, jsonb_each(k.value) e
 WHERE k.key IN ('kv/lhq_ann', 'kv/lhq_mchg', 'kv/lhq_mask', 'kv/lhq_fb', 'kv/lhq_wish', 'kv/lhq_areps', 'kv/lhq_dreps') AND jsonb_typeof(k.value) = 'object' AND jsonb_typeof(e.value) IN ('object', 'array')
 ON CONFLICT DO NOTHING;
 UPDATE hub_kv SET key = 'bak/' || key WHERE key IN ('kv/lhq_ann', 'kv/lhq_mchg', 'kv/lhq_mask', 'kv/lhq_fb', 'kv/lhq_wish', 'kv/lhq_areps', 'kv/lhq_dreps');
+` },
+  /* Group B, step 5 (9 Dec 2026): each row kept in hub_rows says which student it belongs to, so a family's page reads its own
+     rows instead of everyone's; profiles move to rows too */
+  { id: 10, name: "rows by student", sql: `
+ALTER TABLE hub_rows ADD COLUMN sk text;
+INSERT INTO hub_rows (store, id, body)
+SELECT 'lhq_prof', e.key, e.value FROM hub_kv k, jsonb_each(k.value) e
+WHERE k.key = 'kv/lhq_prof' AND jsonb_typeof(k.value) = 'object' AND jsonb_typeof(e.value) IN ('object', 'array')
+ON CONFLICT DO NOTHING;
+UPDATE hub_kv SET key = 'bak/' || key WHERE key = 'kv/lhq_prof';
+UPDATE hub_rows SET sk = nullif(lower(regexp_replace(trim(coalesce(
+  nullif(split_part(CASE WHEN jsonb_typeof(body) = 'object' THEN body->>'k' END, '|', 1), ''),
+  nullif(CASE WHEN jsonb_typeof(body) = 'object' THEN body->>'st' END, ''),
+  nullif(CASE WHEN jsonb_typeof(body) = 'object' THEN body->>'student' END, ''),
+  CASE WHEN store = 'lhq_trk' AND jsonb_typeof(body) = 'object' THEN nullif(body->>'key', '') END,
+  CASE WHEN position('|' in id) > 0 THEN split_part(id, '|', 1) ELSE '' END)), '\\s+', ' ', 'g')), '');
+CREATE INDEX ON hub_rows (store, sk);
 ` }];

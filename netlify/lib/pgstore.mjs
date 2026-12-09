@@ -75,6 +75,7 @@ const STUDENTS = {
     L.map(([k, e]) => [sid(k), nk(k), String(e.name || k).trim() || k, e.level || null, e.school || null, JSON.stringify({ hub: e, hubKey: k })]), "key",
     "name = EXCLUDED.name, level = EXCLUDED.level, school = EXCLUDED.school, del = false, info = students.info || jsonb_build_object('hub', EXCLUDED.info->'hub', 'hubKey', EXCLUDED.info->'hubKey')"),
   drop: (T, k) => T.q("UPDATE students SET info = info - 'hub' - 'hubKey' WHERE coalesce(info->>'hubKey', key) = $1", [k]),
+  forStudents: keys => q("SELECT coalesce(info->>'hubKey', key) AS k, info->'hub' AS body FROM students WHERE info ? 'hub' AND NOT del AND key = ANY($1)", [keys]),
   all: T => T.q("UPDATE students SET info = info - 'hub' - 'hubKey' WHERE info ? 'hub'")
 };
 /* tutors' logs and daily reports: {e: {id: entry}, …}. The entries are rows; whatever else sits next to e (the record of
@@ -95,18 +96,24 @@ const LOGS = ROWS("logs", e => ({ ty: e.ty || null, student_key: skOf(e), subjec
 const TREPS = ROWS("tutor_reports", e => ({ tutor: e.tutor || null, day: day(e.d) }));
 const CLASSES = ROWS("classes", e => ({ tutor: e.tutor || null, name: e.name || null, del: !!e.del }));
 /* one row per entry in hub_rows (Group B step 1): a removed entry is deleted */
+/* sk: the student a row belongs to (from its k, st or student, or the first part of an id like "ruth banda|physics|…"), so a
+   family's page reads only its own rows (Group B step 5) */
+const skRow = (store, id, e) => { const b = e && typeof e === "object" && !Array.isArray(e) ? e : {};
+  const v = nk(String(b.k || "").split("|")[0] || b.st || b.student || (store === "lhq_trk" && typeof b.key === "string" ? b.key : "") || (String(id).includes("|") ? String(id).split("|")[0] : "")); return v || null; };
 const ROWSET = store => ({
   rows: T => T.q("SELECT id AS k, body FROM hub_rows WHERE store = $1 ORDER BY id", [store]),
   etag: T => T.one("SELECT coalesce(max(rev), 0)::text || '-' || count(*)::text AS etag, count(*)::int AS n FROM hub_rows WHERE store = $1", [store]),
-  put: (T, id, e) => T.q(`INSERT INTO hub_rows (store, id, body) VALUES ($1, $2, $3)
-    ON CONFLICT (store, id) DO UPDATE SET body = EXCLUDED.body, rev = nextval('lhq_rev'), updated_at = now()`, [store, id, JSON.stringify(e)]),
-  putMany: (T, L) => upsertMany(T.q, "hub_rows", ["store", "id", "body"], L.map(([id, e]) => [store, id, JSON.stringify(e)]), "store, id",
-    "body = EXCLUDED.body, rev = nextval('lhq_rev'), updated_at = now()"),
+  put: (T, id, e) => T.q(`INSERT INTO hub_rows (store, id, sk, body) VALUES ($1, $2, $3, $4)
+    ON CONFLICT (store, id) DO UPDATE SET sk = EXCLUDED.sk, body = EXCLUDED.body, rev = nextval('lhq_rev'), updated_at = now()`, [store, id, skRow(store, id, e), JSON.stringify(e)]),
+  putMany: (T, L) => upsertMany(T.q, "hub_rows", ["store", "id", "sk", "body"], L.map(([id, e]) => [store, id, skRow(store, id, e), JSON.stringify(e)]), "store, id",
+    "sk = EXCLUDED.sk, body = EXCLUDED.body, rev = nextval('lhq_rev'), updated_at = now()"),
   drop: (T, id) => T.q("DELETE FROM hub_rows WHERE store = $1 AND id = $2", [store, id]),
-  all: T => T.q("DELETE FROM hub_rows WHERE store = $1", [store])
+  all: T => T.q("DELETE FROM hub_rows WHERE store = $1", [store]),
+  forStudents: (keys) => q("SELECT id AS k, body FROM hub_rows WHERE store = $1 AND (sk = ANY($2) OR id = ANY($2)) ORDER BY id", [store, keys]),
+  like: (pre) => q("SELECT id AS k, body FROM hub_rows WHERE store = $1 AND id LIKE $2 ORDER BY id", [store, like(pre)])
 });
 /* Group B step 4 (9 Dec 2026): 18 more lists that grow with students and sessions, one row per entry */
-const ROWS2 = ["moves", "sradone", "sreports", "notices", "myexams", "asks", "sxp", "school", "fu", "focus", "plan", "ann", "mchg", "mask", "fb", "wish", "areps", "dreps"];
+const ROWS2 = ["prof", "moves", "sradone", "sreports", "notices", "myexams", "asks", "sxp", "school", "fu", "focus", "plan", "ann", "mchg", "mask", "fb", "wish", "areps", "dreps"];
 const MAPS = { ...Object.fromEntries(ROWS2.map(k => ["kv/lhq_" + k, ROWSET("lhq_" + k)])), "kv/lhq_trk": ROWSET("lhq_trk"), "kv/lhq_mbk": ROWSET("lhq_mbk"), "kv/lhq_makeups": ROWSET("lhq_makeups"), "kv/lhq_push": ROWSET("lhq_push"), "kv/lhq_spend": MONEY("spend"), "kv/lhq_income": MONEY("income"), "kv/lhq_students": STUDENTS, "kv/lhq_logs": LOGS, "kv/lhq_treps": TREPS, "kv/lhq_classes": CLASSES };
 const WRAPPED = new Set(["kv/lhq_logs", "kv/lhq_treps"]);   // {e: {...}} with other fields beside e
 const MAPLOCK = { ...Object.fromEntries(ROWS2.map((k, i) => ["kv/lhq_" + k, 4711120 + i])), "kv/lhq_trk": 4711106, "kv/lhq_mbk": 4711107, "kv/lhq_makeups": 4711108, "kv/lhq_push": 4711109, "kv/lhq_spend": 4711100, "kv/lhq_income": 4711101, "kv/lhq_students": 4711102, "kv/lhq_logs": 4711103, "kv/lhq_treps": 4711104, "kv/lhq_classes": 4711105 };
@@ -209,6 +216,28 @@ export const pgStore = {
     }
     for (const [key, value] of slow) await pgStore.setJSON(key, value);
   },
+  /* not in Blobs: only what belongs to some students (a family's page): their documents (and receipts against their invoices),
+     their log lines, and their rows of a list kept as rows. Same shapes as get / getAll. */
+  async docsFor(keys) {
+    const K = [...new Set(keys.map(nk).filter(Boolean))]; if (!K.length) return [];
+    const L = (await q("SELECT body FROM documents WHERE student_key = ANY($1) ORDER BY saved_at DESC NULLS LAST, id", [K])).map(r => r.body);
+    const refs = [...new Set(L.filter(d => d && d.type === "invoice" && d.number).map(d => String(d.number).trim().toUpperCase()))], have = new Set(L.map(d => d && d.id));
+    if (refs.length) (await q("SELECT body FROM documents WHERE type = 'receipt' AND upper(trim(ref)) = ANY($1)", [refs])).forEach(r => { if (!have.has(r.body && r.body.id)) L.push(r.body); });
+    return L;
+  },
+  async logsFor(keys) {
+    const K = [...new Set(keys.map(nk).filter(Boolean))], e = {};
+    if (K.length) (await q("SELECT id, body FROM logs WHERE student_key = ANY($1) ORDER BY id", [K])).forEach(r => { e[r.id] = r.body; });
+    return { e };
+  },
+  async rowsFor(key, keys) {
+    const M = MAPS[key], K = [...new Set(keys.map(nk).filter(Boolean))];
+    if (!M || !M.forStudents) { const v = await pgStore.get(key); return v; }
+    const o = {}; if (K.length) (await M.forStudents(K)).forEach(r => { o[r.k] = r.body; }); return o;
+  },
+  async rowsLike(key, pre) { const M = MAPS[key]; if (!M || !M.like) { const v = (await pgStore.get(key)) || {}, o = {}; Object.keys(v).filter(k => k.startsWith(pre)).forEach(k => { o[k] = v[k]; }); return o; }
+    const o = {}; (await M.like(pre)).forEach(r => { o[r.k] = r.body; }); return o; },
+  canTarget(key) { return !!(MAPS[key] && MAPS[key].forStudents); },
   async delete(key) { if (MAPS[key]) { await tx(async T => { await MAPS[key].all(T); if (WRAPPED.has(key)) await T.q("UPDATE settings SET del = true WHERE key = $1", ["hub:" + key.slice(3) + ":rest"]); }); return; } if (SETTINGS.has(key)) { await q("UPDATE settings SET del = true WHERE key = $1", [skey(key)]); return; } const n = nsOf(key); if (!n) await q("DELETE FROM hub_kv WHERE key = $1", [key]); else await q(`DELETE FROM ${n.table} WHERE id = $1`, [key.slice(n.prefix.length)]); },
   async list({ prefix = "" } = {}) {
     const keys = [];
