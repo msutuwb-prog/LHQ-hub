@@ -24,25 +24,29 @@
     {k: 'kpipay', n: 'KPI bonuses in pay', a: 'Pay and performance', d: 'KPI money on payslips', needs: ['kpi', 'pay'], def: 'off', r: [/^#kpib/]},
     {k: 'settle', n: 'End-of-period settlement', a: 'Pay and performance', d: 'Credits and refunds for sessions not had', needs: ['counts'], def: 'off', r: [/^#settle/]},
     {k: 'famacc', n: 'Student and parent accounts', a: 'Families', d: 'Calendar, sessions, payments', def: 'on', r: []},
-    {k: 'practice', n: 'Practice and progress', a: 'Families', d: "Students' practice, SRA results", needs: ['famacc'], def: 'on', r: [/^#me\/practice/, /^#me\/progress/, /^#me\/review/, /^#me\/subject/]},
+    {k: 'practice', n: 'Practice and progress', a: 'Families', d: "Students' practice, SRA results", needs: ['famacc'], def: 'on', r: [/^#me\/practice/, /^#me\/progress/, /^#me\/subject/]},
     {k: 'fams', n: 'Families and referrals', a: 'Families', d: 'Family pages, referral discounts', def: 'on', r: [/^#fams/], set: ['referrals']},
     {k: 'spend', n: 'Spending and budgets', a: 'Business', d: '', def: 'on', r: [/^#biz\/spending/, /^#biz\/budgets/, /^#biz\/cat/, /^#biz\/allocations/], cards: ['spend']},
     {k: 'bal', n: 'Daily balances', a: 'Business', d: 'Accountant enters, Director sees', def: 'on', r: [/^#biz\/balances/], cards: ['bal']},
     {k: 'bdo', n: 'BDO planner', a: 'Business', d: 'Enquiries, partners, schools', def: 'on', r: [/^#enq/, /^#biz\/pipeline/, /^#biz\/marketing/, /^#plan\/partner/, /^#plan\/schools/], cards: ['enqs', 'partners', 'schools']},
-    {k: 'plan', n: 'Plan and five years', a: 'Business', d: 'Year planner, streams, board report', def: 'on', r: [/^#plan/, /^#board/], cards: ['score']},
+    {k: 'plan', n: 'Plan and five years', a: 'Business', d: 'Year planner, streams, board report', def: 'on', r: [/^#plan/, /^#board/]},
     {k: 'mara', n: 'Marathon', a: 'Teaching', d: 'Weekend sessions by topic, public booking page, bookings', def: 'dir', r: [/^#mara/, /^#me\/mara/, /^#teach\/mara/], set: ['maraset']},
     {k: 'lsc', n: 'Learning & Study Coordinator', a: 'Teaching', d: 'Getting started, keeping the system, check-ins, paper planners, is it working', def: 'dir', r: [/^#lsc/], set: ['lsset']},
     {k: 'trk', n: 'Trackers to print', a: 'Teaching', d: 'Spaced repetition trackers for any student, Marathon packs, reprint from today', def: 'dir', r: [/^#trk/, /^#teach\/trk/, /^#me\/trk/], set: ['trkset']},
     {k: 'bank', n: 'Bank statements', a: 'Business', d: 'Read NBM statements into spending, money in and balances', def: 'dir', r: [/^#bank/]},
-    {k: 'advisor', n: 'Business Advisor', a: 'Business', d: 'Read-only account: money against Budget, five-year plan, funding, risks, comments, board report', needs: ['plan'], def: 'dir', r: [/^#adv/], set: ['advset']},
+    {k: 'advisor', n: 'Business Advisor', a: 'Business', d: 'Read-only account: money against Budget, five-year plan, funding, risks, comments, board report', needs: ['plan'], def: 'off', r: [/^#adv/], set: ['advset']},
     {k: 'team', n: 'Team page', a: 'Business', d: "Key staff's duties, Today lists and figures (Director)", def: 'dir', r: [/^#team/], set: ['teamduties']},
     {k: 'tcoord', n: 'Tuition Coordinator', a: 'Teaching', d: 'Intake and placement, on plan, observations, complaints, end-of-tuition reviews; Who does what', def: 'dir', r: [/^#tc\b/, /^#teach\/place/, /^#me\/concern/], set: ['who', 'obscrit'], cards: ['tcin', 'tcoff', 'tccmp', 'tcrev']},
-    {k: 'content', n: 'Content', a: 'Teaching', d: 'Content map, assigning, reviews, tutors writing', def: 'dir', r: [/^#content/, /^#teach\/content/], set: ['content']},
+    /* Hide for now (Feature audit, 9 Dec): off at launch; switching one on later is not new work */
+    {k: 'reflect', n: 'Weekly reflection', a: 'Families', d: "Students' week, month and term review, two lines a week", needs: ['famacc'], def: 'off', r: [/^#me\/review/]},
+    {k: 'bdoscore', n: 'BDO scoreboard and week', a: 'Business', d: 'Scores against targets and the week page', needs: ['bdo'], def: 'off', r: [/^#score/, /^#bweek/], cards: ['score']},
+    {k: 'sbx', n: 'Sandbox', a: 'Business', d: 'A made-up copy of LHQ for trying plans', def: 'off', r: [/^#sbx/], set: ['sandbox']},
+    {k: 'content', n: 'Content', a: 'Teaching', d: 'Content map, assigning, reviews, tutors writing', def: 'on', r: [/^#content/, /^#teach\/content/], set: ['content']},
   ];
   const BY = Object.fromEntries(F.map(x => [x.k, x]));
   /* the launch set (Mockup 30, frame 8); the Director can change it */
   const LAUNCH = {logging: 'on', sra: 'on', famacc: 'on', practice: 'on', spend: 'on', bal: 'on', plan: 'on', dreport: 'pilot', tt: 'pilot', kpi: 'pilot', fams: 'pilot', bdo: 'pilot',
-    master: 'dir', counts: 'dir', pay: 'dir', prep: 'off', kpipay: 'off', settle: 'off', content: 'off', tcoord: 'dir'};
+    master: 'dir', counts: 'dir', pay: 'dir', prep: 'off', kpipay: 'off', settle: 'off', content: 'on', tcoord: 'dir', advisor: 'off', reflect: 'off', bdoscore: 'off', sbx: 'off'};
 
   let SET = null;
   const setOf = s => (s || SET || readSet() || {}).gate || {};
