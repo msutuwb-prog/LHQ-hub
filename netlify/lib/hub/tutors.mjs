@@ -29,11 +29,11 @@ export async function sraSetup(SR, set) {
   SR.useExams(it => { if (memo.has(it.k)) return memo.get(it.k); let v = null; try { const c = EX.choice(it.k, TG, it.x); if (c && c.code) { const p = EX.firstPaper(c, set, t); v = p ? p.a : null; } } catch (e) {} memo.set(it.k, v); return v; });
   return SR;
 }
-export async function kpiLib() { await import("../../../site/schedule.js"); await schedSet(); await import("../../../site/sra.js"); await import("../../../site/examdata.js"); await import("../../../site/exams.js"); await sraSetup(globalThis.SRA); await import("../../../site/sreport.js"); await import("../../../site/kpi.js"); return globalThis.KPI; }
+export async function kpiLib() { await import("../../../site/schedule.js"); await schedSet(); await import("../../../site/sra.js"); await import("../../../site/examdata.js"); await import("../../../site/exams.js"); await sraSetup(globalThis.SRA); await import("../../../site/sreport.js"); await import("../../../site/sread.js"); globalThis.SREAD.setConf(((await store().get("kv/lhq_settings", { type: "json" })) || {}).sraRead || {}); await import("../../../site/kpi.js"); return globalThis.KPI; }
 export async function kpiCtx() {
-  const [logs, reps, mus, sr, tg, kp, set] = await Promise.all(["lhq_logs", "lhq_treps", "lhq_makeups", "lhq_sreports", "lhq_targets", "lhq_kpi", "lhq_settings"].map(k => store().get("kv/" + k, { type: "json" })));
+  const [logs, reps, mus, sr, tg, kp, set, fu] = await Promise.all(["lhq_logs", "lhq_treps", "lhq_makeups", "lhq_sreports", "lhq_targets", "lhq_kpi", "lhq_settings", "lhq_fu"].map(k => store().get("kv/" + k, { type: "json" })));
   const cards = (await readAll("doc/")).filter(d => d.type === "card" && !d.del);
-  return { cards, entries: Object.values((logs && logs.e) || {}), treps: Object.values((reps && reps.e) || {}), makeups: Object.values(mus || {}), sreports: sr || {}, targets: tg || {}, kpi: kp || {}, set: set || {}, t: mwToday() };
+  return { cards, entries: Object.values((logs && logs.e) || {}), treps: Object.values((reps && reps.e) || {}), makeups: Object.values(mus || {}), sreports: sr || {}, targets: tg || {}, kpi: kp || {}, set: set || {}, fu: Object.values(fu || {}), t: mwToday() };
 }
 export async function kpiGet(req, me) {
   if (!isTutor(me)) return fail("This part is for tutors.", 403);

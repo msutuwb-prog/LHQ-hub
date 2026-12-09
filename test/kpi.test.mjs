@@ -1,7 +1,7 @@
 /* Tutor KPIs (site/kpi.js) */
 import test from "node:test";
 import assert from "node:assert/strict";
-for (const f of ["schedule", "sra", "examdata", "exams", "sreport", "kpi"]) await import(`../site/${f}.js`);
+for (const f of ["schedule", "sra", "examdata", "exams", "sreport", "sread", "kpi"]) await import(`../site/${f}.js`);
 const K = globalThis.KPI, t = "2026-11-10";
 const card = { id: "c1", type: "card", student: "Ruth Banda", periodStart: "2026-10-01", periodEnd: "2026-12-11", subjects: [{ name: "Physics", tutor: "Peter Mvula", days: ["Tu", "Th"], start: "14:00", end: "14:50" }] };
 const k = "ruth banda|physics", at = (d, h = 15) => Date.parse(d + `T${String(h - 2).padStart(2, "0")}:00:00Z`);
@@ -42,4 +42,14 @@ test("watched: ARS collected with the SRAs a tutor marked", () => {
   const r = (d, x) => Object.assign({ id: "r" + d + JSON.stringify(x), ty: "r", v: 2, k, st: "Ruth Banda", sub: "Physics", d, tk: "Forces", rv: 1, h: "o", sc: 7, mx: 10, tutor: "Peter Mvula", at: at(d) }, x);
   const f = K.figures(ctx([s("2026-11-03"), r("2026-11-03", { ars: 4.5, ao: 6 }), r("2026-11-05", { na: 1 }), r("2026-11-05", { h: "m", sc: "" })]), "Peter Mvula", r0).ars;
   assert.equal(f.k, 1); assert.equal(f.n, 2, "not handed in doesn't count");
+});
+test("watched: interventions on flagged scores, closed on time, improved after", () => {
+  const r = (d, x) => Object.assign({ id: "r" + d + JSON.stringify(x), ty: "r", v: 2, k, st: "Ruth Banda", sub: "Physics", d, tk: "Forces", rv: 1, h: "o", sc: 8, mx: 10, tutor: "Peter Mvula", at: at(d) }, x);
+  const E = [r("2026-10-20", { rv: 0, sc: 8 }), r("2026-11-03", { sc: 3, iv: { act: "retest" } }), r("2026-11-05", { tk: "Waves", rv: 0, sc: 2 })];
+  const fu = [{ id: "f1", k, st: "Ruth Banda", tk: "Forces", act: "retest", tutor: "Peter Mvula", set: "2026-11-03", by: "2026-11-07", before: 30, res: { pc: 70, d: "2026-11-06" } },
+    { id: "f2", k, st: "Ruth Banda", tk: "Waves", act: "reteach", tutor: "Peter Mvula", set: "2026-11-05", by: "2026-11-06", before: 20 }];
+  const F = K.figures(ctx(E, { fu }), "Peter Mvula", r0);
+  assert.equal(F.ivf.n, 2, "both low scores are flagged"); assert.equal(F.ivf.k, 1, "Waves has no intervention");
+  assert.equal(F.ivt.n, 2); assert.equal(F.ivt.k, 1, "Waves reteach is overdue");
+  assert.equal(F.ivi.n, 1); assert.equal(F.ivi.k, 1, "30% → 70%");
 });

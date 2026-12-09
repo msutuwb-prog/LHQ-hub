@@ -10,7 +10,7 @@
 (function(G){
   const nk = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
-  const DEF = {late: true, hours: 12, kpi: true, pay: false, ft: {how: 'salary', pct: 50, fixed: 0}, pt: {how: 'none', pct: 50, fixed: 0}, cap: 0, free: 0, never: ['closed', 'student']};
+  const DEF = {late: false, hours: 12, kpi: true, pay: false, ft: {how: 'salary', pct: 50, fixed: 0}, pt: {how: 'none', pct: 50, fixed: 0}, cap: 0, free: 0, never: ['closed', 'student']};
   const rules = set => { const r = Object.assign({}, DEF, ((set || {}).loss) || {}); r.ft = Object.assign({}, DEF.ft, r.ft || {}); r.pt = Object.assign({}, DEF.pt, r.pt || {}); return r; };
   const WHY = {absent: 'Student absent', lateabs: 'Absent, under the notice time', tutor: 'Tutor cancelled', closed: 'LHQ closed or cancelled', student: 'Cancelled by the student', nolog: 'Not logged', short: 'Paid for, not on the timetable'};
   const HOW = {make: 'Make up by a date', carry: 'Carry to the next card', credit: 'Credit on the next invoice', refund: 'Refund', write: 'Write off'};

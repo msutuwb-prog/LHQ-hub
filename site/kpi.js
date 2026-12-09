@@ -13,13 +13,13 @@
   const W3 = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], M3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const dl = d => { const x = new Date(ms(d)); return `${W3[x.getUTCDay()]} ${x.getUTCDate()} ${M3[x.getUTCMonth()]}`; };
   const CORE = [['ses','Sessions taught as planned',95],['ont','Started and finished on time',95],['log','Logged on the day',95],['rep','Daily report sent',100],['sra','SRAs on their day, marked in 2 days',90],['mku','Make-ups booked within 7 days',90]];
-  const WATCH = [['otr','Students on track'],['agr','Assessments since they started'],['ars','ARS with SRAs'],['ren','Renewals'],['obs','Observation'],['rat','Session rating'],['pre','Came prepared'],['gui','Guide before the session']];
+  const WATCH = [['ivf','Flagged scores with an intervention'],['ivt','Interventions closed on time'],['ivi','Improved at the next result'],['otr','Students on track'],['agr','Assessments since they started'],['ars','ARS with SRAs'],['ren','Renewals'],['obs','Observation'],['rat','Session rating'],['pre','Came prepared'],['gui','Guide before the session']];
   const FEEDBACK = ['rat','pre','gui'];
   const CRIT = ['Prepared and on time','Explanations','Checks understanding','Student engagement','Uses SRAs and assessments','Time used well'];
   const conf = set => { const k = (set || {}).kpi || {}; return {tg: Object.assign({}, Object.fromEntries(CORE.map(c => [c[0], c[2]])), k.tg || {}), run: +k.run || 2, many: +k.many || 3, admin: !!k.admin, tutors: !!k.tutors,
     defs: k.defs || {}, extra: Array.isArray(k.extra) ? k.extra : [], bonus: Object.assign({on: false, every: 'month', min: 0, cap: 0, rules: []}, k.bonus || {})}; };
   /* the KPIs in use (Mockup 27: add, edit target and weight, switch off, remove; a new one from Hub data or a score the Director enters) */
-  const SRC = {manual: 'A score the Director enters', otr: 'Students on track', ren: 'Renewals', ars: 'ARS with SRAs', rat: 'Session rating', pre: 'Came prepared', gui: 'Guide before the session', obs: 'Observation'};
+  const SRC = {manual: 'A score the Director enters', ivf: 'Flagged scores with an intervention', ivt: 'Interventions closed on time', ivi: 'Improved at the next result', otr: 'Students on track', ren: 'Renewals', ars: 'ARS with SRAs', rat: 'Session rating', pre: 'Came prepared', gui: 'Guide before the session', obs: 'Observation'};
   function active(set){ const c = conf(set), d = id => c.defs[id] || {};
     return CORE.filter(([id]) => !d(id).off && !d(id).del).map(([id, n]) => ({id, name: d(id).name || n, tg: +c.tg[id], w: +d(id).w || 1, core: 1}))
       .concat(c.extra.filter(x => x && x.id && !x.off && !x.del).map(x => ({id: x.id, name: x.name || 'KPI', tg: +x.tg || 0, w: +x.w || 1, src: x.src || 'manual'}))); }
@@ -142,6 +142,19 @@
       mineE.filter(x => x.ty === 'r' && x.v === 2 && x.h !== 'm' && x.d >= r.a && x.d <= e).forEach(x => { const has = !x.na && +x.ao > 0 && x.ars != null && x.ars !== ''; n++; if(has) ok++;
         R.push(row(has ? 'ok' : 'bad', `${x.tk} ${'R' + (+x.rv + 1)} · ${x.st}`, has ? `ARS ${x.ars}/${x.ao}` : 'no ARS', '', x.d)); });
       out.ars = {id: 'ars', k: ok, n, val: n ? `${ok} of ${n}` : '–', num: n ? ok / n * 100 : null, rows: R.sort((x, y) => (x.mk === 'ok') - (y.mk === 'ok') || y.sort.localeCompare(x.sort))}; }
+    /* interventions (Mockup 39): flagged scores they marked, and the follow-ups they set from them */
+    { const Q = G.SREAD, pcOf = x => +x.mx > 0 ? Math.round(+x.sc / +x.mx * 100) : null, marks = mineE.filter(x => x.ty === 'r' && x.v === 2 && x.h !== 'm' && pcOf(x) != null);
+      const F = (ctx.fu || (typeof store !== 'undefined' && store.get ? Object.values(store.get('lhq_fu', {}) || {}) : [])).filter(f => f && !f.x && nk(f.tutor) === tn && f.set >= r.a && f.set <= e);
+      const R1 = []; let ok1 = 0, n1 = 0;
+      if(Q) marks.filter(x => x.d >= r.a && x.d <= e).forEach(x => { const rd = Q.readEntry(E, x); if(!rd || !rd.flag) return; n1++; const has = !!x.iv; if(has) ok1++;
+        R1.push(row(has ? 'ok' : 'bad', `${x.tk} · ${x.st}`, has ? (x.iv.act === 'none' ? 'None needed: ' + (x.iv.why || '') : ((Q.ivOf(x.iv.act) || {}).l || x.iv.act)) : `${pcOf(x)}% · no intervention`, '', x.d)); });
+      out.ivf = {id: 'ivf', k: ok1, n: n1, val: n1 ? `${ok1} of ${n1}` : '–', num: n1 ? ok1 / n1 * 100 : null, rows: R1.sort((x, y) => (x.mk === 'ok') - (y.mk === 'ok') || y.sort.localeCompare(x.sort))};
+      const closed = f => { if(f.act === 'retest') return f.res ? {pc: f.res.pc, d: f.res.d} : null; if(f.act === 'take' && f.th) return {pc: f.th.pc, d: f.th.d}; const m = marks.concat(E.filter(x => x.ty === 'r' && x.v === 2 && x.h !== 'm' && pcOf(x) != null && nk(x.tutor) !== tn)).filter(x => x.k === f.k && nk(x.tk) === nk(f.tk) && x.d > f.set).sort((a, b) => a.d.localeCompare(b.d))[0]; return m ? {pc: pcOf(m), d: m.d} : null; };
+      const R2 = [], R3 = []; let ok2 = 0, n2 = 0, ok3 = 0, n3 = 0;
+      F.forEach(f => { const c = closed(f), due = f.by && f.by < t; if(c || due){ n2++; const on = !!c && (!f.by || c.d <= f.by); if(on) ok2++; R2.push(row(on ? 'ok' : 'bad', `${f.tk} · ${f.st}`, c ? `closed ${dl(c.d)}${f.by ? ' · by ' + dl(f.by) : ''}` : `open · was due ${dl(f.by)}`, '', f.set)); }
+        if(c && f.before != null){ n3++; const up = c.pc > +f.before; if(up) ok3++; R3.push(row(up ? 'ok' : 'bad', `${f.tk} · ${f.st}`, `${f.before}% → ${c.pc}%`, '', c.d)); } });
+      out.ivt = {id: 'ivt', k: ok2, n: n2, val: n2 ? `${ok2} of ${n2}` : '–', num: n2 ? ok2 / n2 * 100 : null, rows: R2};
+      out.ivi = {id: 'ivi', k: ok3, n: n3, val: n3 ? `${ok3} of ${n3}` : '–', num: n3 ? ok3 / n3 * 100 : null, rows: R3}; }
     out.students = new Set(its.map(it => it.k.split('|')[0])).size;
     /* KPIs the Director added: from a Hub figure, or a score entered for the month */
     conf(ctx.set).extra.forEach(x => { if(!x || !x.id || x.del) return; let v = null, rows = [];
@@ -154,7 +167,7 @@
   function lhq(ctx, r, all){
     const F = (all || tutors(ctx)).map(tu => figures(ctx, tu, r)), o = {};
     CORE.forEach(([id]) => { const k = F.reduce((s, f) => s + (f[id].k || 0), 0), n = F.reduce((s, f) => s + (f[id].n || 0), 0); o[id] = n ? Math.round(k / n * 100) : null; });
-    ['otr','ren','ars'].forEach(id => { const k = F.reduce((s, f) => s + (f[id].k || 0), 0), n = F.reduce((s, f) => s + (f[id].n || 0), 0); o[id] = n ? Math.round(k / n * 100) + '%' : '–'; });
+    ['otr','ren','ars','ivf','ivt','ivi'].forEach(id => { const k = F.reduce((s, f) => s + (f[id].k || 0), 0), n = F.reduce((s, f) => s + (f[id].n || 0), 0); o[id] = n ? Math.round(k / n * 100) + '%' : '–'; });
     const av = (id, fmt) => { const L = F.map(f => f[id]).filter(x => x.num != null); return L.length ? fmt(L.reduce((s, x) => s + x.num, 0) / L.length) : '–'; };
     o.agr = av('agr', v => (v >= 0 ? '+' : '') + Math.round(v) + ' pts'); o.obs = av('obs', v => v.toFixed(1));
     const SL = G.SREP ? G.SREP.rows(ctx.sreports || {}).filter(x => x.d >= r.a && x.d <= (r.b < ctx.t ? r.b : ctx.t)) : [], st = SL.length ? G.SREP.stats(SL) : null;
