@@ -167,6 +167,8 @@ a.it:hover .t b,button.it:hover .t b{text-decoration:underline;text-underline-of
 .ac-sel{width:auto;flex:1;min-width:120px;max-width:240px}
 .ac-tks .tk .cbx{border-color:var(--c,var(--line))}.ac-tks .tk.on .cbx{background:var(--c,var(--accent));border-color:var(--c,var(--accent));color:#fff}
 .ac-r{align-items:flex-start}
+.m-empty{text-align:center;padding:28px 18px 22px}.m-empty .ic{width:52px;height:52px;border-radius:14px;background:var(--hover);color:var(--accent);display:grid;place-items:center;margin:0 auto 12px}.m-empty b{display:block;font-size:16px}.m-empty p{color:var(--muted);font-size:13.5px;line-height:1.5;margin:6px auto 14px;max-width:300px}
+.m-empty2{display:flex;gap:12px;align-items:center;padding:12px 0}.m-empty2 .t{flex:1}.m-empty2 .t b{display:block;font-size:14px}.m-empty2 .t small{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin-top:2px}
 .ap-menu{display:flex;border:1px solid var(--line);border-radius:12px;margin:6px 0 0}.ap-menu span{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;color:var(--muted)}.ap-menu small{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ap-sw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:14px}.ap-sw button{border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:8px;display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--ink);font:inherit;min-width:0}.ap-sw button.on{border-color:var(--ink)}.ap-sw i{width:22px;height:22px;border-radius:50%;flex:none}.ap-sw small{font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ac-i,.ac-tks{--payc:#9a6a00}[data-theme=dark] .ac-i,[data-theme=dark] .ac-tks{--payc:#f4c35a}
@@ -1132,7 +1134,7 @@ function studentRows(list, f){
   const rows = list.filter(S_F[f || 'all'][1]).filter(s => !q || sk([s.name, s.parent, s.level, ...s.docs.map(d => d.number)].join(' ')).includes(q));
   const per = s => s.cur ? range(s.cur.inv.periodStart, s.cur.inv.periodEnd) : '';
   return (rows.length ? `<div class="it srow sh"><span></span><span>Name</span><span class="c">Year</span><span class="c">Period</span><span class="c">Subjects</span><span>Status</span></div>` : '') + rows.map(s => `<a class="it srow" href="${stuLink(s.key)}"><span class="av">${inits(s.name)}</span><span class="t"><b>${esc(s.name)}</b><small>${esc([s.level, per(s), subjectsOf(s)].filter(Boolean).join(' · '))}</small></span><span class="c">${esc(s.level || '–')}</span><span class="c">${esc(per(s) || '–')}</span><span class="c">${esc(subjectsOf(s) || '–')}</span><span class="tag ${s.status.cls}">${s.status.text}</span></a>`).join('')
-    || `<p class="empty">${list.length ? 'No students match.' : 'No students yet.'}</p>`;
+    || (list.length ? '<p class="empty">No students match.</p>' : teachEmpty('students', 'No students yet', 'Students come from accepted quotes. Make a quote for a family, or add a student straight away.', can('quotes') ? `<a class="btn n" href="#new/quote">${ic('plus', 16, 2.2)} New quote</a>` : ''));
 }
 function subjectsOf(s){
   const d = s.cur ? s.cur.card || s.cur.inv : s.openQuote || s.loneCard; if(!d) return '';
@@ -1404,10 +1406,18 @@ function docList(type, f){
   if(F){ rows = rows.filter(F.test); if(F.sort) rows.sort(F.sort); }
   return rows;
 }
+/* empty pages that teach (Mockup 40): what goes here, and one button for the first one */
+const teachEmpty = (icn, title, text, btn) => `<div class="m-empty"><div class="ic">${LHQNav.ic(icn, 26)}</div><b>${esc(title)}</b><p>${esc(text)}</p>${btn || ''}</div>`;
+const DOC_EMPTY = {quote: ['No quotes yet', 'A quote shows a family the subjects, sessions and price. When they accept it, the Hub makes the invoice and the tuition card.', 'New quote'],
+  invoice: ['No invoices yet', 'Invoices come from accepted quotes, or New › Invoice.', 'New invoice'], receipt: ['No receipts yet', 'Record a payment from its invoice and the receipt is made for you.', ''],
+  card: ['No tuition cards yet', 'A tuition card holds a student\'s days, times, subjects and tutors. Accepting a quote makes one.', ''],
+  all: ['No documents yet', 'Quotes, invoices, receipts and tuition cards show here, newest first. Start with a quote.', 'New quote']};
 function docRows(type, f){
   const q = sk(dQ);
   const rows = docList(type, f).filter(d => !q || sk([d.number, d.student, d.name].join(' ')).includes(q));
-  return rows.slice(0, 300).map(d => docRow(d)).join('') + (rows.length > 300 ? `<p class="note" style="margin:10px 0 14px">Showing the newest 300 of ${rows.length}. Search to find older ones.</p>` : '') || '<p class="empty">Nothing here.</p>';
+  if(!rows.length){ if(q || f) return '<p class="empty">Nothing matches.</p>'; const E = DOC_EMPTY[type] || DOC_EMPTY.all;
+    return teachEmpty('docs', E[0], E[1], E[2] && can('quotes') ? `<a class="btn n" href="#new/${type === 'invoice' ? 'invoice' : 'quote'}">${ic('plus', 16, 2.2)} ${E[2]}</a>` : ''); }
+  return rows.slice(0, 300).map(d => docRow(d)).join('') + (rows.length > 300 ? `<p class="note" style="margin:10px 0 14px">Showing the newest 300 of ${rows.length}. Search to find older ones.</p>` : '');
 }
 
 /* ================= tutors teaching now (from current tuition cards) ================= */
@@ -2191,7 +2201,9 @@ function personPage(id){
   const p = HD.people().find(x => x.id === id), D0 = isDir();
   if(!p) return '<p class="empty">Loading…</p>';
   const acts = saved.flatMap(d => (d.log || []).filter(a => a.by === p.name).map(a => ({...a, d}))).sort((a, b) => b.at - a.at).slice(0, 8);
+  if(D0 && p.role !== 'director') setTimeout(() => { const b = document.getElementById('hwPerson'); if(b && window.HELPUI && HELPUI.personCard) HELPUI.personCard(b.dataset.pid, b); }, 0);
   return `<h2 class="sec-h">${esc(p.name)}</h2><p class="sec-p">${roleText(p)}${p.seen ? ' · last seen ' + ago(p.seen) : ''}</p>
+  ${D0 && p.role !== 'director' ? `<div id="hwPerson" data-pid="${esc(p.id)}"></div>` : ''}
   ${['tutor','admin','bdo','director'].includes(p.role) || p.tutor ? (w => `<div class="card"><button type="button" class="it" data-editwho="${esc(p.name)}"><span class="t"><b>Name and title</b><small>${w.title || w.addr ? 'Students and parents see: <b>' + esc(window.PROF ? PROF.addrOf(p.name) : p.name) + '</b>' + (w.sex ? ' · ' + ({m:'Male', f:'Female'})[w.sex] : '') : 'No title yet · families see the full name'}</small></span><span class="chev">›</span></button>${(isDir() || can('tutors')) && (p.role === 'tutor' || p.tutor) ? `<button type="button" class="it" data-renamep="${esc(p.name)}"><span class="t"><b>Rename</b><small>Changes the name everywhere: cards, logs, pay, reviews</small></span><span class="chev">›</span></button>` : ''}</div>`)(((store.get('lhq_prof', {}) || {})['p:' + p.name.trim().toLowerCase().replace(/\s+/g, ' ')] || {}).who || {}) : ''}
   ${(p.role === 'tutor' || p.tutor) && window.PROF ? `<div class="card"><a class="it" href="#tprof/${encodeURIComponent(p.name)}"><span class="t"><b>Tutor profile</b><small>Subjects, availability, placement and pay, qualifications</small></span><span class="chev">›</span></a></div>` : ''}
   ${D0 && ['tutor','admin'].includes(p.role) ? `<div class="card pad"><div class="cap">Role</div><div class="seg">${['tutor','admin'].map(r => `<button class="${p.role === r ? 'on' : ''}" data-role="${r}">${HD.ROLE[r]}</button>`).join('')}</div>
@@ -2572,13 +2584,6 @@ function bind(){
   on('[data-txt]', el => { lhqTheme.setText(el.dataset.txt); render(); });
   on('[data-motion]', el => { if(window.MOTION) MOTION.set(el.dataset.motion); render(); });
   on('[data-apcol]', el => { lhqTheme.setCol(el.dataset.apcol); render(); });
-  const saveNav = async nav => { const s0 = hub.session(); if(s0 && s0.me){ s0.me.nav = nav; localStorage.setItem('lhq_session', JSON.stringify(s0)); } render();
-    try{ await hub.api('people', {method:'POST', body: JSON.stringify({action:'nav', nav})}); }catch(e){ toast('Saved on this device'); } };
-  on('[data-navk]', el => { const k = el.dataset.navk, C = LHQNav.chosenKeys().slice(), i = C.indexOf(k);
-    if(i >= 0) C.splice(i, 1); else { if(C.length >= 3) return toast('3 at most. Untick one first.'); C.push(k); } saveNav(C); });
-  on('[data-navmv]', el => { const [i, d] = el.dataset.navmv.split(':').map(Number), C = LHQNav.chosenKeys().slice(); [C[i], C[i + d]] = [C[i + d], C[i]]; saveNav(C); });
-  on('[data-navreset]', () => saveNav(null));
-  on('[data-layout]', el => { LHQNav.setLayout(el.dataset.layout); render(); toast(el.dataset.layout === 'side' ? 'Sidebar on this device' : 'Bottom bar on this device'); });
   if($('acStatus')) $('acStatus').innerHTML = `<span class="tag ${localStorage.getItem('lhq_syncDirty') === 'true' ? 'am">Saving changes' : 'ok">Everything saved online'}</span>`;
   if($('pinGo')) $('pinGo').onclick = async () => {
     const [a, b, c] = ['pin0','pin1','pin2'].map(i => $(i).value);

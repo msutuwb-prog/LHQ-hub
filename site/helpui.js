@@ -51,16 +51,46 @@ window.HELPUI = (function(){
 
   /* ---------- the tour ---------- */
   const ICO = {home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', log: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', sra: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17.5" r=".6"/>', rep: '<path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6"/>', pay: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>', msg: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>', plan: '<path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/>', team: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/>'};
+  const NAVK = [['new','New (computer sidebar)'],['home','Home (staff)'],['teach','Home (tutor)'],['me','Home (student, parent)'],['students','Students'],['docs','Documents'],['business','Business'],['reports','Reports'],['calendar','Calendar'],['tutors','Tutors'],['trk','Trackers'],['tc','Tuition'],['lsc','Learn & Study'],['tcal','Calendar (tutor)'],['tsra','SRAs (tutor)'],['trep','Report (tutor)'],['mprac','Practice'],['mcal','Calendar (family)'],['mprog','Progress or Sessions'],['mpay','Payments'],['more','More'],['settings','Settings'],['edit','Edit Home pencil'],['help','A closing card (nothing lit)']];
   const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[k] || ICO.help}</svg>`;
-  function tour(i){ const L = C().tour[kind()] || []; tourI = i; let box = document.getElementById('hwTour');
-    if(i < 0 || i >= L.length){ if(box) box.remove(); tourI = -1; return; }
-    if(!box){ box = document.createElement('div'); box.id = 'hwTour'; box.className = 'hw-tour'; document.body.appendChild(box); }
-    const t = L[i], last = i === L.length - 1;
-    box.innerHTML = `<div class="hw-tc" role="dialog" aria-label="Welcome tour"><div class="hw-ti">${icon(t[0])}</div><h3>${e(F(t[1]))}</h3><p>${e(F(t[2]))}</p><div class="hw-dots">${L.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="hw-tr"><button type="button" class="lnk" data-htx>${last ? '' : 'Skip'}</button><button type="button" class="btn n" data-htn>${last ? 'Start' : 'Next'}</button></div></div>`;
+  /* the menu tour (Mockup 40): lights up the real items on the bar (phone) or the sidebar (computer), then the Edit Home pencil */
+  const shown = el => { if(!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+  const navEl = k => { if(k === 'help') return null;
+    if(k === 'edit') return [...document.querySelectorAll('[href="#edithome"],[data-tedit="teach"],[data-hedit]')].find(shown) || null;
+    return [...document.querySelectorAll(`#hnSide [data-nk="${k}"], #hnBar [data-nk="${k}"]`)].find(shown) || null; };
+  const stops = () => (C().tour[kind()] || []).filter(t => t[0] === 'help' || navEl(t[0]));
+  function tour(i){ const L = stops(); tourI = i; window.HWTOUR = i >= 0; let box = document.getElementById('hwTour');
+    if(i < 0 || i >= L.length){ if(box) box.remove(); tourI = -1; window.HWTOUR = false; return; }
+    if(!box){ box = document.createElement('div'); box.id = 'hwTour'; document.body.appendChild(box); }
+    const t = L[i], last = i === L.length - 1, el = navEl(t[0]);
+    const card = `<h3>${e(F(t[1]))}</h3><p>${e(F(t[2]))}</p><div class="hw-dots">${L.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="hw-tr"><button type="button" class="lnk" data-htx>${i ? 'Back' : 'Skip'}</button><button type="button" class="btn n" data-htn>${last ? 'Done' : 'Next'}</button></div>`;
+    if(!el){ box.className = 'hw-tour'; box.innerHTML = `<div class="hw-tc" role="dialog" aria-label="Tour"><div class="hw-ti">${icon('help')}</div>${card}</div>`; }
+    else { box.className = 'hw-tour lit'; const r = el.getBoundingClientRect(), pad = 4, side = !!el.closest('#hnSide'), up = !side && r.top > innerHeight / 2;
+      box.innerHTML = `<div class="hw-spot" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px"></div><div class="hw-tc hw-tip ${side ? 'lf' : up ? 'up' : 'dn'}" role="dialog" aria-label="Tour">${card}</div>`;
+      const tip = box.querySelector('.hw-tip');
+      if(side){ tip.style.left = (r.right + 16) + 'px'; tip.style.top = Math.max(10, Math.min(innerHeight - 220, r.top - 12)) + 'px'; }
+      else { if(up) tip.style.bottom = (innerHeight - r.top + 14) + 'px'; else tip.style.top = (r.bottom + 14) + 'px';
+        const tr = tip.getBoundingClientRect(); tip.style.setProperty('--ax', Math.min(tr.width - 24, Math.max(24, r.left + r.width / 2 - tr.left)) + 'px'); } }
     box.querySelector('[data-htn]').onclick = () => { if(last){ tour(-1); did('tour'); } else tour(i + 1); };
-    const sk = box.querySelector('[data-htx]'); if(sk) sk.onclick = () => { tour(-1); did('tour'); };
+    box.querySelector('[data-htx]').onclick = () => { if(i) tour(i - 1); else { tour(-1); did('tour'); } };
   }
+  addEventListener('resize', () => { if(tourI >= 0) tour(tourI); });
+
+  /* ---------- page tips (Mockup 40): once per main page, up to 3 numbered pointers; never during the tour or over a sheet ---------- */
+  const tipsOn = () => !mine().tipsOff && !mine().dirOff;
+  function tipNow(m){ const key = keyNow(); if(!m || !tipsOn() || window.HWTOUR || window.VIEWAS) return;
+    if(!H.tipsFor(kind()).includes(key) || (mine().tips || {})[key]) return;
+    const sh = document.getElementById('sheet'); if(sh && !sh.hidden) return; if(onHome() && m.querySelector('.hw-gs')) return;   // Getting started first
+    const p = H.pageFor(C(), key, kind()); if(!p) return; const L = (p.how || []).slice(0, 3); if(!L.length) return;
+    document.getElementById('hwTip') && document.getElementById('hwTip').remove();
+    const box = document.createElement('div'); box.id = 'hwTip'; box.className = 'hw-tipw'; document.body.appendChild(box);
+    const pins = (H.PINS[key] || []).map((sel, i) => { if(!sel || i >= L.length) return ''; const el = [...m.querySelectorAll(sel)].find(shown); if(!el) return '';
+      const r = el.getBoundingClientRect(); return `<span class="hw-pin" style="left:${Math.max(4, r.left - 8)}px;top:${Math.max(4, r.top - 8)}px">${i + 1}</span>`; }).join('');
+    box.innerHTML = `<div class="hw-dim"></div>${pins}<div class="hw-pt" role="dialog" aria-label="Tip"><h3>${e(F(p.t))}</h3><ol>${L.map(x => `<li>${e(F(x))}</li>`).join('')}</ol>
+      <div class="hw-ptr"><small>Again any time from <b>?</b> beside the title</small><button type="button" class="btn n" data-htip>Got it</button></div></div>`;
+    const close = () => { box.remove(); S.me = Object.assign({}, S.me, {tips: Object.assign({}, (S.me || {}).tips, {[key]: Date.now()})}); save(); api({action: 'tip', k: key}).catch(() => {}); };
+    box.querySelector('[data-htip]').onclick = close; box.querySelector('.hw-dim').onclick = close; }
 
   /* ---------- Getting started ---------- */
   const NOTI = () => { try{ return 'Notification' in window && Notification.permission === 'granted'; }catch(x){ return false; } };
@@ -81,9 +111,10 @@ window.HELPUI = (function(){
   function gsCard(){ const k = kind(); if(!H.isOn(C(), k, 'steps') || (mine().gs || {}).hide) return '';
     const L = steps(); if(!L.length) return ''; const n = L.filter(x => done(x.k)).length; if(n === L.length) return '';
     return `<div class="card hw-gs" data-full><div class="hw-gh"><b>Getting started</b><span>${n} of ${L.length}</span></div><div class="hw-bar"><i style="width:${Math.round(n / L.length * 100)}%"></i></div>
-      ${L.map(x => { const d = done(x.k); return `<div class="it${d ? ' dn' : ''}"><span class="hw-ck${d ? ' ok' : ''}">${d ? '✓' : ''}</span><span class="t"><b>${e(F(x.t))}</b></span>${d ? '' : x.go ? `<button type="button" class="btn sm" data-hstep="${x.k}">Go</button>` : ''}</div>`; }).join('')}
+      ${L.map(x => { const d = done(x.k), sub = {tour: 'The menu, one item at a time · about a minute', cards: 'Add, move or remove cards'}[x.k], need = x.k === 'welcome' && accepts() && !d;
+        return `<div class="it${d ? ' dn' : ''}"><span class="hw-ck${d ? ' ok' : ''}">${d ? '✓' : ''}</span><span class="t"><b>${e(F(x.t))}${need ? ' <span class="hw-need">Needed</span>' : ''}</b>${sub && !d ? `<small>${e(sub)}</small>` : ''}</span>${d ? '' : x.go ? `<button type="button" class="btn sm${x.k === 'tour' ? ' n' : ''}" data-hstep="${x.k}">${{tour: 'Start', welcome: 'Read'}[x.k] || 'Go'}</button>` : ''}</div>`; }).join('')}
       <div class="it hw-gf"><span></span><button type="button" class="lnk" data-hhide>Hide</button></div></div>`; }
-  function remindCard(){ if(!accepts() || !needs() || autoShow()) return '';
+  function remindCard(){ if(!accepts() || !needs() || gsCard()) return '';
     return `<a class="card it hw-rem" href="#welcome" data-full><span class="hw-n on">!</span><span class="t"><b>Welcome to LHQ</b><small>${kind() === 'student' ? 'Your L&S Coordinator goes through it with you' : 'Read it and tick “I understand my part”'}</small></span></a>`; }
 
   /* ---------- the ? beside a page title ---------- */
@@ -110,8 +141,10 @@ window.HELPUI = (function(){
     return `<h2 class="sec-h">Help</h2><p class="sec-p">For ${e(KL(k).toLowerCase())}</p>
       <input class="in hw-srch" id="hwSrch" placeholder="Search help" value="${e(q)}" autocomplete="off">
       ${q ? '' : `<div class="card"><a class="it" href="#welcome"><span class="t"><b>Welcome to LHQ</b><small>${accepts() ? (a && +a.v >= ver() ? `Accepted ${day(a.at)} · v${ver()}` : 'Not ticked yet') : 'The LHQ Learn and Study System, and your part'}</small></span></a>
-        ${(Cc.tour[k] || []).length ? `<button type="button" class="it" data-htour><span class="t"><b>Replay the welcome tour</b><small>${(Cc.tour[k] || []).length} cards</small></span><span class="chev">›</span></button>` : ''}
+        ${(Cc.tour[k] || []).length ? `<button type="button" class="it" data-htour><span class="t"><b>Take the tour again</b><small>The menu, one item at a time</small></span><span class="chev">›</span></button>` : ''}
         ${L.length ? `<a class="it" href="${homeHash()}" data-hshow><span class="t"><b>Getting started</b><small>${n} of ${L.length} done</small></span></a>` : ''}</div>`}
+      ${q || mine().dirOff ? '' : `<div class="card pad"><div class="cap">Tips</div><div class="toggle" style="border-top:0;padding-top:4px"><div class="t" style="flex:1"><b>Page tips</b><small>A short tip the first time you open a main page</small></div><button type="button" class="sw-t ${tipsOn() ? 'on' : ''}" role="switch" aria-checked="${tipsOn()}" data-htips></button></div>
+        <div class="toggle"><div class="t" style="flex:1"><b>See page tips again</b><small>Each tip shows once more</small></div><button type="button" class="btn sm" data-htipsreset>Reset</button></div></div>`}
       <div class="h2"><span>Questions</span><span>${FQ.length}</span></div><div class="card">${FQ.length ? FQ.map(x => `<details class="hw-d"><summary>${e(F(x.q))}</summary><div>${e(F(x.a))}</div></details>`).join('') : '<p class="note">Nothing found.</p>'}</div>
       ${W.length ? `<div class="h2"><span>Words we use</span><span>${W.length}</span></div><div class="card">${W.map(x => `<details class="hw-d"><summary>${e(F(x.w))}</summary><div>${e(F(x.d))}</div></details>`).join('')}</div>` : ''}
       ${PG.length ? `<div class="h2"><span>Pages</span></div><div class="card">${PG.map(x => `<button type="button" class="it" data-hpg="${e(x.id)}"><span class="t"><b>${e(F(x.t))}</b></span><span class="chev">›</span></button>`).join('')}</div>` : ''}
@@ -192,7 +225,7 @@ window.HELPUI = (function(){
     document.querySelectorAll('#sheet [data-hmv]').forEach(b => b.onclick = () => { const j = +i + +b.dataset.hmv; if(j < 0 || j >= Sy.items.length) return; [Sy.items[+i], Sy.items[j]] = [Sy.items[j], Sy.items[+i]]; send({sec: 'sys', val: Sy}, 'The LHQ Learn and Study System · order'); }); }
   function tourSheet(k, i){ const L = JSON.parse(JSON.stringify(C().tour[k] || [])), x = i === 'new' ? ['help', '', ''] : L[+i];
     sheet(`<div class="hx"><h3>Tour card</h3><button class="ib" data-close>✕</button></div><p class="sp">${e(KL(k))}</p>
-      <label class="f"><span>Icon</span><select class="in" id="hwI">${Object.keys(ICO).map(c => `<option${c === x[0] ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
+      <label class="f"><span>Menu item it lights up</span><select class="in" id="hwI">${NAVK.map(([c, l]) => `<option value="${c}"${c === x[0] ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="f"><span>Title</span><input class="in" id="hwT" value="${e(x[1])}"></label><label class="f"><span>Text</span><textarea class="in" id="hwS" rows="3">${e(x[2])}</textarea></label>
       ${i === 'new' ? '' : `<div class="hw-r2" style="margin-bottom:10px"><button type="button" class="btn sm" data-hmv="-1">Move up</button><button type="button" class="btn sm" data-hmv="1">Move down</button></div>`}${FILLS()}${foot(i !== 'new')}`,
       () => { const it = [val('hwI'), val('hwT'), val('hwS')]; if(!it[1]) return TOAST('Give it a title'); if(i === 'new') L.push(it); else L[+i] = it; send({sec: 'tour', key: k, val: L}, 'Tour · ' + KL(k)); },
@@ -252,7 +285,10 @@ window.HELPUI = (function(){
     root.querySelectorAll('[data-hlater]').forEach(b => b.onclick = async () => { try{ sessionStorage.setItem('lhq_hw_seen', '1'); }catch(x){} S.me = Object.assign({}, S.me, {later: {v: ver(), at: Date.now()}}); save(); api({action: 'later'}).catch(() => {}); location.hash = homeHash(); });
     root.querySelectorAll('[data-htour]').forEach(b => b.onclick = ev => { ev.preventDefault(); if(document.getElementById('sheet') && !document.getElementById('sheet').hidden) closeSheet(); if(!onHome()) location.hash = homeHash(); setTimeout(() => tour(0), 60); });
     root.querySelectorAll('[data-hhide]').forEach(b => b.onclick = () => { did('hide'); window.lhqRender && lhqRender(); });
-    root.querySelectorAll('[data-hstep]').forEach(b => b.onclick = () => { const s = H.STEP[b.dataset.hstep]; if(!s) return; if(s.go === 'tour'){ tour(0); return; } location.hash = s.go; });
+    root.querySelectorAll('[data-hstep]').forEach(b => b.onclick = () => { const s = H.STEP[b.dataset.hstep]; if(!s) return; if(s.go === 'tour'){ tour(0); return; }
+      if(s.go === 'cards'){ const t = document.querySelector('[data-tedit="teach"]'); if(t){ did('cards'); t.click(); } else location.hash = '#edithome'; return; } location.hash = s.go; });
+    root.querySelectorAll('[data-htips]').forEach(b => b.onclick = () => { const on = !tipsOn(); S.me = Object.assign({}, S.me, {tipsOff: !on}); save(); api({action: 'tips', on}).catch(x => TOAST(x.message)); window.lhqRender && lhqRender(); });
+    root.querySelectorAll('[data-htipsreset]').forEach(b => b.onclick = () => { S.me = Object.assign({}, S.me, {tips: {}}); save(); api({action: 'tipsreset'}).catch(() => {}); TOAST('Page tips will show once more'); });
     root.querySelectorAll('[data-hq]').forEach(b => b.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); pageSheet(b.dataset.hq); });
     root.querySelectorAll('[data-hpg]').forEach(b => b.onclick = () => pageSheet(null, b.dataset.hpg));
     root.querySelectorAll('[data-hpnew]').forEach(b => b.onclick = () => pageEd('new', b.dataset.hpnew));
@@ -278,12 +314,13 @@ window.HELPUI = (function(){
     if(!window.hub || !hub.session || !hub.session() || window.VIEWAS) return;
     const h = location.hash || '#home';
     let seen = false; try{ seen = sessionStorage.getItem('lhq_hw_seen') === '1'; }catch(x){}
-    if(onHome() && autoShow() && !seen){ location.replace('#welcome'); return; }
+    /* first sign-in lands on Home with Getting started open; the Learn and Study System is its second step (Mockup 40) */
     Object.entries(H.STEP).forEach(([k, s]) => { if(s.see && s.see.test(h) && steps().some(x => x.k === k)) did(k); });
     steps().forEach(x => { if(!(mine().gs || {})[x.k] && DET[x.k] && x.k !== 'welcome' && DET[x.k]()) did(x.k); });
     if(onHome() && m && !m.querySelector('.hw-gs,.hw-rem')){ const html = remindCard() + gsCard(); if(html){ const ph = m.querySelector('.ph'); if(ph) ph.insertAdjacentHTML('afterend', html); else m.insertAdjacentHTML('afterbegin', html); } }
     if(m) qBtn(m);
     bindAll(m || document);
+    if(m) setTimeout(() => tipNow(m), 400);
   }
 
   /* styles: one place for everything here */
@@ -295,6 +332,17 @@ window.HELPUI = (function(){
 .hw-acc{display:flex;align-items:center;gap:10px;width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin:4px 0 10px;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
 .hw-acc .bx{width:22px;height:22px;border:2px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:13px;flex:none}.hw-acc.on{border-color:var(--accent)}.hw-acc.on .bx{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
 .hw-later{margin-top:8px}
+.hw-tour.lit{background:none;display:block;padding:0}.hw-spot{position:fixed;border-radius:14px;box-shadow:0 0 0 3px var(--gold),0 0 0 9999px rgba(8,14,24,.55);pointer-events:none;transition:all .2s ease}
+.hw-tip{position:fixed;left:12px;right:12px;max-width:380px;margin:0 auto;padding:16px 18px 12px}.hw-tip h3{margin:0 0 4px}
+.hw-tip::after{content:"";position:absolute;left:var(--ax,50%);width:16px;height:16px;background:var(--surface);transform:rotate(45deg);margin-left:-8px}.hw-tip.up::after{bottom:-7px}.hw-tip.dn::after{top:-7px}
+.hw-tip.lf{right:auto;width:340px;margin:0}.hw-tip.lf::after{left:-7px;top:24px;margin-left:0}
+.hw-tipw .hw-dim{position:fixed;inset:0;background:rgba(8,14,24,.35);z-index:88}.hw-pin{position:fixed;z-index:89;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#14213d;font-weight:800;font-size:12.5px;display:grid;place-items:center;box-shadow:0 0 0 3px var(--surface);pointer-events:none}
+.hw-pt{position:fixed;z-index:89;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:400px;margin:0 auto;background:var(--surface);color:var(--ink);border-radius:20px;padding:18px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.hw-pt h3{margin:0 0 6px;font-size:17px}.hw-pt ol{margin:0 0 12px;padding:0;list-style:none;counter-reset:n}.hw-pt li{counter-increment:n;display:flex;gap:10px;margin:8px 0;line-height:1.45;font-size:14px}
+.hw-pt li::before{content:counter(n);flex:none;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#14213d;font-weight:800;font-size:12px;display:grid;place-items:center}
+.hw-ptr{display:flex;align-items:center;gap:8px}.hw-ptr small{flex:1;color:var(--muted);font-size:12.5px}
+.hw-need{font-size:10.5px;font-weight:800;color:var(--rd,#c0392b);background:color-mix(in srgb,var(--rd,#c0392b) 12%,transparent);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.hw-gs .it .t small{display:block;color:var(--muted);font-size:12px;font-weight:500}
 .hw-tour{position:fixed;inset:0;background:rgba(8,14,24,.55);z-index:90;display:grid;place-items:end center;padding:16px}
 @media (min-width:700px){.hw-tour{place-items:center}}
 .hw-tc{background:var(--surface);color:var(--ink);border-radius:20px;padding:22px 20px 16px;width:100%;max-width:380px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
@@ -324,5 +372,15 @@ window.HELPUI = (function(){
 [data-theme=dark] .hw-pill.ok{color:#6ee7a8}[data-theme=dark] .hw-pill.go{color:#f4b223}`;
   if(typeof document !== 'undefined' && !document.getElementById('hwCss')){ const st = document.createElement('style'); st.id = 'hwCss'; st.textContent = css; document.head.appendChild(st); }
 
-  return {load, after, welcome, helpPage, editPage, progPage, tour, did, pageSheet, gsCard, state: () => S, _ctx: ctx};
+  /* the Director, on a person's page: page tips Their choice / Off, and Getting started from the start */
+  async function personCard(id, box){ if(!isDir() || !box) return; let P = {};
+    try{ P = (await api(null, '?person=' + encodeURIComponent(id))).person || {}; }catch(x){ return; }
+    const g = Object.keys(P.gs || {}).filter(k => k !== 'hide').length;
+    box.innerHTML = `<div class="card pad"><div class="cap">Help</div><div style="font-weight:700;margin:2px 0 8px">Page tips</div><div class="seg"><button type="button" class="${P.dirOff ? '' : 'on'}" data-hpt="0">Their choice</button><button type="button" class="${P.dirOff ? 'on' : ''}" data-hpt="1">Off</button></div>
+      <p class="note" style="margin:8px 0 0">${P.dirOff ? 'Off: no page tips, and no switch for them.' : P.tipsOff ? 'Their choice: they have switched them off.' : 'Their choice: on.'}</p>
+      <div class="toggle" style="margin-top:10px"><div class="t" style="flex:1"><b>Getting started</b><small>${g} step${g === 1 ? '' : 's'} done${(P.gs || {}).tour ? ' · tour taken' : ''}</small></div><button type="button" class="btn sm" data-hgsr>Start again</button></div></div>`;
+    box.querySelectorAll('[data-hpt]').forEach(b => b.onclick = async () => { try{ await api({action: 'tipsfor', id, off: b.dataset.hpt === '1'}); personCard(id, box); }catch(x){ TOAST(x.message); } });
+    box.querySelector('[data-hgsr]').onclick = async () => { if(!confirm('Clear their Getting started and tour ticks?')) return; try{ await api({action: 'gsreset', id}); TOAST('Getting started starts again'); personCard(id, box); }catch(x){ TOAST(x.message); } }; }
+
+  return {load, after, welcome, helpPage, editPage, progPage, tour, did, pageSheet, gsCard, personCard, tipNow, state: () => S, _ctx: ctx};
 })();

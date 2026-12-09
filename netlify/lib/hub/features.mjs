@@ -91,6 +91,7 @@ export async function helpGet(req, me) {
   const H = await helpLib(), u = new URL(req.url), c = (await store().get("kv/lhq_help", { type: "json" })) || {}, M = (await store().get("kv/lhq_helpme", { type: "json" })) || {};
   const out = { c, me: M[me.id] || {}, kind: H.kindOf(me) };
   if (helpEd(me) || helpSug(me)) { const S = (await store().get("kv/lhq_helpsg", { type: "json" })) || {}; out.sg = Object.values(S).filter(x => x && (x.st === "wait" || x.at > Date.now() - 30 * 864e5)).filter(x => helpEd(me) || x.byId === me.id).sort((a, b) => b.at - a.at).slice(0, 60); }
+  if (u.searchParams.get("person") && isDirector(me)) out.person = M[u.searchParams.get("person")] || {};
   if (u.searchParams.get("prog") && (isDirector(me) || can(me, "tutors") || can(me, "lsc") || can(me, "tcoord"))) {
     const C = H.content(c), since = Date.now() - 30 * 864e5, all = u.searchParams.get("prog") === "all";
     out.prog = (await getPeople()).filter(p => p && p.active !== false && p.role !== "director" && (all || (p.added || 0) >= since) && (isDirector(me) || can(me, "tutors") || ["student", "parent"].includes(p.role))).map(p => {
@@ -112,6 +113,18 @@ export async function helpPost(req, me) {
   if (b.action === "gs") {   // a Getting started step done (or the card hidden)
     const k = txt(b.k, 20); if (!(k in H.STEP) && k !== "hide") return fail("Which step?");
     await meWrite(m => { m.gs = Object.assign({}, m.gs); if (!m.gs[k]) m.gs[k] = now; });
+    return json({ ok: true });
+  }
+  /* page tips (Mockup 40): seen, on or off, see again; the Director can switch them off for a person, or start their Getting started again */
+  if (b.action === "tip") { const k = txt(b.k, 60); if (!k) return fail("Which page?"); await meWrite(m => { m.tips = Object.assign({}, m.tips, { [k]: now }); }); return json({ ok: true }); }
+  if (b.action === "tips") { await meWrite(m => { m.tipsOff = !b.on; }); return json({ ok: true }); }
+  if (b.action === "tipsreset") { await meWrite(m => { m.tips = {}; }); return json({ ok: true }); }
+  if (b.action === "tipsfor" || b.action === "gsreset") {
+    if (!isDirector(me)) return fail("Only the Director changes this.", 403);
+    const id = txt(b.id, 60), who = (await getPeople()).find(p => p && p.id === id); if (!who) return fail("Who?", 404);
+    await writeKv("lhq_helpme", o => { const n = Object.assign({}, o), m = Object.assign({ gs: {} }, n[id]);
+      if (b.action === "tipsfor") m.dirOff = !!b.off; else m.gs = {}; n[id] = m; return n; });
+    await act(me, "settings", b.action === "tipsfor" ? "help.tips" : "help.gsreset", b.action === "tipsfor" ? `Page tips ${b.off ? "off" : "their choice"} · ${who.name}` : `Getting started from the start · ${who.name}`, "person", id);
     return json({ ok: true });
   }
   const sec = txt(b.sec, 10), key = txt(b.key, 80);

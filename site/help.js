@@ -35,20 +35,35 @@
     director: {v: 1, items: ['Decide what waits on you', 'Keep Settings and Help up to date', 'Check KPIs and Getting started'].map(t => ({t}))}
   };
 
-  /* the welcome tour: icon, title, text */
+  /* the tour (Mockup 40, approved 9 Dec): it lights up the real menu, one item at a time, then the Edit Home pencil. Each stop is
+     [menu key, title, text]; a stop whose menu item isn't on this person's screen is skipped, so one list serves every layout.
+     'new' is the sidebar's New, 'edit' the Home pencil, 'help' a closing card with nothing lit. */
   const help4 = ['help', 'Stuck?', 'Tap ? beside a page title, or Settings › Help. Ask LHQ reaches the office.'];
+  const STAFFT = [['new', 'New', 'Make a quote, record a payment or add a student from any page.'], ['home', 'Home', 'Needs attention first, then today. Clear it from the top.'],
+    ['students', 'Students', 'Every student: their card, sessions, SRAs, reports and payments.'], ['docs', 'Documents', 'Quotes, invoices and receipts. Accept a quote to make the invoice and the tuition card.'],
+    ['business', 'Business', 'Money in, payments and what is owed.'], ['reports', 'Reports', 'How teaching and the business are going, week by week.'],
+    ['teach', 'Teaching', 'Your own sessions and SRAs, if you teach.'], ['trk', 'Trackers', 'Printed review plans for students without a Hub account.'], ['tc', 'Tuition', 'Tutors, bookings, clashes and observations.'],
+    ['lsc', 'Learn & Study', 'Each student\'s study habits, week by week.'], ['calendar', 'Calendar', 'Every session, make-up and move.'], ['tutors', 'Tutors', 'Every tutor: their students, times and pay.'],
+    ['more', 'More', 'Everything else for your role, and Settings and Help.'], ['settings', 'Settings', 'Your password, notifications, appearance and Help.'],
+    ['edit', 'Edit Home', 'Add, move or remove the cards on your Home. Getting started has a step for it.'], help4];
   const TOUR = {
-    tutor: [['home', 'Your Home', 'Today\'s sessions, sheets to give and collect, and anything waiting on you. Start here every day.'], ['log', 'Log every session', 'Tap a session when it ends: who came, the topics, and Finished this topic. That starts its reviews.'], ['sra', 'SRAs', 'The Hub works out the review dates. You give the sheets, mark them when they come in and tick them handed in.'], help4],
-    student: [['home', 'Your Home', 'Today\'s SRAs, your next sessions and your study plan.'], ['sra', 'Your SRAs', 'The ARS first, then the SRA, on the date shown. Hand both in the next day.'], ['plan', 'Study plan', 'Plan your week and log your focus time. Your L&S Coordinator checks in every 2 weeks.'], help4],
-    parent: [['home', 'Your Home', 'How {child} is doing this week: sessions, SRAs handed in and notes from LHQ.'], ['rep', 'Reports', 'Progress reports arrive here. Download one any time.'], ['pay', 'Payments', 'What is paid, what is due and when. Download a statement any time.'], help4],
-    admin: [['home', 'Your Home', 'Needs attention first: payments due, make-ups to confirm, new enquiries.'], ['pay', 'Quotes and invoices', 'New › Quote. Accept it to make the invoice and the tuition card.'], ['cal', 'Calendar and make-ups', 'Tutors book make-ups; you confirm them. Clashes are flagged before saving.'], help4],
-    accountant: [['home', 'Your Home', 'Money waiting on you first: payments to record, requisitions, pay to confirm.'], ['pay', 'Money in and out', 'Business › Money in and Payments. Every entry matches a bank line.'], help4],
-    tc: [['home', 'Your Home', 'Tutors, sessions and anything waiting on you.'], ['team', 'Tuition', 'Tutors, bookings, clashes, observations and spacing changes to decide.'], help4],
-    lsc: [['home', 'Your Home', 'Students who need a check-in, and who is slipping.'], ['sra', 'Learn & Study', 'Each student\'s SRAs, reports and study plan, week by week.'], help4],
-    bdo: [['home', 'Your Home', 'Enquiries and follow-ups due.'], ['team', 'Partners and schools', 'Partners, schools and visits.'], help4],
-    advisor: [['rep', 'Read only', 'Read every figure; comment on any of them.'], help4],
-    director: [['home', 'Your Home', 'Needs attention first. Everything waiting on you is here.'], ['team', 'Help content', 'Settings › Help content: Welcome to LHQ, the tour, Getting started, page help and questions. All yours to edit.'], help4]
+    tutor: [['teach', 'Home', 'Today\'s sessions, sheets to give and collect, and anything waiting on you. Start here every day.'], ['tcal', 'Calendar', 'Your sessions and make-ups. Tap a session when it ends to log it.'],
+      ['tsra', 'SRAs', 'The Hub works out the review dates. Give the sheets, mark them, tick them handed in.'], ['trep', 'Report', 'Your daily report before you leave. Most of it fills itself from what you logged.'],
+      ['settings', 'Settings', 'Your password, notifications, appearance and Help.'], ['edit', 'Edit Home', 'Add, move or remove the cards on your Home.'], help4],
+    student: [['me', 'Home', 'Today\'s SRAs, your next sessions and anything LHQ needs from you.'], ['mprac', 'Practice', 'Your reviews, by day: the ARS first, then the SRA. Hand both in the next day.'],
+      ['mcal', 'Calendar', 'Sessions, review days and make-ups.'], ['mprog', 'Progress', 'Scores and how each subject is going.'], ['more', 'More', 'Focus, habits, your plan, Settings and Help.'], help4],
+    parent: [['me', 'Home', 'How {child} is doing this week: sessions, SRAs handed in and notes from LHQ.'], ['mprog', 'Sessions', 'Every session, what was covered, and the reports.'],
+      ['mpay', 'Payments', 'What is paid, what is due and when.'], ['mcal', 'Calendar', 'Sessions, review days and make-ups.'], ['more', 'More', 'Settings, Help and asking LHQ.'], help4],
+    admin: STAFFT, accountant: STAFFT, tc: STAFFT, lsc: STAFFT, bdo: STAFFT, director: STAFFT,
+    advisor: [['home', 'Home', 'Read every figure; comment on any of them.'], help4]
   };
+  /* page tips (Mockup 40): the first time someone opens one of these pages, its help shows as up to 3 numbered pointers.
+     PINS: where each pointer sits (a CSS selector per pointer; none = no pin, the text still shows) */
+  const TIPS = {tutor: ['teach', 'teach/sra', 'teach/cal'], student: ['me', 'me/practice', 'me/calendar', 'me/progress'], parent: ['me', 'me/practice', 'me/calendar', 'me/payments'],
+    staff: ['home', 'students', 'docs', 'calendar', 'biz']};
+  const PINS = {home: ['.dcol .card,main .card:not(.hw-gs)', null, '[href="#edithome"]'], students: ['main .card .it.srow:not(.sh)', '.ph .acts .btn'], docs: ['.ph .acts .btn.n,.ph .acts .btn', 'main .card .it', null],
+    calendar: ['main .card .it'], teach: ['main .card .it'], 'teach/cal': ['main .card .it'], me: ['main .card'], 'me/practice': [null, 'main .card .it'], 'me/progress': ['main .card .it']};
+  const tipsFor = kind => TIPS[kind] || TIPS.staff;
 
   /* Getting started: setup steps open the setting (Go); work steps tick themselves the first time they happen */
   const STEP = {
@@ -56,6 +71,7 @@
     tour: {t: 'Take the tour', go: 'tour'},
     push: {t: 'Turn on notifications', go: '#set/notifications'},
     install: {t: 'Add LHQ Hub to your home screen', go: '#set/appearance'},
+    cards: {t: 'Choose your Home cards', go: 'cards', see: /^#edithome/},
     tlog: {t: 'Log your first session'}, tmark: {t: 'Mark your first SRA'},
     ssra: {t: 'Do your first ARS and SRA'}, splan: {t: 'Plan this week', see: /^#me\/(focus|plan)/},
     prep: {t: 'Open the latest report', see: /^#me\/report/}, ppay: {t: 'Check your payment dates', see: /^#me\/payments/},
@@ -63,9 +79,10 @@
     tcobs: {t: 'Open Tuition', see: /^#tutors/}, llsc: {t: 'Open a student\'s Learn & Study page', see: /^#lsc\/./}, benq: {t: 'Open Enquiries', see: /^#enq/},
     dhelp: {t: 'Read Help content', see: /^#set\/helped/}
   };
-  const SETUP = ['welcome', 'tour', 'push', 'install'];
-  const STEPS = {student: [...SETUP, 'ssra', 'splan'], parent: [...SETUP, 'prep', 'ppay'], tutor: [...SETUP, 'tlog', 'tmark'], admin: [...SETUP, 'aquote', 'arcpt'], accountant: [...SETUP, 'arcpt', 'amoney'],
-    tc: [...SETUP, 'tcobs'], lsc: [...SETUP, 'llsc'], bdo: [...SETUP, 'benq'], advisor: ['welcome', 'tour'], director: ['welcome', 'tour', 'push', 'install', 'dhelp']};
+  /* the tour first, then the Learn and Study System (Mockup 40); staff also choose their Home cards */
+  const SETUP = ['tour', 'welcome', 'push', 'install'], STAFFS = ['tour', 'welcome', 'cards', 'push', 'install'];
+  const STEPS = {student: [...SETUP, 'ssra', 'splan'], parent: [...SETUP, 'prep', 'ppay'], tutor: [...STAFFS, 'tlog', 'tmark'], admin: [...STAFFS, 'aquote', 'arcpt'], accountant: [...STAFFS, 'arcpt', 'amoney'],
+    tc: [...STAFFS, 'tcobs'], lsc: [...STAFFS, 'llsc'], bdo: [...STAFFS, 'benq'], advisor: ['tour', 'welcome'], director: [...STAFFS, 'dhelp']};
 
   /* page help: key is the address without # (the page, or page/section); for: which accounts ([] = all) */
   const pg = (key, fr, t, what, how, more) => ({id: key + ':' + (fr.join('.') || 'all'), key, for: fr, t, what, how, more: more || ''});
@@ -212,7 +229,7 @@
       return o; }
     return o; }
 
-  const api = {KINDS, ACCEPT, kindOf, STEP, SETUP, DEF, content, version, isOn, pageFor, faqFor, stepsFor, fill, FILLS, SECS, valueAt, applyTo, and};
+  const api = {KINDS, ACCEPT, kindOf, STEP, SETUP, TIPS, PINS, tipsFor, DEF, content, version, isOn, pageFor, faqFor, stepsFor, fill, FILLS, SECS, valueAt, applyTo, and};
   if(typeof module !== 'undefined' && module.exports) module.exports = api;
   root.HELP = api;
 })(typeof window !== 'undefined' ? window : globalThis);
