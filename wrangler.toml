@@ -12,6 +12,9 @@ command = "node cf/build.mjs"
 [assets]
 directory = "./site"
 binding = "ASSETS"
+# Serve /index.html, /tutor.html… as they are: Cloudflare's default redirects them to /, /tutor…, and the service worker
+# refuses a redirect on a page load (that broke every "index.html#…" link). "/" itself is sent to index.html by the Worker.
+html_handling = "none"
 run_worker_first = ["/api/*"]
 
 [alias]

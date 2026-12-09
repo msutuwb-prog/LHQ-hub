@@ -25,6 +25,7 @@ export default {
     if (p.startsWith("/api/v2/")) return scoped(env, ctx, () => v2(req, ctxOf(env)));
     if (p === "/api/send-email") return scoped(env, ctx, () => sendEmail(req, ctxOf(env)));
     if (p === "/api/send-whatsapp") return scoped(env, ctx, () => sendWa(req, ctxOf(env)));
+    if (p === "/" || p === "") return env.ASSETS.fetch(new Request(new URL("/index.html", req.url), req));
     return env.ASSETS.fetch(req);
   },
   async scheduled(ev, env, ctx) { await scoped(env, ctx, () => pushTick(ctxOf(env)).catch(e => console.error("push", e && e.message))); }
