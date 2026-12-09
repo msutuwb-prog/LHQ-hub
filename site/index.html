@@ -18,6 +18,10 @@ if(/^#import=/.test(location.hash)) location.replace('doc.html' + location.hash)
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="hub.css">
+<script>/* Batch A4: students and parents don't download the staff pages' code. S() writes a staff script in its usual place for everyone
+   else (and before anyone has signed in on this device), so the order the scripts run in never changes. */
+window.LHQ_LITE = (function(){ try{ var r = ((JSON.parse(localStorage.getItem('lhq_session') || 'null') || {}).me || {}).role; return r === 'student' || r === 'parent'; }catch(e){ return false; } })();
+function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.js"><\/script>'); }</script>
 <script src="theme.js"></script>
 <script src="motion.js"></script>
 <script src="picker.js" defer></script>
@@ -35,37 +39,37 @@ if(/^#import=/.test(location.hash)) location.replace('doc.html' + location.hash)
 <script src="search.js"></script>
 <script src="marks.js"></script>
 <script src="nav.js"></script>
-<script src="schools.js"></script>
-<script src="business.js"></script>
-<script src="balances.js"></script>
-<script src="insights.js"></script>
-<script src="moneyin.js"></script>
-<script src="perf.js"></script>
-<script src="cards.js"></script>
+<script>LHQ_S('schools')</script>
+<script>LHQ_S('business')</script>
+<script>LHQ_S('balances')</script>
+<script>LHQ_S('insights')</script>
+<script>LHQ_S('moneyin')</script>
+<script>LHQ_S('perf')</script>
+<script>LHQ_S('cards')</script>
 <script src="sra.js"></script>
 <script src="sread.js"></script>
-<script src="attn.js"></script>
+<script>LHQ_S('attn')</script>
 <script src="examdata.js"></script>
 <script src="exams.js"></script>
 <script src="examsui.js"></script>
-<script src="kpi.js"></script>
-<script src="kpiui.js"></script>
-<script src="tpay.js"></script>
-<script src="tpayui.js"></script>
+<script>LHQ_S('kpi')</script>
+<script>LHQ_S('kpiui')</script>
+<script>LHQ_S('tpay')</script>
+<script>LHQ_S('tpayui')</script>
 <script src="today.js"></script>
 <script src="comms.js"></script>
 <script src="gateui.js"></script>
-<script src="plan.js"></script>
-<script src="bdo.js"></script>
-<script src="enrol.js"></script>
-<script src="fam.js"></script>
-<script src="sbx.js"></script>
-<script src="srafig.js"></script>
+<script>LHQ_S('plan')</script>
+<script>LHQ_S('bdo')</script>
+<script>LHQ_S('enrol')</script>
+<script>LHQ_S('fam')</script>
+<script>LHQ_S('sbx')</script>
+<script>LHQ_S('srafig')</script>
 <script src="fu.js"></script>
-<script src="stuview.js"></script>
-<script src="move.js"></script>
+<script>LHQ_S('stuview')</script>
+<script>LHQ_S('move')</script>
 <script src="push.js"></script>
-<script src="teach.js"></script>
+<script>LHQ_S('teach')</script>
 <script src="famdocs.js"></script>
 <script src="sxtras.js"></script>
 <script src="splan.js"></script>
@@ -74,22 +78,22 @@ if(/^#import=/.test(location.hash)) location.replace('doc.html' + location.hash)
 <script src="family.js"></script>
 <script src="profiles.js"></script>
 <script src="tt.js"></script>
-<script src="master.js"></script>
-<script src="lossui.js"></script>
-<script src="kpix.js"></script>
-<script src="content.js"></script>
-<script src="contentui.js"></script>
-<script src="team.js"></script>
+<script>LHQ_S('master')</script>
+<script>LHQ_S('lossui')</script>
+<script>LHQ_S('kpix')</script>
+<script>LHQ_S('content')</script>
+<script>LHQ_S('contentui')</script>
+<script>LHQ_S('team')</script>
 <script src="tcoord.js"></script>
 <script src="marathon.js"></script>
 <script src="maraui.js"></script>
 <script src="mara2.js"></script>
-<script src="advisor.js"></script>
-<script src="bankp.js"></script>
-<script src="bankimp.js"></script>
+<script>LHQ_S('advisor')</script>
+<script>LHQ_S('bankp')</script>
+<script>LHQ_S('bankimp')</script>
 <script src="trk.js"></script>
-<script src="trkui.js"></script>
-<script src="lsc.js"></script>
+<script>LHQ_S('trkui')</script>
+<script>LHQ_S('lsc')</script>
 <script src="famtrk.js"></script>
 <script src="help.js"></script>
 <script src="helpui.js"></script>
@@ -707,6 +711,8 @@ function sraSetup(){ if(!window.SRA) return; const st = settingsKV() || {}, tg =
   if(k === sraKey + '' && window.SREAD && SREAD._k === JSON.stringify(st.sraRead || null)) return; sraKey = k; if(window.SREAD){ SREAD.setConf(st.sraRead || {}); SREAD._k = JSON.stringify(st.sraRead || null); } if(!['student','parent'].includes(me().role)) SRA.setConf(st.sraLate || {});
   if(window.EXAMS){ const memo = new Map(), t = today(); SRA.useExams(it => { if(memo.has(it.k)) return memo.get(it.k); let v = null; try{ const c = EXAMS.choice(it.k, tg, it.x); if(c && c.code){ const p = EXAMS.firstPaper(c, st, t); v = p ? p.a : null; } }catch(e){} memo.set(it.k, v); return v; }); } }
 function render(){
+  /* a member of staff signing in where a student or parent was signed in: load the staff pages' code (Batch A4) */
+  if(window.LHQ_LITE && me().role && !['student','parent'].includes(me().role) && !render.reloading){ render.reloading = true; location.reload(); return; }
   load(); parse(); try{ sraSetup(); }catch(e){}
   document.documentElement.classList.toggle('lean', LEAN());
   if(render.last !== route.page){ document.documentElement.classList.remove('flt-open'); render.last = route.page; }
