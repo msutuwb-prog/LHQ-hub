@@ -87,6 +87,8 @@ export async function handle(req, context) {
     if (req.method === "POST" && path === "recover") return await recover(req);
     if (req.method === "GET" && /^cal\//.test(path)) return await calFeed(path);
     if (req.method === "GET" && path === "mpub") return await mpubGet(req);
+    if (req.method === "GET" && path === "preqpub") return await (await import("./pgm.mjs")).pubGet(req);
+    if (req.method === "POST" && path === "preqpub") return await (await import("./pgm.mjs")).pubPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "");
     if (req.method === "POST" && path === "mpub") return await mpubPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "");
     /* the timed reminders from an outside scheduler (a preview has no Netlify timer): /api/hub/tick?key=… at 07:00 and 16:00 */
     if (path === "tick") {
@@ -134,6 +136,7 @@ export async function handle(req, context) {
     if (req.method === "POST" && path === "help") return await helpPost(req, me);
     if (req.method === "GET" && path === "paid") return await (await import("./features.mjs")).paidGet(req, me);
     if (req.method === "POST" && path === "paid") return await (await import("./features.mjs")).paidPost(req, me);
+    if (req.method === "POST" && path === "pgmadm") return await (await import("./pgm.mjs")).admPost(req, me);
     if (req.method === "POST" && path === "clsok") return await (await import("./features.mjs")).clsPost(req, me);
     if (req.method === "POST" && path === "owntrk") return await (await import("./features.mjs")).ownTrkPost(req, me);
     if (req.method === "GET" && path === "trk") { if (!(await gOn("trk", me))) return NOT_ON(); return await trkGet(req, me); }

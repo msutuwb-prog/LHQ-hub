@@ -28,11 +28,11 @@ import { txt0 } from "./tc.mjs";
 export const PUSH_KINDS = {
   tutor: [["ann", "Announcements"], ["job", "Jobs given to you"], ["cal", "Calendar invites and leave"], ["notice", "Absent or late"], ["decided", "Make-ups and requisitions decided"], ["dispute", "Not right on a session"], ["report", "Daily report"]],
   staff: [["ann", "Announcements"], ["fb", "App problems"], ["rep", "Reports that need you"], ["job", "Jobs given and ticked"], ["cal", "Calendar invites and leave"], ["notice", "Absent or late today"], ["settle", "To settle"], ["confirm", "Make-ups to confirm"], ["req", "Requisitions to approve"]],
-  family: [["reviews", "Reviews"], ["sessions", "Sessions"], ["lhq", "From LHQ"]],   // 3 kinds (Mockup 47); the senders' own kinds map onto them (FAMK)
+  family: [["reviews", "Reviews"], ["sessions", "Sessions"], ["lhq", "From LHQ"], ["progs", "LHQ programmes"]],   // 3 kinds (Mockup 47), and programmes (Mockup 44); the senders' own kinds map onto them (FAMK)
 };
 export const URGENT = new Set(["notice", "change", "dispute", "settle"]);
 /* families: the kind each message counts as; and at most a few a day (cap, 3 to start); session messages always come */
-export const FAMK = { sra: "reviews", reviews: "reviews", change: "sessions", sessions: "sessions", sreport: "sessions", ann: "lhq", answer: "lhq", lhq: "lhq" };
+export const FAMK = { sra: "reviews", reviews: "reviews", change: "sessions", sessions: "sessions", sreport: "sessions", ann: "lhq", answer: "lhq", lhq: "lhq", pgm: "progs", progs: "progs" };
 const capFree = k => URGENT.has(k) || FAMK[k] === "sessions";   // these come at once even with the morning summary
 export let pushSender = null;
 export const _setPushSender = f => { pushSender = f; };
@@ -148,6 +148,8 @@ export async function pushTick(context, at = Date.now()) {
       const R = await q("SELECT s.name AS st, g.parent_id AS pid FROM guardians g JOIN students s ON s.id = g.student_id WHERE NOT g.del AND NOT s.del", []);
       for (const r of R) await once(`${t}|${r.pid}|wsum|${nk(r.st)}`, () => pushTo([r.pid], "lhq", { title: `${String(r.st).split(" ")[0]}'s week`, body: "Sessions, reviews, streak and next week · tap to see it", url: "/#me/week-sum" }));
     } }
+  /* LHQ Programmes (Mockup 44): one notification per run to parents when booking opens */
+  if (top && h === 9) await (await import("./pgm.mjs")).noticeRun(once, pushTo, S, t, getCards).catch(e => console.error("pgm notice", e));
   /* each student's reminder hours (Settings › Reminders): SRA days default 07:00; "off" only where LHQ allows it */
   const remH = (pid, kind, dflt) => { const v = (((all[pid] || {}).prefs || {}).rem || {})[kind]; return v === undefined || v === "" ? dflt : v === "off" ? -1 : +v; };
   const sraNow = students.filter(r => remH(r.person_id, "sra", 7) === h);

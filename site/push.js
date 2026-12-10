@@ -43,7 +43,7 @@ window.LHQPush = (function(){
     let i; try{ i = await load(); }catch(e){ return `<p class="empty">${esc(e.message)}</p>`; }
     const s = await mySub().catch(() => null), on = !!(s && i.devices.some(d => d.endpoint === s.endpoint)), pr = i.prefs;
     const sw = (attr, v, l, sub) => `<div class="it"><span class="t"><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</span><button class="lp-sw${v ? ' on' : ''}" ${attr} role="switch" aria-checked="${!!v}" aria-label="${esc(l)}"></button></div>`;
-    const when = {report: '16:00', reviews: 'One each morning: what\'s due, any new topic, a streak at risk', sessions: 'Confirm a session, and changes to your times', lhq: 'Announcements, and when your tutor answers'};
+    const when = {report: '16:00', reviews: 'One each morning: what\'s due, any new topic, a streak at risk', sessions: 'Confirm a session, and changes to your times', lhq: 'Announcements, and when your tutor answers', progs: 'When booking opens for a programme that fits'};
     const fam = i.kinds.some(k => k[0] === 'reviews');
     const other = i.devices.filter(d => !s || d.endpoint !== s.endpoint);
     const cant = !supported() ? (ios() && !standalone() ? 'On iPhone: Share ⬆︎ › Add to Home Screen, then open LHQ Hub from there.' : 'This browser can\'t show notifications.') : !i.key ? 'Not set up on LHQ Hub yet.' : Notification.permission === 'denied' ? 'Blocked in this browser\'s settings for LHQ Hub.' : '';

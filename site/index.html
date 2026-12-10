@@ -48,6 +48,7 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script>LHQ_S('cards')</script>
 <script src="sra.js"></script>
 <script src="sread.js"></script>
+<script src="pgm.js"></script>
 <script>LHQ_S('attn')</script>
 <script src="examdata.js"></script>
 <script src="exams.js"></script>
@@ -67,6 +68,8 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script>LHQ_S('srafig')</script>
 <script src="fu.js"></script>
 <script>LHQ_S('stuview')</script>
+<script>LHQ_S('pgmui')</script>
+<script>LHQ_S('pgmadm')</script>
 <script>LHQ_S('sylui')</script>
 <script>LHQ_S('move')</script>
 <script src="push.js"></script>
@@ -77,6 +80,7 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script src="review.js"></script>
 <script src="sounds.js"></script>
 <script src="prog.js"></script>
+<script src="fampgm.js"></script>
 <script src="family.js"></script>
 <script src="profiles.js"></script>
 <script src="tt.js"></script>
@@ -871,6 +875,7 @@ function attention(list){
     const TF = Object.values(store.get('lhq_moves', {}) || {}).filter(m => m && !m.told);
     TF.forEach(m => { const sp = HD.students().find(x => SCHED.nk(x.name) === SCHED.nk(m.st)), msg = tellMsg(m);
       out.push({w:-1, g:'tell', s:{name:`Tell the family: ${m.st}`}, href:'#clashes', ico:'msg', col:'--am', sub:`${m.sub} moves from ${SCHED.DAYN[m.from.day]} ${m.from.s} to ${SCHED.DAYN[m.to.day]} ${m.to.s} · moved by ${m.by}`, btn:['WhatsApp', `https://wa.me/${sp && sp.phone ? waNum(sp.phone) : ''}?text=${encodeURIComponent(msg)}`]}); });
+    if(window.PGMADM) PGMADM.attention().forEach(x => out.push(x));
     if(window.KPIUI) KPIUI.attention().forEach(x => out.push({w:-1, s:{name:x.t}, href:x.href, ico:'rep', col: x.col === 'var(--rd)' ? '--rd' : x.col === 'var(--am)' ? '--am' : '--muted', sub:x.s}));
     { const L7 = Object.values((store.get('lhq_logs', {e:{}}) || {}).e || {}).filter(e => e && !e.x && e.ty === 's' && e.a === 'late' && e.d >= addDays(t, -6)), byS = {};
       L7.forEach(e => { (byS[e.k.split('|')[0]] = byS[e.k.split('|')[0]] || []).push(e); });
@@ -1483,6 +1488,7 @@ P.content = (a, b) => CONTENTUI.route(a, b);
 P.team = (id) => TEAM.page(id);
 P.tc = (a, b) => TC.route(a, b);
 /* Payments to check (Mockup 48): parents' “Paid”, matched to the invoice; Record receipt opens the receipt filled in; Not found tells the parent */
+P.pgm = (id, tb) => window.PGMADM ? PGMADM.page(id, tb) : '<p class="empty">Loading…</p>';
 P.paid = () => { if(!(isDir() || can('acct') || can('receipts'))) return '<p class="empty">For the accountant.</p>';
   const C = Object.values(store.get('lhq_paid', {}) || {}).filter(c => c && c.state !== 'done'), rc = new Set(saved.filter(d => d.type === 'receipt' && d.pid && !d.del).map(d => d.pid)), L = C.filter(c => !rc.has(c.id)).sort((a, b) => a.at - b.at);
   const row = c => { const inv = saved.find(d => d.id === c.inv), st = inv ? HD.invState(inv) : null, bal = st ? st.balance : null, P = inv && window.PAYPLAN ? null : null;
@@ -2045,41 +2051,12 @@ S.features = () => window.GATEUI ? GATEUI.settingsPage() : '';
 /* Programmes and Years (Mockup 20b, agreed 22 Nov): one list each for the whole Hub: quotes, cards, Tutor pay, the Plan, enquiries, reports, the Sandbox */
 const YEARS_ALL = ['Reception','Year 1','Year 2','Year 3','Year 4','Year 5','Year 6','Year 7','Year 8','Year 9','Year 10','Year 11','Year 12','Year 13','College','University'];
 const yearIx = v => { const t = String(v || '').toLowerCase(); if(/reception/.test(t)) return 0; if(/college/.test(t)) return 14; if(/universit/.test(t)) return 15; const m = /(\d{1,2})/.exec(t); return m ? +m[1] : -1; };
-const PROG_DEF = [{id:'weekly', name:'Weekly tuition', type:'weekly', from:'Year 1', to:'University', mode:'both', fee:180000, per:'month', months:''},
-  {id:'ft', name:'Fast Track', type:'short', from:'Year 6', to:'Year 13', mode:'both', fee:180000, per:'course', months:'1,7'},
-  {id:'mar', name:'Marathon', type:'short', from:'Year 6', to:'Year 13', mode:'inp', fee:180000, per:'place', months:'4,11'},
-  {id:'ielts', name:'IELTS', type:'exam', from:'Year 12', to:'University', mode:'onl', fee:250000, per:'course', months:''},
-  {id:'sat', name:'SAT', type:'exam', from:'Year 11', to:'Year 13', mode:'onl', fee:250000, per:'course', months:''},
-  {id:'chk', name:'Checkpoint revision', type:'short', from:'Year 6', to:'Year 9', mode:'inp', fee:120000, per:'place', months:''},
-  {id:'camp', name:'Holiday camp', type:'short', from:'Year 1', to:'Year 8', mode:'inp', fee:120000, per:'place', months:'8,12'},
-  {id:'part', name:'Partner activities', type:'activity', from:'Reception', to:'Year 13', mode:'inp', fee:0, per:'month', months:''}];
-window.PROGS = () => { const L = settingsKV().progs; return Array.isArray(L) && L.length ? L : PROG_DEF; };
+const PROG_DEF = window.PGM ? PGM.DEF : [];
+window.PROGS = () => window.PGM ? PGM.list(settingsKV()) : PROG_DEF;
 window.progsFor = level => { const y = yearIx(level); return PROGS().filter(p => y < 0 || (yearIx(p.from) <= y && y <= yearIx(p.to))); };
 const PTYPE = {weekly:'Weekly', short:'Short course', exam:'Exam prep', activity:'Activity'}, PPER = {month:'per month', course:'per course', place:'per place', session:'per session'}, PMODE = {inp:'in-person', onl:'online', both:'in-person and online'};
 const MOS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-S.progs = () => `<h2 class="sec-h">Programmes</h2><p class="sec-p">Used everywhere in the Hub · ${PROGS().length}. Anything off the list still works on a quote and shows as "Other" in reports.</p>
-  <div class="card">${PROGS().map(p => `<button type="button" class="it" data-prog="${esc(p.id)}" style="width:100%;text-align:left"><span class="t"><b>${esc(p.name)}</b><small>${PTYPE[p.type] || ''} · ${esc(p.from)} – ${esc(p.to)} · ${PMODE[p.mode] || ''} · ${p.fee ? mk(p.fee) + ' ' + PPER[p.per] : 'fee set by partner'}${p.months ? ' · ' + String(p.months).split(',').map(m => MOS[+m - 1]).filter(Boolean).join(', ') : ''}</small></span><span class="chev">›</span></button>`).join('')}</div>
-  <button class="btn n" data-prog="new">+ Add a programme</button>`;
-function progSheet(id){
-  const L = PROGS().map(x => Object.assign({}, x)), p = id === 'new' ? {id:'p' + Date.now().toString(36), name:'', type:'short', from:'Year 6', to:'Year 13', mode:'inp', fee:'', per:'place', months:''} : L.find(x => x.id === id); if(!p) return;
-  const Y = lines(settingsKV().levels).length ? YEARS_ALL.filter(y => lines(settingsKV().levels).some(l => yearIx(l) === yearIx(y))) : YEARS_ALL, sel = (i, o, v) => `<select class="in" id="${i}">${o.map(([k, l]) => `<option value="${esc(k)}" ${String(v) === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
-  const Ys = (Y.length ? Y : YEARS_ALL).map(y => [y, y]);
-  openSheet(`<div class="hx"><h3>${id === 'new' ? 'New programme' : esc(p.name)}</h3><button class="ib" data-close>✕</button></div>
-    <label class="f"><span>Name</span><input class="in" id="pgN" value="${esc(p.name)}" placeholder="e.g. Marathon"></label>
-    <label class="f"><span>Type</span>${sel('pgT', Object.entries(PTYPE), p.type)}</label>
-    <div class="r2"><label class="f"><span>From</span>${sel('pgF', Ys, p.from)}</label><label class="f"><span>To</span>${sel('pgTo', Ys, p.to)}</label></div>
-    <label class="f"><span>Where</span>${sel('pgM', Object.entries({inp:'In-person', onl:'Online', both:'Both'}), p.mode)}</label>
-    <div class="r2"><label class="f"><span>Fee (MWK)</span><input class="in" id="pgFee" inputmode="numeric" value="${esc(p.fee)}"></label><label class="f"><span>Charged</span>${sel('pgP', Object.entries({month:'Per month', course:'Per course', place:'Per place', session:'Per session'}), p.per)}</label></div>
-    <div class="f"><span>Runs in (optional)</span><div class="chips" style="margin:4px 0 0">${MOS.map((m, i) => `<button type="button" class="chip ${String(p.months).split(',').includes(String(i + 1)) ? 'on' : ''}" data-pgm="${i + 1}">${m}</button>`).join('')}</div></div>
-    <button class="btn n full" id="pgGo">Save</button>${id !== 'new' ? '<button class="btn full" id="pgDel" style="margin-top:8px;color:var(--rd)">Remove</button>' : ''}`);
-  document.querySelectorAll('#sheet [data-pgm]').forEach(b => b.onclick = () => b.classList.toggle('on'));
-  $('pgGo').onclick = () => { const n = $('pgN').value.trim(); if(!n) return toast('Give it a name');
-    if(yearIx($('pgF').value) > yearIx($('pgTo').value)) return toast('"From" is after "To"');
-    Object.assign(p, {name:n, type:$('pgT').value, from:$('pgF').value, to:$('pgTo').value, mode:$('pgM').value, fee:+String($('pgFee').value).replace(/[^\d]/g, '') || 0, per:$('pgP').value, months:[...document.querySelectorAll('#sheet [data-pgm].on')].map(b => b.dataset.pgm).join(',')});
-    if(id === 'new') L.push(p); saveSettings({progs: L}); closeSheet(); render(); };
-  if($('pgDel')) $('pgDel').onclick = () => { saveSettings({progs: L.filter(x => x.id !== id)}); closeSheet(); render(); };
-}
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-prog]'); if(b && route.page === 'set'){ e.preventDefault(); progSheet(b.dataset.prog); } });
+S.progs = () => window.PGMUI ? PGMUI.page(route.args[1]) : '<p class="sec-p">Loading…</p>';
 /* Years we teach: switches that keep the "Year and level" list in Lists in step; custom lines there stay */
 S.sandbox = () => window.SBX ? SBX.page() : '';
 S.referrals = () => window.FAMS ? FAMS.refSettings() : '';

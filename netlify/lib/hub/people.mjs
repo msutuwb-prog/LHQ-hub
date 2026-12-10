@@ -569,8 +569,9 @@ export async function familyGet(me) {
     (fd.kids || []).forEach(k => { k.lss = Object.values(X.steps || {}).filter(x => x && !x.del && x.st === k.key && ["student", "parent"].includes(x.who) && (!x.done || x.done.at > Date.now() - 7 * 864e5)).map(x => ({ id: x.id, t: x.t, who: x.who, d: x.d, by: x.by, done: x.done || null }));
       k.bys = { items: Array.isArray(ST.bys) ? ST.bys : null, got: (X.bys || {})[k.key] || {} }; }); }
   { const LN = Object.values(((await store().get("kv/lhq_lsc", { type: "json" })) || {}).notes || {}).filter(x => x && x.at > Date.now() - 30 * 864e5); (fd.kids || []).forEach(k => { k.lsn = LN.filter(x => x.st === k.key).sort((a, b) => b.at - a.at).slice(0, 3); }); }
-  const SL = (((await store().get("kv/lhq_settings", { type: "json" })) || {}).sraLate) || null;
-  return json(Object.assign({ me: pub(me), mine: (PR["p:" + nk(me.name)] || {}).me || {}, today: mwToday(), now: Date.now(), sraLate: SL, cal: { link: calPath(me.id, co.v), inc: Object.assign({}, CAL_DEF, co.inc || {}) } }, fd));
+  const SET0 = (await store().get("kv/lhq_settings", { type: "json" })) || {}, SL = SET0.sraLate || null;
+  await (await import("./pgm.mjs")).famProgs(fd, SET0).catch(e => console.error("programmes", e));   // LHQ Programmes (C3)
+  return json(Object.assign({ me: pub(me), lhq: { phone: String(SET0.phone || SETTINGS_DEFAULT.phone), hours: SET0.openHours || null }, mine: (PR["p:" + nk(me.name)] || {}).me || {}, today: mwToday(), now: Date.now(), sraLate: SL, cal: { link: calPath(me.id, co.v), inc: Object.assign({}, CAL_DEF, co.inc || {}) } }, fd));
 }
 export async function familyPost(req, me) {
   if (!["student", "parent"].includes(me.role)) return fail("This part is for students and parents.", 403);
@@ -610,6 +611,7 @@ export async function familyPost(req, me) {
     return json({ ok: true });
   }
   /* Paid (Mockup 48): a parent tells LHQ about a payment on one of their invoices; the accountant checks it and records the receipt */
+  if (b.action === "pnot" || b.action === "preq") { const r = await (await import("./pgm.mjs")).famPost(b, me, kids, (await store().get("kv/lhq_settings", { type: "json" })) || {}); if (r) return r; }
   if (b.action === "paid") {
     if (me.role !== "parent") return fail("Parents tell LHQ about payments.", 403);
     const inv = await store().get("doc/" + String(b.inv || "").slice(0, 60), { type: "json" }); if (!inv || inv.del || inv.type !== "invoice" || !kids.some(k => k.key === nk(inv.student))) return fail("Which invoice?", 404);

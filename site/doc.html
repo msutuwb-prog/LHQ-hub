@@ -26,6 +26,7 @@
 <script src="hubdata.js"></script>
 <script src="balances.js"></script>
 <script src="schedule.js"></script>
+<script src="pgm.js"></script>
 <script src="nav.js"></script>
 <script src="topics.js"></script>
 <script src="card.js"></script>
@@ -1238,7 +1239,7 @@ function renderDoc(){
     h += `<div class="lg-sec"><span class="cap">${Q ? 'Choose how to pay' : 'How to accept'}</span><div class="lg-ch${Q ? '' : ' one'}">
       <div class="rec"><span class="tag">ONE PAYMENT</span><b>Pay in full</b>MWK ${m0(t.total)}${start ? ` before ${esc(niceDate(start))}` : ''}</div>
       ${Q ? `<div><span class="tag bl">50 / 50</span><b>Two instalments</b>MWK ${m0(Q.rows[0].amt)} before ${esc(niceDate(Q.rows[0].due))}<br>MWK ${m0(Q.rows[1].amt)} by ${esc(niceDate(Q.rows[1].due))}</div>` : ''}</div>
-      <p class="lg-note">${doc.dueDate ? `This quote is valid until ${esc(niceDate(doc.dueDate))}. ` : ''}To accept, make the payment and send proof of payment to ${esc(S.popphone)} or ${esc(S.email)}. A receipt and the tuition card follow.</p></div>`;
+      <p class="lg-note">${doc.dueDate ? `This quote is valid until ${esc(niceDate(doc.dueDate))}. ` : ''}To accept, make the payment and send proof of payment to ${esc(S.popphone)} or ${esc(S.email)}. A receipt and the tuition card follow.${doc.pgLine ? ' ' + esc(doc.pgLine) : ''}</p></div>`;
   } else if(T==='invoice'){
     if(P) h += `<div class="lg-sec"><span class="cap">Payment plan · 50% at the start, 50% half-way through the tuition period</span><table class="lg-plan">${P.rows.map(r => `<tr><td>${r.short} · ${esc(wkDate(r.due))}</td><td class="r">${m0(r.amt)}</td><td class="r ${r.paid ? 'ok' : P.next === r ? 'due' : ''}">${r.paid ? 'Paid' : P.next === r ? 'Next due' : 'Due'}</td></tr>`).join('')}</table></div>`;
     const notes = [];
@@ -2390,7 +2391,13 @@ function route(){
       if(it && it.plan){ const key = studentKey(it.student); if(key) fillFromStudent(doc, key); doc.student = doc.student || it.student; doc.tcIn = it.id; if(it.year && !doc.level) doc.level = it.year;
         doc.items = (it.plan.subs || []).map(y => ({desc: y.sub, days: String(y.n || 1), sessions: String((+y.n || 1) * 4), cost: ''}));
         doc.cardNote = [doc.cardNote, 'Plan: ' + (it.plan.subs || []).map(y => `${y.sub} with ${y.tutor}${y.tt ? ', ' + y.tt : ''}`).join(' · ')].filter(Boolean).join('\n'); } }
-    msg = `New ${WORD[type].toLowerCase()} ${doc.number}` + (doc.student ? ` for ${doc.student}` : '') + (doc.tcIn ? ' · from the approved plan: add the prices' : '');
+    /* a programme request (Mockup 42 frame 5): the student, the parent, the programme, the cohort and subjects; the place is booked once a receipt for it is saved */
+    if(get('preq')){ const r = (store.get('lhq_preq', {}) || {})[get('preq')];
+      if(r){ const key = studentKey(r.student); if(HD.studentRecords()[key]) fillFromStudent(doc, key);
+        const P0 = window.PGM ? PGM.list(store.get('lhq_settings', {}) || {}).find(x => x.id === r.prog) : null, fee = P0 && +P0.fee ? String(P0.fee) : '';
+        Object.assign(doc, {preq: r.id, student: r.student, name: (r.par && r.par.name) || doc.name || '', phone: (r.par && r.par.phone) || doc.phone || '', level: r.year || doc.level, forWhat: r.progName, periodStart: r.from, periodEnd: r.to, noInstLine: true, pgLine: (P0 && P0.quote) || ''});
+        doc.items = r.subs.map(x => ({desc: `${r.progName} · ${x} · ${r.cohName} group`, days: '', sessions: '1', cost: fee})); } }
+    msg = `New ${WORD[type].toLowerCase()} ${doc.number}` + (doc.student ? ` for ${doc.student}` : '') + (doc.tcIn ? ' · from the approved plan: add the prices' : doc.preq ? ' · from the programme request: check the prices' : '');
   } else if(get('conv') || get('dup')){
     const [type, id] = get('dup') ? [null, get('dup')] : get('conv').split(':'), s = saved.find(x=>x.id===id);
     if(!s && !route.tried && window.hub && hub.pull){ route.tried = true; hub.pull().then(route, route); return; }
