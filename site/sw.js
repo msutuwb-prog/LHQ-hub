@@ -2,7 +2,7 @@
    Keeps the Hub's own files on the device, so pages open straight away and still open with no internet.
    Each file is shown from the device first. A release (a new CACHE name) installs fresh files and the page shows
    "A newer version is ready"; one tap loads it. A sweep every 12 hours catches anything else. Saving and syncing (/api/…) always go online. */
-const CACHE = 'lhq-hub-v124', FONTS = 'lhq-fonts-v1';
+const CACHE = 'lhq-hub-v125', FONTS = 'lhq-fonts-v1';
 const CORE = ['index.html', 'doc.html', 'reports.html', 'checklist.html', 'tutor.html', 'account.html', 'hub.css', 'theme.js', 'picker.js', 'testbar.js', 'schedule.js', 'sreport.js', 'search.js', 'marks.js', 'pako.min.js', 'store.js', 'sync.js',
   'defaults.js', 'payplan.js', 'hubdata.js', 'nav.js', 'gate.js', 'gateui.js', 'loss.js', 'tcoord.js', 'marathon.js', 'maraui.js', 'mara2.js', 'trk.js', 'famtrk.js', 'help.js', 'helpui.js','sra.js', 'sread.js', 'examdata.js', 'exams.js', 'examsui.js', 'today.js', 'comms.js', 'fu.js', 'motion.js', 'fx.js', 'sxtras.js', 'splan.js', 'review.js', 'sounds.js', 'push.js', 'famdocs.js', 'profiles.js', 'tt.js', 'prog.js', 'family.js', 'card.js', 'topics.js', 'codec.js', 'report-render.js',
   'logo.png', 'logo-white.png', 'arrow.png', 'icon-32.png', 'icon-180.png', 'icon-192.png', 'icon-app-192.png', 'icon-app-512.png', 'badge-96.png',

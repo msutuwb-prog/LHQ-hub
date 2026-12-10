@@ -142,6 +142,12 @@ export async function pushTick(context, at = Date.now()) {
   let _cards = null; const getCards = async () => _cards || (_cards = (await readAll("doc/")).filter(d => d && !d.del && d.type === "card"));
   await import("../../../site/schedule.js"); await schedSet(); const S = globalThis.SCHED;
   const students = dbMode() ? await q("SELECT name, person_id FROM students WHERE NOT del AND person_id IS NOT NULL", []) : [];
+  /* the weekly summary (Mockup 48): Friday 18:00 by default (Settings › Weekly summary); one From LHQ notification per parent per child; the page is written by the Hub */
+  { const ws = (((await store().get("kv/lhq_settings", { type: "json" })) || {}).wsum) || {}, wd = [0, 1, 2, 3, 4, 5, 6].includes(+ws.dow) ? +ws.dow : 5, wh = +ws.h >= 6 && +ws.h <= 21 ? +ws.h : 18;
+    if (top && ws.off !== true && mw.getUTCDay() === wd && h === wh && dbMode()) {
+      const R = await q("SELECT s.name AS st, g.parent_id AS pid FROM guardians g JOIN students s ON s.id = g.student_id WHERE NOT g.del AND NOT s.del", []);
+      for (const r of R) await once(`${t}|${r.pid}|wsum|${nk(r.st)}`, () => pushTo([r.pid], "lhq", { title: `${String(r.st).split(" ")[0]}'s week`, body: "Sessions, reviews, streak and next week · tap to see it", url: "/#me/week-sum" }));
+    } }
   /* each student's reminder hours (Settings › Reminders): SRA days default 07:00; "off" only where LHQ allows it */
   const remH = (pid, kind, dflt) => { const v = (((all[pid] || {}).prefs || {}).rem || {})[kind]; return v === undefined || v === "" ? dflt : v === "off" ? -1 : +v; };
   const sraNow = students.filter(r => remH(r.person_id, "sra", 7) === h);

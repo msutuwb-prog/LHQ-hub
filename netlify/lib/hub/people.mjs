@@ -425,7 +425,7 @@ export async function stuView(key, me) {
   k.view = per ? (per.view === "full" ? "full" : "lean") : "lean"; k.feat = per && per.feat ? per.feat : {}; k.account = !!per;
   k.tutorOnly = !!subs; k.own = subs && (!set.tsee || sp.hide) ? (!set.tsee ? "off" : "hidden") : "";
   if (k.sx) { delete k.sx.refl; delete k.sx.plan; if (k.own) { k.sx.focus = []; k.sx.study = 0; } else k.sx.focus = (k.sx.focus || []).map(x => ({ d: x.d, m: x.m })); }
-  delete k.pay; delete k.toConfirm; delete k.answers;
+  delete k.pay; delete k.claims; delete k.toConfirm; delete k.answers;
   return json({ ok: true, k });
 }
 /* Mockup 39: each topic in plain words (the last 3 reviews), the open intervention, and the tutor's comment when shared */
@@ -482,8 +482,11 @@ export async function familyData(me, opt = {}) {
     const week = S.sessions(cards, t, S.addDays(t, 13), { student: kid.name }).map(e => ({ k: kid.key + "|" + nk(e.sub), date: e.date, s: e.s, e: e.e, sub: e.sub, tutor: e.tutor, where: e.where, told: toldOf(e.date, e.sub) }));
     const changes = Object.values(moves || {}).filter(m => m && nk(m.st) === kid.key && Date.now() - m.at < 30 * 864e5).sort((a, b) => b.at - a.at).map(m => ({ sub: m.sub, from: m.from, to: m.to, at: m.at, by: m.by }));
     const makeups = Object.values(mus || {}).filter(m => m && nk(m.st) === kid.key && m.status === "ok" && m.d >= t).map(m => ({ d: m.d, s: m.s, e: m.e, sub: m.sub, tutor: m.tutor }));
-    let pay = null;
+    let pay = null, claims = null;
     if (me.role === "parent") {
+      /* I've paid: their claims, waiting, not found, or done once a receipt carries the claim (pid) */
+      const CL = (await store().get("kv/lhq_paid", { type: "json" })) || {}, rc = new Set(docs.filter(d => d.type === "receipt" && d.pid && !d.del).map(d => d.pid));
+      claims = Object.values(CL).filter(c => c && c.key === kid.key).sort((a, b) => b.at - a.at).slice(0, 10).map(c => ({ id: c.id, num: c.num, amt: c.amt, how: c.how, d: c.d, at: c.at, state: rc.has(c.id) ? "done" : c.state, note: c.note || "" }));
       const mine = docs.filter(d => nk(d.student) === kid.key && ["invoice", "receipt", "quote"].includes(d.type || "quote"));
       const num = v => Number(String(v || "").replace(/[^\d.-]/g, "")) || 0;
       await import("../../../site/payplan.js"); const PP = globalThis.PAYPLAN;
@@ -527,6 +530,13 @@ export async function familyData(me, opt = {}) {
     let TC = null; try { TC = (await import("./syl.mjs")).withSyl(topicsCtx(), (await store().get("kv/lhq_syl", { type: "json" })) || {}); } catch (e) { TC = null; }
     const prog = { subs: its.map(it => PG.subjectProgress({ it, TC, S: allS, ent, fu: fuAll, obj: objAll, last: SR.LAST, t })), own: PG.ownMarks(sras) };
     const streak = PG.streaks(allS, t);
+    /* the weekly summary (Mockup 48): the last 7 days and the next 7, from what's already logged */
+    const wa = S.addDays(t, -6), wnx = S.addDays(t, 7), inW = d => d >= wa && d <= t, here = e => ["attended", "late", "present"].includes(e.a);
+    const wS = ent.filter(e => e && !e.x && e.ty === "s" && inW(e.d) && here(e)), wR = allS.filter(x => !x.pack && !x.runup && inW(x.doOn) && (x.status === "in" || (x.due && x.due < t)));
+    const wsum = { a: wa, b: t, ses: wS.length, cf: wS.filter(e => cfState(e) === "confirmed").length, rev: wR.length, ok: wR.filter(x => x.status === "in" && x.onTime && !(x.handed && x.handed.na)).length,
+      fin: [...new Set(wS.flatMap(e => (e.fin || []).map(tp => `${e.sub} · ${tp}`)))].slice(0, 8),
+      next: { rev: allS.filter(x => !x.pack && x.doOn > t && x.doOn <= wnx).length, first: (allS.filter(x => !x.pack && x.doOn > t && x.doOn <= wnx).sort((p, q) => p.doOn.localeCompare(q.doOn))[0] || null) } };
+    if (wsum.next.first) wsum.next.first = { tk: wsum.next.first.topic, l: wsum.next.first.label, d: wsum.next.first.doOn, sub: wsum.next.first.sub };
     /* parents: what the downloads need (all sessions, SRAs handed in, tutors' comments; terms and payment dates; how to pay) */
     /* student extras: this week's SRAs (done or not), take-home sheets, report days, focus minutes, and (the student only) their own study blocks */
     const mon = S.addDays(t, -((new Date(t + "T00:00:00Z").getUTCDay() + 6) % 7));
@@ -540,11 +550,11 @@ export async function familyData(me, opt = {}) {
     const extra = me.role !== "parent" ? { sx, hist: { s: ent.filter(e => e.ty === "s").map(e => [e.d, e.sub, e.a || "attended", e.tp || [], e.cb || ""]), r: ent.filter(e => e.ty === "r").map(e => [e.d, e.sub, e.h || "o"]) } } : { sx, hist: { s: ent.filter(e => e.ty === "s").map(e => [e.d, e.sub, e.a || "attended", e.tp || []]), r: ent.filter(e => e.ty === "r").map(e => [e.d, e.sub, e.h || "o"]),
         c: ent.filter(e => e.ty === "c").sort((a, b) => b.d.localeCompare(a.d)).slice(0, 12).map(e => ({ d: e.d, sub: e.sub, cs: e.cs || "", ci: e.ci || "", cn: e.cn || "" })),
         n: ent.filter(e => e.ty === "s" && e.n).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 8).map(e => ({ d: e.d, sub: e.sub, n: e.n })) },
-      terms: (set && set.terms) || null, payDates: (set && set.payDates) || {}, payInfo: ["bank", "accname", "branch", "accno", "mobile", "phone", "email"].reduce((o, k) => (o[k] = (set && set[k]) || SETTINGS_DEFAULT[k] || "", o), {}) };
+      terms: (set && set.terms) || null, payDates: (set && set.payDates) || {}, wsumSet: (set && set.wsum) || {}, payInfo: ["bank", "accname", "branch", "accno", "mobile", "mobname", "phone", "email"].reduce((o, k) => (o[k] = (set && set[k]) || SETTINGS_DEFAULT[k] || "", o), {}) };
     if (extra.hist && me.role === "parent") extra.hist.s = ent.filter(e => e.ty === "s").map(e => [e.d, e.sub, e.a || "attended", e.tp || [], e.cb || ""]);
-    return Object.assign({}, kid, extra, { exam, prog, streak, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, secure: SR.topics(allS).filter(o => o.secure).map(o => Object.assign({ sub: o.sub, topic: o.topic }, o.secure === "self" ? { self: true } : {}))
+    return Object.assign({}, kid, extra, { exam, prog, streak, wsum, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, secure: SR.topics(allS).filter(o => o.secure).map(o => Object.assign({ sub: o.sub, topic: o.topic }, o.secure === "self" ? { self: true } : {}))
         .concat(sras.filter(x => x.pack && x.stage >= SR.LAST && !x.runup && x.self && x.status !== "in" && SR.passes(x.self)).map(x => ({ sub: x.sub, topic: x.topic, self: true })))
-        .filter((o, i, A) => A.findIndex(y => y.sub === o.sub && y.topic === o.topic) === i), topics: await famTopics(ent, kid.key, set), week, tt, changes, makeups, pay, report, marks, coming, lhqPhone: String((set && set.phone) || SETTINGS_DEFAULT.phone).replace(/\D/g, "") });
+        .filter((o, i, A) => A.findIndex(y => y.sub === o.sub && y.topic === o.topic) === i), topics: await famTopics(ent, kid.key, set), week, tt, changes, makeups, pay, claims, report, marks, coming, lhqPhone: String((set && set.phone) || SETTINGS_DEFAULT.phone).replace(/\D/g, "") });
   })) };
 }
 export async function familyGet(me) {
@@ -597,6 +607,28 @@ export async function familyPost(req, me) {
     const m = Math.round(+b.m || 0), d = /^\d{4}-\d{2}-\d{2}$/.test(String(b.d || "")) ? b.d : mwToday(); if (!(m > 0 && m <= 120)) return fail("Check the minutes.");
     const row = { d, m, sub: txt(b.sub, 60), tk: txt(b.tk, 80), at: now };
     await writeKv("lhq_focus", old => { const o = Object.assign({}, old), L = (o[kids[0].key] || []).concat([row]); o[kids[0].key] = L.slice(-600); return o; });
+    return json({ ok: true });
+  }
+  /* I've paid (Mockup 48): a parent tells LHQ about a payment on one of their invoices; the accountant checks it and records the receipt */
+  if (b.action === "paid") {
+    if (me.role !== "parent") return fail("Parents tell LHQ about payments.", 403);
+    const inv = await store().get("doc/" + String(b.inv || "").slice(0, 60), { type: "json" }); if (!inv || inv.del || inv.type !== "invoice" || !kids.some(k => k.key === nk(inv.student))) return fail("Which invoice?", 404);
+    const amt = Math.round(Number(String(b.amt || "").replace(/[^\d.]/g, ""))); if (!(amt > 0 && amt < 1e9)) return fail("Check the amount.");
+    const how = ["Airtel Money", "NBM transfer", "Cash at LHQ", "Other"].includes(b.how) ? b.how : "Other", d = /^\d{4}-\d{2}-\d{2}$/.test(String(b.d || "")) ? b.d : mwToday();
+    const proof = /^data:image\/(jpeg|png|webp);base64,/.test(String(b.proof || "")) && String(b.proof).length < 450000 ? String(b.proof) : "";
+    const id = "pd" + crypto.randomBytes(5).toString("hex"), row = { id, inv: inv.id, num: inv.number, st: inv.student, key: nk(inv.student), amt, how, d, tx: txt(b.tx, 60), proof: !!proof, by: me.name, byId: me.id, at: now, state: "wait" };
+    await writeKv("lhq_paid", old => Object.assign({}, old || {}, { [id]: row }));
+    if (proof) await writeKv("lhq_paidpf", old => Object.assign({}, old || {}, { [id]: proof }));   // the photo apart: fetched when the accountant opens it, never synced
+    await act(me, "money", "paid.told", `${me.name} says they paid MWK ${amt.toLocaleString("en")} for ${inv.number} · ${how}`, "paid", id);
+    const set0 = (await store().get("kv/lhq_settings", { type: "json" })) || {}, who = set0.paychk === "admin" ? "receipts" : "acct";
+    await pushSafe(await idsOfStaff(who).catch(() => []), "rep", { title: `Payment to check · ${inv.student}`, body: `MWK ${amt.toLocaleString("en")} · ${how} · ${inv.number}`, url: "/#paid" });
+    return json({ ok: true, claim: row });
+  }
+  /* read receipts (Mockup 48): a parent opened an invoice, receipt or quote of theirs */
+  if (b.action === "seen") {
+    if (me.role !== "parent") return json({ ok: true });
+    const d0 = await store().get("doc/" + String(b.id || "").slice(0, 60), { type: "json" }); if (!d0 || d0.del || !kids.some(k => k.key === nk(d0.student))) return json({ ok: true });
+    await writeKv("lhq_seen", old => { const o = Object.assign({}, old || {}); if ((o[d0.id] || {})[me.id]) return o; o[d0.id] = Object.assign({}, o[d0.id], { [me.id]: { n: me.name, at: now } }); return o; });
     return json({ ok: true });
   }
   if (b.action === "reflect") {   // the weekly reflection: private to the student (never sent to tutors, parents or LHQ)

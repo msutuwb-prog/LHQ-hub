@@ -132,6 +132,8 @@ export async function handle(req, context) {
     if (req.method === "POST" && path === "bank") return await bankPost(req, me);
     if (req.method === "GET" && path === "help") return await helpGet(req, me);
     if (req.method === "POST" && path === "help") return await helpPost(req, me);
+    if (req.method === "GET" && path === "paid") return await (await import("./features.mjs")).paidGet(req, me);
+    if (req.method === "POST" && path === "paid") return await (await import("./features.mjs")).paidPost(req, me);
     if (req.method === "POST" && path === "clsok") return await (await import("./features.mjs")).clsPost(req, me);
     if (req.method === "POST" && path === "owntrk") return await (await import("./features.mjs")).ownTrkPost(req, me);
     if (req.method === "GET" && path === "trk") { if (!(await gOn("trk", me))) return NOT_ON(); return await trkGet(req, me); }

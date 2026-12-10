@@ -1927,6 +1927,8 @@ function saveDoc(silent){
   fillNumbering();
   store.set('lhq_draft', doc);
   renderSaved(); fillBackup(); fillStudentList(); if(!silent) toast(`${WORD[doc.type]} ${doc.number} saved${invNote}`);
+  /* a receipt for a parent's “I've paid” (Mockup 48): once it's saved and synced, the parent is told and gets it */
+  if(doc.type === 'receipt' && doc.pid && !doc.pidSent && window.hub && hub.api){ const pid = doc.pid; doc.pidSent = 1; Promise.resolve(hub.push && hub.push()).catch(() => {}).then(() => hub.api('paid', {method: 'POST', body: JSON.stringify({action: 'done', id: pid})})).catch(() => {}); }
   if(mode === 'view'){ HD.load(); drawHead(); drawAside(); }
 }
 /* A saved receipt brings its invoice's "Amount already paid" up to date */
@@ -2396,6 +2398,9 @@ function route(){
     doc = convertDoc(s, type || s.type || 'quote');
     if(get('dup')){ doc.ref = s.ref || ''; msg = `Copy of ${s.number}: ${WORD[doc.type].toLowerCase()} ${doc.number}. Change what you need, then Save.`; }
     else { doc.from = s.number; msg = `${WORD[doc.type]} ${doc.number} started from ${s.number}. Check it, then Save.`; }
+    /* from Payments to check: what the parent said they paid */
+    if(doc.type === 'receipt' && get('pid')){ if(+get('amt') > 0) doc.received = String(+get('amt')); if(get('method')) doc.method = get('method'); if(/^\d{4}-\d{2}-\d{2}$/.test(get('pd') || '')) doc.date = get('pd'); if(get('pref')) doc.payRef = get('pref'); doc.pid = get('pid');
+      msg = `Receipt ${doc.number} for the payment ${s.student || ''} told LHQ about. Check it against the statement, then Save: they get it straight away.`; }
     if(doc.type==='card' && get('from')) copyCardDetails(doc, get('from'));
   } else if(get('change')){
     const s0 = saved.find(x=>x.id===get('change')), from = get('from');
@@ -2468,7 +2473,8 @@ function drawHead(){
   F('dpTitle').innerHTML = mode === 'edit' ? esc(isNew ? `New ${WORD[t].toLowerCase()} ${doc.number}` : `Editing ${doc.number}`)
     : `${esc(WORD[t])} ${esc(doc.number)} <span class="dp-tag ${H.docStatus(doc)[1]}">${esc(H.docStatus(doc)[0])}</span>`;
   const key = studentKey(doc.student || doc.name);
-  F('dpSub').innerHTML = [doc.student ? `<a href="index.html#student/${encodeURIComponent(key)}">${esc(doc.student)}</a>` : '', esc(doc.name && doc.name !== doc.student ? doc.name : ''), esc(niceDate(doc.date))].filter(Boolean).join(' · ');
+  F('dpSub').innerHTML = [doc.student ? `<a href="index.html#student/${encodeURIComponent(key)}">${esc(doc.student)}</a>` : '', esc(doc.name && doc.name !== doc.student ? doc.name : ''), esc(niceDate(doc.date)), (() => { const S0 = doc.id ? ((store.get('lhq_seen', {}) || {})[doc.id] || {}) : {}, L = Object.values(S0); if(!L.length) return doc.id && ['invoice','receipt','quote'].includes(doc.type) ? '<span style="color:var(--muted)">Not opened in the Hub yet</span>' : ''; const f = L.sort((a, b) => a.at - b.at)[0];
+    return `<span style="color:#0f7a4a;font-weight:700" title="Opened in the Hub">✓✓ Seen by ${esc(L.map(x => String(x.n).split(' ')[0]).join(', '))} · ${esc(new Date(f.at).toLocaleString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}))}</span>`; })()].filter(Boolean).join(' · ');
   F('btnEdit').hidden = !mayEdit(t);
   F('btnSendTop').hidden = !mayEdit(t);
   F('btnPrint').hidden = t === 'card';

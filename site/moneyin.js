@@ -160,7 +160,8 @@ window.MIN = (function(){
   const secs = {};
   secs.total = c => { const {p, b, bF, y, yF, L, T: Tt, Tb, Ty} = c, O = otherIn(p), nStu = new Set(L.map(x => x.k)).size, so = live(p) && p.type !== 'day';
     const tile = (a, lbl, val) => `<button class="kpi mi-kpi" data-mi="${a}"><small>${lbl}</small><b>${val}</b></button>`;
-    return `<section class="card pad mi-hero"><div class="cap">Tuition received${so ? ' · so far' : ''}</div><div class="mi-big">${mk(Tt)}</div>
+    const toChk = Object.values((store.get('lhq_paid', {}) || {})).filter(c => c && c.state === 'wait').length;   // parents' “I've paid” waiting (Mockup 48)
+    return (toChk ? `<a class="card it" href="#paid" style="margin-bottom:12px"><span class="t"><b>Payments to check</b><small>${toChk} from parents · Record receipt in one tap</small></span><span class="tag am">${toChk}</span><span class="chev">›</span></a>` : '') + `<section class="card pad mi-hero"><div class="cap">Tuition received${so ? ' · so far' : ''}</div><div class="mi-big">${mk(Tt)}</div>
       <div class="mi-cmp">${b ? `<button data-mi="go" data-v="${key(bF)}">${arrow(Tt, Tb)} vs ${esc(compL(b, p))} <small>(${mkShort(Tb)})</small> ›</button>` : ''}
         ${y ? `<button data-mi="go" data-v="${key(yF)}">${arrow(Tt, Ty)} vs same ${word(p)} last year <small>(${mkShort(Ty)})</small> ›</button>` : ''}</div>
       <div class="mi-trio">${tile('receipts', 'Payments', L.length)}${tile('students', 'Students', nStu)}${tile('other', 'Other money in', short(sum(O, e => num(e.amount))))}</div></section>`; };

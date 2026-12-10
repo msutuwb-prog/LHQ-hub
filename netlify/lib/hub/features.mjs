@@ -459,3 +459,23 @@ export async function clsPost(req, me) {
   await pushSafe(await idsOfTutor(cur.tutor), "decided", { title: b.ok ? `Class confirmed · ${cur.name}` : `Class to change · ${cur.name}`, body: b.ok ? "You can log it as a class now." : note, url: "/#teach/classes" });
   return json({ ok: true });
 }
+
+/* Payments to check (Mockup 48): the accountant opens a proof photo, or says a payment wasn't found (the parent is told) */
+export async function paidGet(req, me) {
+  if (!(isDirector(me) || can(me, "acct") || can(me, "receipts"))) return fail("For the accountant.", 403);
+  const id = new URL(req.url).searchParams.get("pf") || ""; const P = (await store().get("kv/lhq_paidpf", { type: "json" })) || {};
+  return json({ ok: true, proof: P[id] || "" });
+}
+export async function paidPost(req, me) {
+  if (!(isDirector(me) || can(me, "acct") || can(me, "receipts"))) return fail("For the accountant.", 403);
+  const b = await req.json().catch(() => ({})), now = Date.now(), c = ((await store().get("kv/lhq_paid", { type: "json" })) || {})[String(b.id || "")];
+  if (!c) return fail("That payment isn't there.", 404);
+  if (b.action === "notfound") { const note = String(b.note || "").trim().slice(0, 300) || "We couldn't find this payment yet.";
+    await writeKv("lhq_paid", old => Object.assign({}, old || {}, { [c.id]: Object.assign({}, c, { state: "notfound", note, chk: { by: me.name, at: now } }) }));
+    await act(me, "money", "paid.notfound", `Couldn't find ${c.by}'s payment for ${c.num} · ${note}`, "paid", c.id);
+    await pushSafe([c.byId], "lhq", { title: `Payment for ${c.num} · not found yet`, body: note, url: "/#me/payments" }); return json({ ok: true }); }
+  if (b.action === "done") {   // after the receipt is saved: the parent gets it
+    await writeKv("lhq_paid", old => Object.assign({}, old || {}, { [c.id]: Object.assign({}, c, { state: "done", chk: { by: me.name, at: now } }) }));
+    await pushSafe([c.byId], "lhq", { title: `Receipt for ${c.num}`, body: `MWK ${Number(c.amt).toLocaleString("en")} received · thank you`, url: "/#me/payments" }); return json({ ok: true }); }
+  return fail("Unknown action.");
+}

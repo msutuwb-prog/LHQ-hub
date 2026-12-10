@@ -184,7 +184,7 @@ window.FAM = (function(){
     if(window.FUP) FUP.famL(k).filter(f => !f.a && !(f.act === 'take' && f.th) && (f.by === t || f.by === HD.addDays(t, 1) || f.by < t)).forEach(f => need.push(`<button type="button" class="it" data-ffu="${esc(f.id)}"><span class="f-mk ${f.by < t ? 'rd' : 'am'}">!</span><span class="t"><b>${f.lab || ({retest: 'Retest', reteach: 'Reteach', take: 'Reviews at home', recall: 'Recall practice', qs: 'Practice questions', extra: 'Extra review'})[f.act] || 'Practice'} ${f.by === t ? 'today' : f.by < t ? 'was due ' + day(f.by) : 'tomorrow'}: ${esc(f.tk)}</b><small>${esc(sub(f.sub))}${f.foc ? ' · focus: ' + esc(f.foc) : ''}</small></span><span class="chev">›</span></button>`));
     const pay = isParent() ? owedLine() : '', stl = statusLine(k);
     return `<div class="ph"><div class="tt"><h1>Hi ${esc(window.PROF ? PROF.myName() : firstN(me().name))}</h1><p>${isParent() && kids().length === 1 ? esc(firstN(k.name)) + ' · ' : ''}${day(t)}</p></div>${isParent() ? '' : `<div class="acts"><button class="ib" type="button" data-ffeat aria-label="Your Hub">${ic('edit', 18)}</button></div>`}</div>${kidChips()}
-      ${stl}${streakLine(k)}${window.TODAY ? TODAY.block({hub: need.map(h => { const tx = (/<b>([\s\S]*?)<\/b>/.exec(h) || [, ''])[1].replace(/<[^>]+>/g, ''); return {key: 'f' + k.key + '|' + tx, t: tx, html: h}; }), ready: true, scope: 'f' + k.key + '|', add: !isParent()}) : need.length ? `<div class="h2">Needs you <em>${need.length}</em></div><div class="card" style="border-left:3px solid var(--gold)">${need.join('')}</div>` : ''}${window.FTRK ? FTRK.bysCard(k) : ''}${window.PROF ? PROF.famTodo(k, isParent() ? 'parent' : 'student') : ''}
+      ${stl}${wsumCard(k)}${streakLine(k)}${window.TODAY ? TODAY.block({hub: need.map(h => { const tx = (/<b>([\s\S]*?)<\/b>/.exec(h) || [, ''])[1].replace(/<[^>]+>/g, ''); return {key: 'f' + k.key + '|' + tx, t: tx, html: h}; }), ready: true, scope: 'f' + k.key + '|', add: !isParent()}) : need.length ? `<div class="h2">Needs you <em>${need.length}</em></div><div class="card" style="border-left:3px solid var(--gold)">${need.join('')}</div>` : ''}${window.FTRK ? FTRK.bysCard(k) : ''}${window.PROF ? PROF.famTodo(k, isParent() ? 'parent' : 'student') : ''}
       ${today.length ? `<div class="h2">Sessions today</div><div class="card">${today.map(sesTell).join('')}</div>` : ''}${window.SX && has('cards') ? SX.homeCards(k) : ''}${!full() && !nAdded() ? moreAsk() : ''}
       ${k.changes.length ? `<div class="h2">Changes</div><div class="card">${k.changes.slice(0, 3).map(c => `<div class="it"><span class="f-mk bl">i</span><span class="t"><b>${esc(sub(c.sub))} → ${DAYN[c.to.day]} ${esc(c.to.s)}</b><small>was ${DAYN[c.from.day]} ${esc(c.from.s)}</small></span></div>`).join('')}</div>` : ''}
       ${window.FTRK ? FTRK.notes(k) : ''}${packCard(k, true)}<div class="h2">Sessions</div><div class="card">${k.subjects.map(sesRow).join('') || '<p class="empty">No tuition this period.</p>'}</div>${pay}`;
@@ -299,6 +299,24 @@ window.FAM = (function(){
   }
   /* Secure topics (Review 7 at or above the Secure mark): they come back once before the first paper */
   /* streaks (Mockup 47): one line on Home; a milestone shows once, full card; parents see it too */
+  /* the weekly summary (Mockup 48): written by the Hub; a card on the parent's Home from the day it goes out, for 3 days */
+  const WS = () => Object.assign({dow: 5, h: 18, inc: {}}, ((kids()[0] || {}).wsumSet) || {}), wInc = x => (WS().inc || {})[x] !== false;
+  function wsumHead(k){ const W = k.wsum; if(!W) return ''; const all = W.rev && W.ok === W.rev, S0 = k.streak || {};
+    return all ? `A good week: every review on its day${S0.weeks > 1 ? ` 🔥 ${S0.weeks} weeks in a row` : ''}` : W.rev ? `${W.ok} of ${W.rev} reviews on their day` : W.ses ? `${W.ses} session${W.ses === 1 ? '' : 's'} this week` : 'A quiet week'; }
+  function wsumCard(k){ if(!isParent() || !k || !k.wsum || WS().off === true) return ''; const d = new Date(Date.now() + 2 * 3600e3), dw = d.getUTCDay(), hr = d.getUTCHours(), gap = (dw - WS().dow + 7) % 7;
+    if(gap > 2 || (gap === 0 && hr < WS().h)) return ''; const W = k.wsum;
+    return `<a class="card pad" href="#me/week-sum" style="display:block;color:inherit;text-decoration:none;margin-bottom:12px"><div class="cap">${esc(firstN(k.name))}’s week</div><b style="display:block;font-size:16px;margin:2px 0 4px">${esc(wsumHead(k))}</b><span class="note">${W.ses} session${W.ses === 1 ? '' : 's'}${W.fin.length ? ' · ' + esc(W.fin[0].split(' · ')[1]) + ' taught' : ''} · tap for the week</span></a>`; }
+  function weekSum(){ const k = kid(); if(!k || !k.wsum) return emptyNoKids(); const W = k.wsum, S0 = k.streak || {}, PS = (k.prog && k.prog.subs) || [], nm = esc(firstN(k.name));
+    const B = window.MARKS ? MARKS.bySubject(k.marks || {}) : [], word = sb => { const m = B.find(x => x.sub === sb); return m && m.last != null ? famWord(m.last) : null; };
+    const N = window.FDOC ? FDOC.nextPay(kids(), T()) : null, owe = N && N.first ? `${mk(N.first.amt)} due ${dshort(N.first.due)}` : 'Nothing owed';
+    const nextS = (k.week || []).filter(x => x.date > T()).slice(0, 8), byS = {}; nextS.forEach(x => (byS[sub(x.sub)] = byS[sub(x.sub)] || []).push(day(x.date).split(' ')[0]));
+    return `<a class="crumb" href="#me">‹ Home</a><div class="ph"><div class="tt"><h1>${isParent() ? nm + '’s week' : 'Your week'}</h1><p>${dshort(W.a)} – ${dshort(W.b)}</p></div></div>${kidChips()}
+      ${wInc('ses') || wInc('rev') ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px">${wInc('ses') ? `<div class="card pad" style="margin:0"><small style="color:var(--muted)">Sessions</small><b style="display:block;font-size:22px">${W.ses}</b><small style="color:var(--muted)">${W.cf} confirmed</small></div>` : ''}${wInc('rev') ? `<div class="card pad" style="margin:0"><small style="color:var(--muted)">Reviews on their day</small><b style="display:block;font-size:22px">${W.ok} of ${W.rev}</b><small style="color:var(--muted)">${S0.run ? '🔥 ' + S0.run + ' in a row' : 'streak starts with the next one'}</small></div>` : ''}</div>` : ''}
+      <div class="card">${wInc('tau') ? `<div class="it"><span class="t"><b>Taught this week</b><small style="white-space:normal">${W.fin.length ? esc(W.fin.map(x => x.replace(/^([^·]+)·/, (m0, a) => sub(a.trim()) + ' ·')).join(' · ')) : 'No topic finished this week'}</small></span></div>` : ''}
+        ${wInc('how') && PS.length ? `<div class="it"><span class="t"><b>How it’s going</b><small style="white-space:normal">${PS.map(p => `${esc(sub(p.sub))}: ${word(p.sub) || (p.taught != null ? 'Taught ' + p.taught + '%' : '–')}`).join(' · ')}</small></span></div>` : ''}
+        ${wInc('tau') && (k.secure || []).length ? `<div class="it"><span class="t"><b>Secure</b><small style="white-space:normal">${(k.secure || []).filter(x => !x.self).slice(-4).map(x => esc(x.topic) + ' · ' + esc(sub(x.sub))).join(' · ') || '–'}</small></span></div>` : ''}
+        ${wInc('pay') && isParent() ? `<a class="it" href="#me/payments"><span class="t"><b>Payments</b><small>${owe}</small></span><span class="chev">›</span></a>` : ''}</div>
+      ${wInc('next') ? `<div class="h2">Next week</div><div class="card"><div class="it"><span class="t"><b>Sessions</b><small style="white-space:normal">${Object.keys(byS).length ? Object.entries(byS).map(([a, D]) => `${esc(a)}: ${D.join(', ')}`).join(' · ') : 'None booked'}</small></span></div><div class="it"><span class="t"><b>Reviews</b><small>${W.next.rev} due${W.next.first ? ` · ${esc(W.next.first.tk)} ${esc(W.next.first.l)} on ${day(W.next.first.d).split(' ')[0]}` : ''}</small></span></div></div>` : ''}`; }
   function streakLine(k){ const S = k && k.streak; if(!S || (!S.run && !S.best)) return ''; const me0 = !isParent(), nm = esc(firstN(k.name));
     const M = (S.ms || []).slice(-1)[0], seenK = 'lhq_ms_' + (k.key || ''), fresh = M && M.d >= new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10) && (() => { try{ return +(localStorage.getItem(seenK) || 0) < M.n; }catch(e){ return false; } })();
     if(fresh){ setTimeout(() => { const b = document.querySelector('[data-msok]'); if(b) b.onclick = () => { try{ localStorage.setItem(seenK, String(M.n)); }catch(e){} render(); }; }, 0);
@@ -389,14 +407,49 @@ window.FAM = (function(){
         ${sched.length > 1 || N.after.length ? `<div class="f-sch">${sched.map(r => `<div class="row"><span>${esc(r.short)} · ${dshort(r.due)}</span><b style="color:${r.paid ? 'var(--ok)' : 'var(--ink)'}">${r.paid ? '✓ ' : ''}${mk(r.amt)}</b></div>`).join('')}${N.after.map(x => `<div class="row"><span>${esc(x.l)} · ${dshort(x.d)}</span><span class="note" style="margin:0">${esc(x.note)}</span></div>`).join('')}</div>` : ''}
         ${N.owed - F.amt > 0.5 ? `<p class="note" style="margin:8px 0 0">${mk(N.owed)} owed in all</p>` : ''}</div>`
       : `<div class="card pad"><b>Nothing owed. ✓</b>${N.after.length ? `<div class="f-sch">${N.after.map(x => `<div class="row"><span>${esc(x.l)} · ${dshort(x.d)}</span><span class="note" style="margin:0">${esc(x.note)}</span></div>`).join('')}</div>` : ''}</div>`;
-    return `<div class="ph"><div class="tt"><h1>Payments</h1>${N.tt && TT[N.tt] ? `<p>${esc(TT[N.tt])}</p>` : ''}</div></div>${nx}
+    /* Pay now and I've paid (Mockup 48) */
+    const CL = kids().flatMap(k => k.claims || []).filter(c => c.state !== 'done' || Date.now() - c.at < 14 * 864e5);
+    const clW = CL.length ? `<div class="h2">Told LHQ</div><div class="card">${CL.map(c => `<div class="it"><span class="t"><b>${mk(c.amt)} · ${esc(c.num)}</b><small>${esc(c.how)} · ${dshort(c.d)}${c.state === 'notfound' ? ' · ' + esc(c.note) : ''}</small></span><span class="tag ${c.state === 'done' ? 'ok' : c.state === 'notfound' ? 'rd' : 'am'}">${c.state === 'done' ? 'Received' : c.state === 'notfound' ? 'Not found yet' : 'Waiting for LHQ'}</span></div>`).join('')}</div>` : '';
+    const payB = F && inv && inv.type === 'invoice' ? `<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin:0 0 12px"><button type="button" class="btn n" data-fpay="${esc(inv.id)}|${F.amt}">Pay now</button><button type="button" class="btn" data-fpaid="${esc(inv.id)}|${F.amt}">I’ve paid</button></div>` : '';
+    return `<div class="ph"><div class="tt"><h1>Payments</h1>${N.tt && TT[N.tt] ? `<p>${esc(TT[N.tt])}</p>` : ''}</div></div>${nx}${payB}${clW}
       <div class="h2">History</div><div class="card">${N.all.map(p => `<div class="it"><span class="f-mk ${p.type === 'invoice' ? (p.balance > 0.5 ? (p.over ? 'rd' : 'am') : 'ok') : p.type === 'receipt' ? 'ok' : 'bl'}">${p.type === 'invoice' && p.balance > 0.5 ? '!' : p.type === 'quote' ? '' : '✓'}</span><span class="t"><b>${esc(p.number)} · ${mk(p.type === 'receipt' ? p.received : p.total)}</b><small>${W[p.type]} · ${day(p.date)}${kids().length > 1 ? ' · ' + esc(firstN(p.kid)) : ''}${p.type === 'invoice' ? (p.balance > 0.5 ? ` · ${mk(p.balance)} owed` : ' · paid') : ''}</small></span>${p.type === 'quote' ? '' : `<button class="ib f-dli" type="button" data-fdl="doc:${esc(p.id)}" aria-label="Download ${esc(p.number)}" title="Download">${DLI}</button>`}</div>`).join('') || '<p class="empty">Nothing yet.</p>'}</div>
       ${N.all.some(p => p.type !== 'quote') ? `<button class="btn n full f-dl" type="button" data-fdl="st" style="margin-top:4px">${DLI} Download statement</button>` : ''}
-      <p class="note">To pay: ${esc((typeof settingsKV === 'function' && settingsKV().payHow) || 'see your invoice for LHQ\'s bank and mobile money details')}.</p>`;
+      ${payB ? '' : `<p class="note">To pay: ${esc((typeof settingsKV === 'function' && settingsKV().payHow) || 'see your invoice for LHQ\'s bank and mobile money details')}.</p>`}`;
   }
 
+  /* Pay now (Mockup 48): the amount, the invoice number as the reference, and how; the Hub doesn't take the money */
+  const copyT = (v, ok) => { try{ navigator.clipboard.writeText(v).then(() => toast(ok || 'Copied'), () => toast(v)); }catch(e){ toast(v); } };
+  function paySheet(invId, amt){ const p = kids().flatMap(k => k.pay || []).find(x => x.id === invId); if(!p) return; const I = (kids()[0] || {}).payInfo || {}; let m = I.mobile ? 'air' : 'nbm';
+    const and = /android/i.test(navigator.userAgent || ''), steps = L => L.map((t0, i) => `<div style="display:grid;grid-template-columns:24px 1fr;gap:8px;padding:5px 0;font-size:14px"><i style="font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--line2);display:grid;place-items:center;font-size:12px;font-weight:800">${i + 1}</i><span>${t0}</span></div>`).join('');
+    const box = (v, lab) => `<div style="display:flex;align-items:center;gap:8px;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px"><b style="flex:1;font-size:16px">${esc(v)}</b><button type="button" class="btn sm" data-fcopy="${esc(v)}">Copy</button></div>`;
+    const draw = () => { openSheet(`<div class="hx"><h3>Pay ${mk(amt)}</h3><button class="ib" data-close>✕</button></div><p class="sp">${esc(p.number)}${kids().length > 1 ? ' · ' + esc(firstN(p.kid || '')) : ''}</p>
+      ${I.mobile && I.accno ? `<div class="seg" style="display:flex;margin:0 0 12px"><button type="button" style="flex:1" class="${m === 'air' ? 'on' : ''}" data-fpm="air">Airtel Money</button><button type="button" style="flex:1" class="${m === 'nbm' ? 'on' : ''}" data-fpm="nbm">${esc(/national bank of malawi/i.test(I.bank || '') ? 'NBM' : (I.bank || 'Bank'))}</button></div>` : ''}
+      <div class="cap">Reference · use exactly this</div>${box(p.number)}
+      ${m === 'air' ? `<div class="cap">Send to · ${esc(I.mobname || 'LHQ Learning Solutions')}</div>${box(I.mobile)}${and ? `<a class="btn n full" href="tel:*211%23" style="margin-bottom:8px">Open Airtel Money · *211#</a>` : ''}${steps(['Send Money to the number above', 'Amount ' + mk(amt), 'Reference ' + esc(p.number), 'Come back and tap I’ve paid'])}`
+        : `<div class="cap">${esc(I.bank || 'Bank')} · ${esc(I.accname || 'LHQ Learning Solutions')}</div>${box(I.accno || '–')}${I.branch ? `<p class="note" style="margin:-4px 0 10px">${esc(I.branch)} branch · in your bank app or at a branch</p>` : ''}${steps(['Transfer to the account above', 'Amount ' + mk(amt), 'Reference ' + esc(p.number), 'Come back and tap I’ve paid'])}`}
+      <button type="button" class="btn full" data-fpaid="${esc(invId)}|${amt}" style="margin-top:8px">I’ve paid</button>`);
+      const sh = document.getElementById('sheet');
+      sh.querySelectorAll('[data-fpm]').forEach(b => b.onclick = () => { m = b.dataset.fpm; draw(); });
+      sh.querySelectorAll('[data-fcopy]').forEach(b => b.onclick = () => copyT(b.dataset.fcopy));
+      sh.querySelectorAll('[data-fpaid]').forEach(b => b.onclick = () => paidSheet(invId, amt)); };
+    draw(); }
+  /* I've paid: how much, how, when; the transaction ID and a photo of the proof are optional */
+  function paidSheet(invId, amt){ const p = kids().flatMap(k => k.pay || []).find(x => x.id === invId); if(!p) return; let proof = '';
+    openSheet(`<div class="hx"><h3>I’ve paid</h3><button class="ib" data-close>✕</button></div><p class="sp">${esc(p.number)} · LHQ checks it and sends the receipt</p>
+      <label class="f"><span>Amount (MWK)</span><input class="in" id="pdA" inputmode="numeric" value="${Math.round(amt)}"></label>
+      <label class="f"><span>How</span><select class="in" id="pdH">${['Airtel Money', 'NBM transfer', 'Cash at LHQ', 'Other'].map(x => `<option>${x}</option>`).join('')}</select></label>
+      <label class="f"><span>Paid on</span><input class="in" type="date" id="pdD" value="${T()}" max="${T()}"></label>
+      <label class="f"><span>Transaction ID · optional</span><input class="in" id="pdT" maxlength="60"></label>
+      <label class="f"><span>Proof · optional</span><input class="in" type="file" id="pdP" accept="image/*"></label><p class="note" id="pdPn" style="margin:-6px 0 10px"></p>
+      <button type="button" class="btn n full" id="pdGo">Send to LHQ</button>`);
+    const sh = document.getElementById('sheet'), v = id => sh.querySelector('#' + id).value;
+    sh.querySelector('#pdP').onchange = e => { const f0 = e.target.files && e.target.files[0]; if(!f0) return; const img = new Image(), u = URL.createObjectURL(f0);
+      img.onload = () => { const sc = Math.min(1, 1100 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        let q = .72; proof = c.toDataURL('image/jpeg', q); while(proof.length > 420000 && q > .3){ q -= .12; proof = c.toDataURL('image/jpeg', q); } sh.querySelector('#pdPn').textContent = 'Photo added ✓'; URL.revokeObjectURL(u); }; img.src = u; };
+    sh.querySelector('#pdGo').onclick = async () => { const j = await post({action: 'paid', inv: invId, amt: v('pdA'), how: v('pdH'), d: v('pdD'), tx: v('pdT'), proof}, 'Sent · LHQ will check it'); }; }
   function more(){
-    return `<div class="ph"><div class="tt"><h1>More</h1></div></div><div class="card">
+    const priv = isParent() ? `<div class="card pad" style="margin-top:12px"><b>Privacy</b><p class="note" style="margin:4px 0 0">LHQ sees when you open an invoice, a receipt or an announcement, so they know it reached you. Nothing else you do in the Hub is tracked this way.</p></div>` : '';
+    return `<div class="ph"><div class="tt"><h1>More</h1></div></div>${priv}<div class="card">
       <a class="it" href="#settings"><span class="t"><b>My account</b></span><span class="chev">›</span></a>
       ${window.PROF ? `<a class="it" href="#me/profile"><span class="t"><b>${isParent() ? 'Details LHQ needs' : 'My profile'}</b></span><span class="chev">›</span></a>` : ''}
       <a class="it" href="#me/exams"><span class="t"><b>${isParent() ? 'Exams' : 'My exams'}</b></span><span class="chev">›</span></a>
@@ -449,6 +502,7 @@ window.FAM = (function(){
     if(!data) return emptyNoKids();
     if(sub0 === 'practice') return a1 === 'pack' ? takeHome() : practice();
     if(sub0 === 'own') return ownPage();
+    if(sub0 === 'week-sum') return weekSum();
     if(sub0 === 'calendar') return !a1 || a1 === 'week' ? myWeek(route.args[2]) : calendar(a1);
     if(sub0 === 'needs' && window.FTRK){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + FTRK.bysPage(k); }
     if(sub0 === 'trk' && window.FTRK){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + FTRK.page(k, a1); }
@@ -558,7 +612,7 @@ const selfPc = (a, b) => a != null && a !== '' && +b > 0 ? Math.round(+a / +b * 
       try{
         if(v === 'rep'){ const k = kid(), R = FDOC.range(k, perSel, t); await FDOC.pdf(FDOC.report(k, perSel, t, who), `LHQ Progress_ ${k.name}_ ${R.label} ${R.a} to ${R.b < t ? R.b : t}`); }
         else if(v === 'st') await FDOC.pdf(FDOC.statement(kids(), t, who), `LHQ Statement_ ${kids().map(k => firstN(k.name)).join(' and ')}_ ${t}`);
-        else { const p = FDOC.payOf(kids()).find(x => x.id === v.slice(4)); if(p) await FDOC.pdf(FDOC.copy(p), `LHQ ${p.number}`); }
+        else { const p = FDOC.payOf(kids()).find(x => x.id === v.slice(4)); if(p){ hub.api('family', {method: 'POST', body: JSON.stringify({action: 'seen', id: p.id})}).catch(() => {}); await FDOC.pdf(FDOC.copy(p), `LHQ ${p.number}`); } }
         toast('PDF downloaded');
       }catch(e){ console.error(e); toast('Couldn\'t make the PDF. Try again.'); }
       b.disabled = false; });
@@ -574,6 +628,8 @@ const selfPc = (a, b) => a != null && a !== '' && +b > 0 ? Math.round(+a / +b * 
     document.querySelectorAll('[data-ownadd]').forEach(b => b.onclick = ownAdd);
     document.querySelectorAll('[data-ownmk]').forEach(b => b.onclick = () => { const [id, i, n] = b.dataset.ownmk.split('|'); ownMark(id, +i, +n); });
     document.querySelectorAll('[data-owncap]').forEach(sl => sl.onchange = async () => { try{ await hub.api('owntrk', {method: 'POST', body: JSON.stringify({action: 'cap', cap: +sl.value})}); toast('Saved'); await fetchData(); }catch(e){ toast(e.message); } });
+    document.querySelectorAll('[data-fpay]').forEach(b => b.onclick = () => { const [id, a] = b.dataset.fpay.split('|'); paySheet(id, +a); });
+    document.querySelectorAll('[data-fpaid]').forEach(b => b.onclick = () => { const [id, a] = b.dataset.fpaid.split('|'); paidSheet(id, +a); });
     document.querySelectorAll('[data-pgtk]').forEach(b => b.onclick = () => { location.hash = '#me/topic/' + encodeURIComponent(b.dataset.pgtk) + '/' + encodeURIComponent(b.dataset.pgt); });
     document.querySelectorAll('[data-fsubsw]').forEach(sl => sl.onchange = () => { location.hash = '#me/subject/' + encodeURIComponent(sl.value); });
     document.querySelectorAll('[data-pgobj]').forEach(b => b.onclick = () => openSheet(`<div class="hx"><h3>${esc(b.textContent)}</h3><button class="ib" data-close>✕</button></div><p style="line-height:1.6">${esc(b.dataset.pgobj)}</p>`));
