@@ -484,7 +484,7 @@ export async function familyData(me, opt = {}) {
     const makeups = Object.values(mus || {}).filter(m => m && nk(m.st) === kid.key && m.status === "ok" && m.d >= t).map(m => ({ d: m.d, s: m.s, e: m.e, sub: m.sub, tutor: m.tutor }));
     let pay = null, claims = null;
     if (me.role === "parent") {
-      /* I've paid: their claims, waiting, not found, or done once a receipt carries the claim (pid) */
+      /* Paid: their claims, waiting, not found, or done once a receipt carries the claim (pid) */
       const CL = (await store().get("kv/lhq_paid", { type: "json" })) || {}, rc = new Set(docs.filter(d => d.type === "receipt" && d.pid && !d.del).map(d => d.pid));
       claims = Object.values(CL).filter(c => c && c.key === kid.key).sort((a, b) => b.at - a.at).slice(0, 10).map(c => ({ id: c.id, num: c.num, amt: c.amt, how: c.how, d: c.d, at: c.at, state: rc.has(c.id) ? "done" : c.state, note: c.note || "" }));
       const mine = docs.filter(d => nk(d.student) === kid.key && ["invoice", "receipt", "quote"].includes(d.type || "quote"));
@@ -609,7 +609,7 @@ export async function familyPost(req, me) {
     await writeKv("lhq_focus", old => { const o = Object.assign({}, old), L = (o[kids[0].key] || []).concat([row]); o[kids[0].key] = L.slice(-600); return o; });
     return json({ ok: true });
   }
-  /* I've paid (Mockup 48): a parent tells LHQ about a payment on one of their invoices; the accountant checks it and records the receipt */
+  /* Paid (Mockup 48): a parent tells LHQ about a payment on one of their invoices; the accountant checks it and records the receipt */
   if (b.action === "paid") {
     if (me.role !== "parent") return fail("Parents tell LHQ about payments.", 403);
     const inv = await store().get("doc/" + String(b.inv || "").slice(0, 60), { type: "json" }); if (!inv || inv.del || inv.type !== "invoice" || !kids.some(k => k.key === nk(inv.student))) return fail("Which invoice?", 404);

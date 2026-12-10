@@ -1482,7 +1482,7 @@ P.kpib = (sub) => KPIX.bonusPage(sub);
 P.content = (a, b) => CONTENTUI.route(a, b);
 P.team = (id) => TEAM.page(id);
 P.tc = (a, b) => TC.route(a, b);
-/* Payments to check (Mockup 48): parents' “I've paid”, matched to the invoice; Record receipt opens the receipt filled in; Not found tells the parent */
+/* Payments to check (Mockup 48): parents' “Paid”, matched to the invoice; Record receipt opens the receipt filled in; Not found tells the parent */
 P.paid = () => { if(!(isDir() || can('acct') || can('receipts'))) return '<p class="empty">For the accountant.</p>';
   const C = Object.values(store.get('lhq_paid', {}) || {}).filter(c => c && c.state !== 'done'), rc = new Set(saved.filter(d => d.type === 'receipt' && d.pid && !d.del).map(d => d.pid)), L = C.filter(c => !rc.has(c.id)).sort((a, b) => a.at - b.at);
   const row = c => { const inv = saved.find(d => d.id === c.inv), st = inv ? HD.invState(inv) : null, bal = st ? st.balance : null, P = inv && window.PAYPLAN ? null : null;
@@ -2344,7 +2344,7 @@ S.company = () => { const s = settingsKV();
   <div class="cap">Mobile money</div><div class="r2">${fieldRow('c_mobile','Airtel Money number or merchant code',s.mobile)}${fieldRow('c_mobname','Name parents see on Airtel',s.mobname)}${fieldRow('c_popphone','Proof of payment number',s.popphone)}</div>
   <p class="note" style="margin:0 0 10px">Parents see the Airtel Money number and the bank account on Pay now, with the invoice number as the reference.</p>
   <button class="btn n" data-save="email,phone,bank,accname,branch,accno,popphone,mobile,mobname">Save</button></div>
-  <div class="card pad"><label class="f" style="margin:0"><span>Who checks “I’ve paid”</span><select class="in" data-paychk><option value="acct"${s.paychk !== 'admin' ? ' selected' : ''}>The accountant</option><option value="admin"${s.paychk === 'admin' ? ' selected' : ''}>Admin (record payments)</option></select></label></div>
+  <div class="card pad"><label class="f" style="margin:0"><span>Who checks “Paid”</span><select class="in" data-paychk><option value="acct"${s.paychk !== 'admin' ? ' selected' : ''}>The accountant</option><option value="admin"${s.paychk === 'admin' ? ' selected' : ''}>Admin (record payments)</option></select></label></div>
   <div class="card pad"><div class="cap">LHQ stamp · on receipts</div>${/^data:image\//.test(s.stamp || '') ? `<img src="${s.stamp}" alt="LHQ stamp" style="max-width:160px;max-height:110px;display:block;margin:4px 0 12px;background:#fff;border-radius:8px;padding:6px">` : '<p class="note" style="margin:0 0 10px">No stamp yet. Receipts show a line instead.</p>'}
     <div class="acts"><label class="btn">${ic('plus',16,2.4)} ${s.stamp ? 'Change' : 'Add'} stamp<input type="file" id="c_stampFile" accept="image/png,image/jpeg,image/webp" hidden></label>${s.stamp ? '<button class="btn rd" id="c_stampDel">Remove</button>' : ''}</div>
     <p class="note" style="margin:10px 0 0">A photo or scan of the stamp, ideally on white. No staff signatures are kept.</p></div>`; };
