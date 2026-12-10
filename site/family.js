@@ -30,6 +30,12 @@ window.FAM = (function(){
   if(!document.getElementById('famCss')){ const st = document.createElement('style'); st.id = 'famCss'; st.textContent = `
 .f-ok,.f-no{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-weight:900;font-size:16px;display:grid;place-items:center;padding:0;cursor:pointer}
 .f-ok{background:var(--ok);border-color:var(--ok);color:#fff}.f-no{color:var(--rd)}
+.f-status{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;padding:12px 14px;margin:0 0 14px;color:inherit;text-decoration:none}
+.f-status .dot{flex:none;width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c);display:grid;place-items:center;font-weight:900;font-size:14px}
+.f-status .t b{display:block;font-size:15px;line-height:1.35}.f-status .t small{display:block;color:var(--muted);font-size:13px;margin-top:3px;line-height:1.4}.f-status a{color:var(--accent);font-weight:800;text-decoration:none}
+.f-st-ok{--c:var(--ok,#1f7a4d)}.f-st-am{--c:var(--am,#b7791f)}.f-st-rd{--c:var(--rd,#c0392b)}.f-st-bl{--c:var(--accent)}
+.f-band{flex:none;font-size:12.5px;font-weight:800;border-radius:99px;padding:3px 10px;white-space:nowrap;--c:var(--ok,#1f7a4d);background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+.f-b-ok{--c:var(--accent)}.f-b-shaky{--c:var(--am,#b7791f)}.f-b-weak{--c:var(--rd,#c0392b)}
 .f-mk{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;border:2px solid var(--line);color:transparent}
 .f-mk.ok{background:var(--ok);border-color:var(--ok);color:#fff}.f-mk.am{border-color:var(--am);color:var(--am);background:var(--am-bg)}.f-mk.rd{background:var(--rd);border-color:var(--rd);color:#fff}.f-mk.bl{border-color:var(--bl);color:var(--bl);background:var(--bl-bg)}
 .f-bar{display:block;height:8px;border-radius:5px;background:var(--line2);position:relative;margin:7px 0 2px}.f-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--ok)}.f-bar b{position:absolute;top:-3px;width:3px;height:14px;border-radius:2px;background:var(--ink)}
@@ -173,12 +179,38 @@ window.FAM = (function(){
       isParent() ? [] : packOf(k).filter(x => x.doOn === t && !x.done).map(x => `<a class="it" href="#me/practice/pack"><span class="f-mk am">!</span><span class="t"><b>${esc(x.topic)} R${x.stage} today</b><small>${esc(sub(x.sub))} · take-home pack</small></span><span class="chev">›</span></a>`));
     if(window.FTRK) FTRK.needs(k).forEach(h => need.push(h));
     if(window.FUP) FUP.famL(k).filter(f => !f.a && !(f.act === 'take' && f.th) && (f.by === t || f.by === HD.addDays(t, 1) || f.by < t)).forEach(f => need.push(`<button type="button" class="it" data-ffu="${esc(f.id)}"><span class="f-mk ${f.by < t ? 'rd' : 'am'}">!</span><span class="t"><b>${({retest: 'Retest', reteach: 'Reteach', take: 'Take-home sheets'})[f.act]} ${f.by === t ? 'today' : f.by < t ? 'was due ' + day(f.by) : 'tomorrow'}: ${esc(f.tk)}</b><small>${esc(sub(f.sub))}${f.foc ? ' · focus: ' + esc(f.foc) : ''}</small></span><span class="chev">›</span></button>`));
-    const pay = isParent() ? owedLine() : '';
+    const pay = isParent() ? owedLine() : '', stl = statusLine(k);
     return `<div class="ph"><div class="tt"><h1>Hi ${esc(window.PROF ? PROF.myName() : firstN(me().name))}</h1><p>${isParent() && kids().length === 1 ? esc(firstN(k.name)) + ' · ' : ''}${day(t)}</p></div>${isParent() ? '' : `<div class="acts"><button class="ib" type="button" data-ffeat aria-label="Your Hub">${ic('edit', 18)}</button></div>`}</div>${kidChips()}
-      ${window.TODAY ? TODAY.block({hub: need.map(h => { const tx = (/<b>([\s\S]*?)<\/b>/.exec(h) || [, ''])[1].replace(/<[^>]+>/g, ''); return {key: 'f' + k.key + '|' + tx, t: tx, html: h}; }), ready: true, scope: 'f' + k.key + '|', add: !isParent()}) : need.length ? `<div class="h2">Needs you <em>${need.length}</em></div><div class="card" style="border-left:3px solid var(--gold)">${need.join('')}</div>` : ''}${window.FTRK ? FTRK.bysCard(k) : ''}${window.PROF ? PROF.famTodo(k, isParent() ? 'parent' : 'student') : ''}
+      ${stl}${window.TODAY ? TODAY.block({hub: need.map(h => { const tx = (/<b>([\s\S]*?)<\/b>/.exec(h) || [, ''])[1].replace(/<[^>]+>/g, ''); return {key: 'f' + k.key + '|' + tx, t: tx, html: h}; }), ready: true, scope: 'f' + k.key + '|', add: !isParent()}) : need.length ? `<div class="h2">Needs you <em>${need.length}</em></div><div class="card" style="border-left:3px solid var(--gold)">${need.join('')}</div>` : ''}${window.FTRK ? FTRK.bysCard(k) : ''}${window.PROF ? PROF.famTodo(k, isParent() ? 'parent' : 'student') : ''}
       ${today.length ? `<div class="h2">Sessions today</div><div class="card">${today.map(sesTell).join('')}</div>` : ''}${window.SX && has('cards') ? SX.homeCards(k) : ''}${!full() && !nAdded() ? moreAsk() : ''}
       ${k.changes.length ? `<div class="h2">Changes</div><div class="card">${k.changes.slice(0, 3).map(c => `<div class="it"><span class="f-mk bl">i</span><span class="t"><b>${esc(sub(c.sub))} → ${DAYN[c.to.day]} ${esc(c.to.s)}</b><small>was ${DAYN[c.from.day]} ${esc(c.from.s)}</small></span></div>`).join('')}</div>` : ''}
       ${window.FTRK ? FTRK.notes(k) : ''}${packCard(k, true)}<div class="h2">Sessions</div><div class="card">${k.subjects.map(sesRow).join('') || '<p class="empty">No tuition this period.</p>'}</div>${pay}`;
+  }
+  /* the one-line status (Mockup 43, agreed 10 Dec): the most important one or two things, in this order: a payment overdue,
+     SRAs late, a session missed, a payment due within 7 days, a topic that needs another look; otherwise on track.
+     Before the timetable is published (or before the first session) it shows the tentative timetable instead. */
+  const famWord = p => { if(p == null || !window.SREAD) return null; const F = SREAD.conf().fam.slice().sort((a, b) => b.p - a.p); const f = F.find(x => p >= x.p) || F[F.length - 1]; return f ? f.l : null; };
+  const wordTag = w => w ? `<span class="f-band f-b-${window.SREAD ? SREAD.famClass(w) : 'ok'}">${esc(w)}</span>` : '';
+  function statusLine(k){
+    const t = T(), N = firstN(k.name), par = isParent(), parts = [];
+    const DN = {Mo: 'Mon', Tu: 'Tue', We: 'Wed', Th: 'Thu', Fr: 'Fri', Sa: 'Sat', Su: 'Sun'};
+    const started = (k.sessions || []).length > 0, tent = k.tt ? !k.tt.ver : !started;
+    if(tent && (k.subjects || []).length){
+      const L = k.subjects.map(x => `${sub(x.sub)} ${(x.days || []).map(d => DN[d] || d).join(', ')}${(x.times && x.times[0] && x.times[0].s) ? ' ' + x.times[0].s : ''}`).join(' · ');
+      return `<a class="f-status f-st-bl" href="#me/calendar"><span class="dot">◷</span><span class="t"><b>${esc(par ? N + '’s' : 'Your')} tentative timetable: ${esc(L)}</b><small>Not confirmed yet: LHQ arranges it around ${par ? esc(N) + '’s' : 'your'} availability. See it ›</small></span></a>`; }
+    const pay = par ? (() => { const seen = new Set(); return kids().flatMap(x => x.pay || []).filter(p => p.type === 'invoice' && p.balance > 0.5 && !seen.has(p.id) && seen.add(p.id)); })() : [];
+    const over = pay.filter(p => p.over), soon = pay.filter(p => !p.over && p.due && p.due <= HD.addDays(t, 7));
+    const late = (k.sras || []).filter(x => x.status === 'late'), missed = (k.sessions || []).filter(s => /absent|missed/i.test(s.a || '') && s.d >= HD.addDays(t, -14));
+    const weak = (k.topics || []).filter(x => x.wc === 'weak');
+    if(over.length) parts.push(['rd', `${mk(over.reduce((a, p) => a + p.balance, 0))} was due on ${day(over.map(p => p.due).sort()[0])}.`, '<a href="#me/payments">How to pay</a>']);
+    if(late.length) parts.push(['am', `${late.length} SRA${late.length === 1 ? '' : 's'} late.`, '<a href="#me/practice">See the SRAs</a>']);
+    if(missed.length) parts.push(['am', `${missed.length === 1 ? 'A session' : missed.length + ' sessions'} missed lately.`, '<a href="#me/sessions">See sessions</a>']);
+    if(soon.length) parts.push(['am', `${mk(soon.reduce((a, p) => a + p.balance, 0))} due ${day(soon.map(p => p.due).sort()[0])}.`, '<a href="#me/payments">How to pay</a>']);
+    if(weak.length) parts.push(['am', `${weak.length === 1 ? esc(weak[0].tk) + ' needs' : weak.length + ' topics need'} another look.`, '<a href="#me/sessions">See topics</a>']);
+    if(!parts.length){ const nx = (k.week || []).filter(s => s.date >= t).sort((a, b) => (a.date + a.s).localeCompare(b.date + b.s))[0];
+      return `<div class="f-status f-st-ok"><span class="dot">✓</span><span class="t"><b>${par ? esc(N) + ' is on track.' : 'You’re on track.'}${par && !pay.length ? ' Nothing owed.' : ''}</b>${nx ? `<small>Next: ${esc(sub(nx.sub))} ${nx.date === t ? 'today' : day(nx.date)} at ${esc(nx.s)}</small>` : ''}</span></div>`; }
+    const top = parts.slice(0, 2), cls = top[0][0];
+    return `<div class="f-status f-st-${cls}"><span class="dot">!</span><span class="t"><b>${top.map(x => x[1]).join(' ')}</b><small>${top.map(x => x[2]).join(' · ')}</small></span></div>`;
   }
   function owedLine(){
     const all = kids().flatMap(k => k.pay || []), owed = all.filter(p => p.type === 'invoice' && p.balance > 0.5), seen = new Set(), U = owed.filter(p => !seen.has(p.id) && seen.add(p.id));
@@ -250,8 +282,9 @@ window.FAM = (function(){
   function progress(){
     const k = kid(); if(!k) return emptyNoKids();
     const B = window.MARKS ? MARKS.bySubject(k.marks || {}) : [], kOf = sb => (k.subjects.find(x => x.sub === sb) || {}).k;
-    const marks = B.length ? `<div class="h2">Marks <em>assessments</em></div><div class="card">${B.map(x => { const kk = kOf(x.sub), tag = kk ? `a href="#me/subject/${encodeURIComponent(kk)}"` : 'div';
-      return `<${tag} class="it"><span class="t"><b>${esc(sub(x.sub))}</b><small>${x.w.length ? x.w.length + ' marked' : 'SRAs only'}</small></span>${MARKS.spark(x.w)}${x.last != null ? `<span class="mk-big">${x.last}%${MARKS.change(x.diff)}</span>` : ''}</${tag.split(' ')[0]}>`; }).join('')}</div>` : '';
+    /* band words, not percentages, on Progress and the parent's Sessions (Mockup 43); the numbers stay on the subject page */
+    const marks = B.length ? `<div class="h2">How it’s going</div><div class="card">${B.map(x => { const kk = kOf(x.sub), tag = kk ? `a href="#me/subject/${encodeURIComponent(kk)}"` : 'div';
+      return `<${tag} class="it"><span class="t"><b>${esc(sub(x.sub))}</b><small>${x.w.length ? x.w.length + ' marked' : 'SRAs only'}</small></span>${MARKS.spark(x.w)}${x.last != null ? wordTag(famWord(x.last)) : ''}</${tag.split(' ')[0]}>`; }).join('')}</div>` : '';
     const tg = k.exam && window.EXUI ? `<div class="h2">Targets</div><div class="card">${k.subjects.map(x => { const i = exInfo(k, x); return i ? EXUI.row(i, sub(x.sub), `data-fgo="#me/subject/${encodeURIComponent(x.k)}"`) : ''; }).join('')}</div>` : '';
     const R0 = window.FDOC ? FDOC.range(k, 'tp', T()) : null;
     const dlb = isParent() && window.FDOC ? `<div class="h2">Report</div><div class="seg f-per">${FDOC.PER.map(([p, l]) => `<button type="button" class="${perSel === p ? 'on' : ''}" data-fper="${p}">${l.replace('This tuition period', 'Tuition period')}</button>`).join('')}</div>

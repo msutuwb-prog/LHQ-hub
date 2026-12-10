@@ -342,6 +342,8 @@ window.HELPUI = (function(){
 .hw-pt li::before{content:counter(n);flex:none;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#14213d;font-weight:800;font-size:12px;display:grid;place-items:center}
 .hw-ptr{display:flex;align-items:center;gap:8px}.hw-ptr small{flex:1;color:var(--muted);font-size:12.5px}
 .hw-need{font-size:10.5px;font-weight:800;color:var(--rd,#c0392b);background:color-mix(in srgb,var(--rd,#c0392b) 12%,transparent);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.hw-gs ~ .f-status,.hw-gs + * .f-status{display:none}
+#main:has(.hw-gs) .f-status{display:none}   /* the status line comes after Getting started */
 .hw-gs .it .t small{display:block;color:var(--muted);font-size:12px;font-weight:500}
 .hw-tour{position:fixed;inset:0;background:rgba(8,14,24,.55);z-index:90;display:grid;place-items:end center;padding:16px}
 @media (min-width:700px){.hw-tour{place-items:center}}
