@@ -15,7 +15,7 @@ window.SX = (function(){
   const write = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
   const isParent = () => (window.hub && hub.session && (hub.session() || {}).me || {}).role === 'parent';
   const T = () => (window.HD ? HD.today() : iso(Date.now()));
-  const R = n => n === 0 ? 'LD' : 'R' + n;
+  const R = n => 'Review ' + (+n + 1);
   const esc = v => String(v == null ? '' : v).replace(/^Mathematics$/i, 'Maths').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const sheet = (t, sub, how, rows, sum) => openSheet(`<div class="hx"><h3>${t}</h3><button class="ib" data-close>✕</button></div>${sub ? `<p class="sp">${sub}</p>` : ''}${how ? `<p class="note" style="margin:-6px 0 10px">${how}</p>` : ''}<div class="card">${rows || '<p class="empty">Nothing here.</p>'}${sum ? `<div class="sx-sum">${sum}</div>` : ''}</div>`);
   const row = (a, s, v, c = '') => `<div class="sx-dl ${c}"><span>${a}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
@@ -61,18 +61,18 @@ window.SX = (function(){
   const weekFocus = (k, mon) => focusLog(k).filter(x => x.d >= mon && x.d <= add(mon, 6));
 
   /* ---------- Home: cards with a picture ---------- */
-  const CARDS = [['sras','SRAs this week'],['mem','Topics dropping'],['focus','Focus this week'],['pace','On pace'],['cons','SRAs on their day'],['count','Countdowns'],['ftime','Focus time']];
+  const CARDS = [['sras','Reviews this week'],['mem','Topics dropping'],['focus','Focus this week'],['pace','On pace'],['cons','Reviews on time'],['count','Countdowns'],['ftime','Focus time']];
   function homeCards(k){
     if(isParent() || !k) return '';
     css(); const on = read('lhq_sxcards', CARDS.map(c => c[0])), t = T(), mon = mondayOf(t);
     const W = (k.sx || {}).wk || [], dn = W.filter(x => x.done).length, M = memory(k), F = focusTopics(k), P = exI(k).filter(o => o.i.pace), C = cons(k, add(t, -27), t);
     const first = exI(k).filter(o => o.i.first && o.i.days >= 0).sort((a, b) => a.i.days - b.i.days)[0], fm = weekFocus(k, mon).reduce((a, x) => a + x.m, 0), fl = weekFocus(k, add(mon, -7)).reduce((a, x) => a + x.m, 0);
     const html = {
-      sras: `<span class="h">SRAs this week</span>${ring(dn, W.length)}<small>${W.length - dn ? W.length - dn + ' to go' : W.length ? 'All done' : 'None this week'}</small>`,
+      sras: `<span class="h">Reviews this week</span>${ring(dn, W.length)}<small>${W.length - dn ? W.length - dn + ' to go' : W.length ? 'All done' : 'None this week'}</small>`,
       mem: `<span class="h">Topics dropping</span><span class="v">${M.L.length ? M.fading : '–'}</span><small>${M.L.length ? `of ${M.L.length} · latest SRA 10+ below the first` : 'After two reviews of a topic'}</small>`,
       focus: `<span class="h">Focus this week</span><small style="color:var(--ink);font-weight:700">${F.map(x => esc(x.tk)).join(' · ') || '–'}</small><small>weakest first</small>`,
       pace: `<span class="h">On pace</span>${P.slice(0, 3).map(o => `<small class="${o.i.pace.diff >= 0 ? 'sx-up' : 'sx-dn'}">${esc(o.x.sub)} · ${EXAMS.paceL(o.i.pace)}</small>`).join('') || '<small>Set an exam to see it</small>'}`,
-      cons: `<span class="h">SRAs on their day</span><div style="display:flex;align-items:baseline;gap:8px"><span class="v">${C.n ? Math.round(C.on / C.n * 100) + '%' : '–'}</span><small>${C.on} of ${C.n} · 4 weeks</small></div>${consGrid(C)}`,
+      cons: `<span class="h">Reviews on time</span><div style="display:flex;align-items:baseline;gap:8px"><span class="v">${C.n ? Math.round(C.on / C.n * 100) + '%' : '–'}</span><small>${C.on} of ${C.n} · 4 weeks</small></div>${consGrid(C)}`,
       count: (C => `<span class="h">Countdowns</span>${C.slice(0, 3).map(c => `<span style="display:flex;justify-content:space-between;gap:6px;align-items:baseline"><small style="color:var(--ink);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.n)}</small><b style="color:var(--brand)">${c.days}<small> d</small></b></span>`).join('') || '<small>No dates yet</small>'}`)(window.SPLAN ? SPLAN.countdowns(k) : []),
       ftime: `<span class="h">Focus time</span><span class="v">${hmin(fm)}</span><small>this week${fl || fm ? ` · ${fm >= fl ? '▲' : '▼'} ${hmin(Math.abs(fm - fl))}` : ''}</small>`};
     return `<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px"><b style="font-size:12px;letter-spacing:.06em;color:var(--muted)">YOUR CARDS</b><button class="ib" data-sxpick aria-label="Choose cards">${ic('edit', 18)}</button></div>
@@ -80,11 +80,11 @@ window.SX = (function(){
   }
   function drill(id, k){
     const t = T(), mon = mondayOf(t);
-    if(id === 'sras'){ const W = (k.sx || {}).wk || []; sheet('SRAs this week', `${dl(mon)} – ${dl(add(mon, 6))} · ${W.filter(x => x.done).length} of ${W.length} done`, '', W.sort((a, b) => a.doOn.localeCompare(b.doOn)).map(x => row(`${esc(x.topic)} ${R(x.stage)}`, `${esc(x.sub)} · do on ${dl(x.doOn)}`, x.done ? '✓ done' : x.doOn < t ? 'late' : 'to do', x.done ? 'g' : x.doOn < t ? 'y' : '')).join('')); }
+    if(id === 'sras'){ const W = (k.sx || {}).wk || []; sheet('Reviews this week', `${dl(mon)} – ${dl(add(mon, 6))} · ${W.filter(x => x.done).length} of ${W.length} done`, '', W.sort((a, b) => a.doOn.localeCompare(b.doOn)).map(x => row(`${esc(x.topic)} ${(x.label || R(x.stage))}`, `${esc(x.sub)} · do on ${dl(x.doOn)}`, x.done ? '✓ done' : x.doOn < t ? 'late' : 'to do', x.done ? 'g' : x.doOn < t ? 'y' : '')).join('')); }
     if(id === 'mem'){ const M = memory(k); sheet(`Topics dropping · ${M.fading}`, 'Each topic: latest SRA mark against the first', 'Dropping: 10 points or more below the first.', M.L.map(x => row(esc(x.tk), `${esc(x.sub)} · ${R(x.f.rv)} ${x.f.p}% → ${R(x.l.rv)} ${x.l.p}%`, (x.chg > 0 ? '+' : '') + x.chg + (x.drop ? ' · dropping' : ''), x.drop ? 'y' : 'g')).join(''), M.L.length ? `Latest SRA average<span>${M.v}%</span>` : ''); }
     if(id === 'focus'){ const F = focusTopics(k); sheet('Focus this week', 'The 3 topics needing most work', '', F.map((x, i) => row(esc(x.tk), `${esc(x.sub)} · ${x.chg != null ? `${x.chg > 0 ? '+' : ''}${x.chg} since the first · ` : ''}latest SRA ${R(x.l.rv)} ${x.l.p}%`, String(i + 1), 'y')).join('')); }
     if(id === 'pace'){ const P = exI(k).filter(o => o.i.pace); sheet('On pace', 'Topics finished against topics needed by today', 'To finish 4 weeks before the first paper.', P.map(o => row(esc(o.x.sub), `${o.i.pace.done} finished · ${o.i.pace.need} needed by today${o.i.first ? ' · first paper ' + dl(o.i.first.a) : ''}`, EXAMS.paceL(o.i.pace), o.i.pace.diff >= 0 ? 'g' : 'y')).join('')); }
-    if(id === 'cons'){ const C = cons(k, add(t, -27), t); sheet(`SRAs on their day · ${C.n ? Math.round(C.on / C.n * 100) + '%' : '–'}`, `${C.on} of ${C.n} · ${dl(add(t, -27))} – ${dl(t)}`, '', `<div style="padding:12px 14px">${consGrid(C)}</div>` + C.H.filter(r => r[2] !== 'o').sort((a, b) => b[0].localeCompare(a[0])).map(r => row(esc(r[1]), dl(r[0]), r[2] === 'm' ? 'missed' : 'late', r[2] === 'm' ? 'r' : 'y')).join(''), `Late or missed<span>${C.n - C.on}</span>`); }
+    if(id === 'cons'){ const C = cons(k, add(t, -27), t); sheet(`Reviews on time · ${C.n ? Math.round(C.on / C.n * 100) + '%' : '–'}`, `${C.on} of ${C.n} · ${dl(add(t, -27))} – ${dl(t)}`, '', `<div style="padding:12px 14px">${consGrid(C)}</div>` + C.H.filter(r => r[2] !== 'o').sort((a, b) => b[0].localeCompare(a[0])).map(r => row(esc(r[1]), dl(r[0]), r[2] === 'm' ? 'missed' : 'late', r[2] === 'm' ? 'r' : 'y')).join(''), `Late or missed<span>${C.n - C.on}</span>`); }
     if(id === 'count'){ const L = window.SPLAN ? SPLAN.countdowns(k) : []; sheet('Countdowns', 'From today', 'First papers from your subjects; your own dates with "Countdown on Home" on.', L.map(c => row(esc(c.n), `${esc(c.s)} · ${dl(c.d)}`, c.days + ' days')).join('')); }
     if(id === 'ftime'){ const L = weekFocus(k, mon), fl = weekFocus(k, add(mon, -7)).reduce((a, x) => a + x.m, 0); sheet(`Focus time · ${hmin(L.reduce((a, x) => a + x.m, 0))}`, `This week · last week ${hmin(fl)}`, 'Finished rounds only.', L.sort((a, b) => b.at - a.at).map(x => row(esc(x.sub || 'Focus') + (x.tk ? ' · ' + esc(x.tk) : ''), dl(x.d), x.m + ' min')).join(''), `Total<span>${hmin(L.reduce((a, x) => a + x.m, 0))}</span>`); }
   }
@@ -103,7 +103,7 @@ window.SX = (function(){
     css(); let s = st(); const len = read('lhq_focus_len', 25), t = T();
     const today = (k.sras || []).filter(x => x.doOn <= t && !x.done);
     if(sraId && /^blk:/.test(sraId) && (!s || !s.run)){ const b = ((k.sx || {}).plan || []).find(x => x.id === sraId.slice(4)); if(b){ s = {len, ph: 'work', round: 1, run: false, left: len * 60, sub: b.sub || '', tk: b.name || 'Study'}; write(FK, s); } }
-    else if(sraId && (!s || !s.run)){ const x = (k.sras || []).find(y => y.id === sraId); if(x && (!s || s.sra !== sraId)){ s = {len, ph: 'work', round: 1, run: false, left: len * 60, sra: x.id, sub: x.sub, tk: `${x.topic} ${R(x.stage)}`}; write(FK, s); } }
+    else if(sraId && (!s || !s.run)){ const x = (k.sras || []).find(y => y.id === sraId); if(x && (!s || s.sra !== sraId)){ s = {len, ph: 'work', round: 1, run: false, left: len * 60, sra: x.id, sub: x.sub, tk: `${x.topic} ${(x.label || R(x.stage))}`}; write(FK, s); } }
     if(!s) s = {len, ph: 'work', round: 1, run: false, left: len * 60, sub: '', tk: ''};
     const tot = LEN[s.len][s.ph === 'work' ? 0 : s.ph === 'long' ? 2 : 1] * 60, frac = leftOf(s) / tot, r = 78, c = 2 * Math.PI * r;
     const W = weekFocus(k, mondayOf(t)), bySub = {}; W.forEach(x => { bySub[x.sub || 'Other'] = (bySub[x.sub || 'Other'] || 0) + x.m; });
@@ -113,7 +113,7 @@ window.SX = (function(){
         <p class="note" style="text-align:center;margin:0 0 12px">${s.ph === 'work' ? `Round ${s.round} of 4` : s.ph === 'long' ? 'Long break' : 'Break'}</p>
         <div style="display:flex;gap:8px"><button class="btn n" style="flex:1" data-sxf="${s.run ? 'pause' : 'start'}">${s.run ? 'Pause' : 'Start'}</button><button class="btn" style="flex:1" data-sxf="stop">Stop</button></div></div>
       <div class="h2">Length</div><div class="seg" style="display:flex">${[25, 50].map(v => `<button style="flex:1" class="${s.len === v ? 'on' : ''}" data-sxlen="${v}">${LEN[v].join(' · ')}</button>`).join('')}</div>
-      ${today.length ? `<div class="h2">Work on</div><div class="card">${today.map(x => `<button class="it" style="width:100%" data-sxsra="${esc(x.id)}"><span class="f-mk ${s.sra === x.id ? 'ok' : ''}">${s.sra === x.id ? '✓' : ''}</span><span class="t"><b>${esc(x.topic)} ${R(x.stage)}</b><small>${esc(x.sub)}</small></span></button>`).join('')}</div>` : ''}
+      ${today.length ? `<div class="h2">Work on</div><div class="card">${today.map(x => `<button class="it" style="width:100%" data-sxsra="${esc(x.id)}"><span class="f-mk ${s.sra === x.id ? 'ok' : ''}">${s.sra === x.id ? '✓' : ''}</span><span class="t"><b>${esc(x.topic)} ${(x.label || R(x.stage))}</b><small>${esc(x.sub)}</small></span></button>`).join('')}</div>` : ''}
       <div class="h2">This week</div><div class="card">${Object.entries(bySub).map(([sb, m]) => `<div class="it"><span class="t"><b>${esc(sb)}</b></span><b>${hmin(m)}</b></div>`).join('') || '<p class="empty">No focus rounds yet.</p>'}</div>`;
   }
   async function roundDone(s){
@@ -157,10 +157,10 @@ window.SX = (function(){
       sra: Object.assign(f(Rr, x => x[2] === 'o'), {rows: Rr.map(x => [x[1], dl(x[0]), x[2] === 'o' ? 'on its day' : x[2] === 'l' ? 'late' : 'missed', x[2] === 'o' ? 'g' : x[2] === 'l' ? 'y' : 'r'])}),
       ars: Object.assign(f(M, x => x.a >= 0), {rows: M.map(x => [`${x.tk} ${R(x.rv)}`, `${x.sub} · ${dl(x.d)}`, x.a >= 0 ? `ARS ${x.a}%` : 'no ARS', x.a >= 0 ? 'g' : 'y'])}),
       ass: Object.assign({n: W.length, k: W.length}, {rows: W.map(x => [x.sub, dl(x.d), x.p + '%', 'g'])}),
-      pk: Object.assign(f(PK, x => x.done), {rows: PK.map(x => [`${x.topic} ${R(x.stage)}`, `${x.sub} · ${dl(x.doOn)}`, x.done ? 'done' : 'not done', x.done ? 'g' : 'r'])}),
+      pk: Object.assign(f(PK, x => x.done), {rows: PK.map(x => [`${x.topic} ${(x.label || R(x.stage))}`, `${x.sub} · ${dl(x.doOn)}`, x.done ? 'done' : 'not done', x.done ? 'g' : 'r'])}),
       rep: Object.assign(f(sesDays, d => rep.has(d)), {rows: sesDays.map(d => ['Session day', dl(d), rep.has(d) ? 'sent' : 'not sent', rep.has(d) ? 'g' : 'r'])})};
   }
-  const HAB = [['att','Sessions attended'],['ont','On time'],['sra','SRAs on their day'],['ars','ARS with every SRA'],['ass','Assessments sat'],['pk','Take-home sheets'],['rep','Daily report sent']];
+  const HAB = [['att','Sessions attended'],['ont','On time'],['sra','Reviews on time'],['ars','ARS with every SRA'],['ass','Assessments sat'],['pk','Reviews done at home'],['rep','Daily report sent']];
   let lastH = null;
   function habits(k){
     css(); const t = T(), r = range(k, hPer, t), A = habitRows(k, r.a, r.b), B = habitRows(k, r.pa, r.pb); lastH = {A, r};
@@ -232,7 +232,7 @@ window.SX = (function(){
         ${!(window.FAM && (FAM.has('focus') || FAM.has('plan'))) ? '' : X.tsee ? `<div class="it"><span class="t"><b>Focus and study totals</b><small>This week's focus time and study planned</small></span>${swb(!X.hide, 'tot')}</div>` : `<div class="it"><span class="t"><b>Focus and study totals</b><small>Off at LHQ</small></span><span class="note">Off</span></div>`}
         <a class="it" href="${window.FAM && FAM.has('plan') ? '#me/week' : '#me/calendar'}"><span class="t"><b>Your dates and busy times</b><small>You choose for each one when you add it</small></span><span class="chev">›</span></a>
         <div class="it"><span class="t"><b>Study blocks</b><small>Names and times</small></span><span class="note">🔒 private</span></div></div>
-      <div class="h2">Always shared 🔒</div><div class="card">${['Sessions and attendance','SRAs, ARS and marks','Assessments','Effort: attendance, SRAs on their day, reports'].map(a => `<div class="it"><span class="t">${a}</span><span>🔒</span></div>`).join('')}</div>`;
+      <div class="h2">Always shared 🔒</div><div class="card">${['Sessions and attendance','Reviews and marks','Assessments','Effort: attendance, reviews on time, reports'].map(a => `<div class="it"><span class="t">${a}</span><span>🔒</span></div>`).join('')}</div>`;
   }
   /* ---------- the bar: Home, Practice, two of their choice, More ---------- */
   const CHOICE = [['mcal','Calendar','index.html#me/calendar'],['mprog','Progress','index.html#me/progress'],['mfocus','Focus','index.html#me/focus'],['mrep','Report','index.html#me/report']];
@@ -244,7 +244,7 @@ window.SX = (function(){
     return `<a class="crumb" href="#me/more">‹ More</a><div class="ph"><div class="tt"><h1>Edit the bar</h1><p>Choose two</p></div></div>
       <div class="sx-bar"><div class="lk">Home 🔒</div><div class="lk">Practice 🔒</div>${P.map(p => `<div class="on">${CHOICE.find(c => c[0] === p)[1]}</div>`).join('')}<div class="lk">More 🔒</div></div>
       <div class="card">${CHOICE.filter(c => c[0] !== 'mfocus' || isFull()).map(([id, l]) => `<button class="it" style="width:100%" data-sxbar="${id}"><span class="f-mk ${P.includes(id) ? 'ok' : ''}">${P.includes(id) ? '✓' : ''}</span><span class="t"><b>${l}</b></span></button>`).join('')}</div>
-      <div class="h2">Set by LHQ</div><div class="card">${['Today on Home','Home, Practice and More on the bar','SRA, hand-in and report reminders on','Sessions, SRAs and marks shared with LHQ'].map(a => `<div class="it"><span>🔒</span><span class="t">${a}</span></div>`).join('')}</div>`;
+      <div class="h2">Set by LHQ</div><div class="card">${['Today on Home','Home, Practice and More on the bar','Review, hand-in and report reminders on','Sessions, reviews and marks shared with LHQ'].map(a => `<div class="it"><span>🔒</span><span class="t">${a}</span></div>`).join('')}</div>`;
   }
 
   /* ---------- taps ---------- */
@@ -259,7 +259,7 @@ window.SX = (function(){
       render(); });
     document.querySelectorAll('[data-sxlen]').forEach(b => b.onclick = () => { const v = +b.dataset.sxlen; write('lhq_focus_len', v); const s = st(); if(s && !s.run){ s.len = v; s.ph = 'work'; s.left = v * 60; write(FK, s); } render(); });
     document.querySelectorAll('[data-sxsra]').forEach(b => b.onclick = () => { const x = (k.sras || []).find(y => y.id === b.dataset.sxsra); if(!x) return; const s = st() || {len: read('lhq_focus_len', 25), ph: 'work', round: 1, run: false, left: read('lhq_focus_len', 25) * 60};
-      Object.assign(s, {sra: x.id, sub: x.sub, tk: `${x.topic} ${R(x.stage)}`}); write(FK, s); render(); });
+      Object.assign(s, {sra: x.id, sub: x.sub, tk: `${x.topic} ${(x.label || R(x.stage))}`}); write(FK, s); render(); });
     document.querySelectorAll('[data-sxhp]').forEach(b => b.onclick = () => { hPer = b.dataset.sxhp; render(); });
     document.querySelectorAll('[data-sxh]').forEach(b => b.onclick = () => { const id = b.dataset.sxh, a = lastH.A[id], l = HAB.find(x => x[0] === id)[1];
       sheet(`${l}${id === 'ass' ? ` · ${a.n}` : a.n ? ` · ${a.k} of ${a.n}` : ''}`, lastH.r.l, '', a.rows.slice().reverse().map(x => row(esc(x[0]), x[1], esc(x[2]), x[3])).join('')); });
