@@ -67,6 +67,7 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script>LHQ_S('srafig')</script>
 <script src="fu.js"></script>
 <script>LHQ_S('stuview')</script>
+<script>LHQ_S('sylui')</script>
 <script>LHQ_S('move')</script>
 <script src="push.js"></script>
 <script>LHQ_S('teach')</script>
@@ -1904,7 +1905,7 @@ P.rep = (kind, arg) => PERF.page(kind, arg);
 /* ================= settings ================= */
 const SETS = [
   ['Account', [['account','user','My account'],['appearance','layout','Appearance'],['notifications','bell','Notifications'],['bdays','user','Birthdays', () => staffRole()],['help','help','Help'],['problem','alert','Report a problem']]],
-  ['LHQ', [['people','users','People & access', () => isDir() || can('tutors')],['gsprog','users','Getting started', () => isDir() || can('tutors') || can('lsc') || can('tcoord')],['helped','help','Help content', () => isDir() || can('lsc') || can('tcoord')],['company','bank','Company & bank details', isDir],['payments','cash','Payments & due dates', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['kpi','users','Tutor KPIs', isDir],['teachset','list','Teaching', isDir],['progs','list','Programmes', isDir],['years','list','Years we teach', isDir],['referrals','users','Referrals', isDir],['tsees','user','What tutors see', isDir],['tpay','cash','Tutor pay', isDir],['timetables','clock','Timetables', isDir],['features','key','Features', isDir],['losses','clock','Sessions and losses', isDir],['content','list','Content', () => isDir() || can('content')],['teamduties','users','Team duties', isDir],['who','users','Who does what', isDir],['obscrit','list','Observations', isDir],['maraset','list','Marathon', isDir],['advset','rep','Advisor', isDir],['lsset','list','Learn & Study', () => isDir() || can('lsc') || can('tcoord')],['trkset','list','Trackers', isDir],['sraset','list','SRAs and ARS', isDir],['exams','list','Exams', isDir],['tutorinfo','users','Tutors\' contacts', () => isDir() || can('tutors') || can('msgs')]]],
+  ['LHQ', [['people','users','People & access', () => isDir() || can('tutors')],['gsprog','users','Getting started', () => isDir() || can('tutors') || can('lsc') || can('tcoord')],['helped','help','Help content', () => isDir() || can('lsc') || can('tcoord')],['company','bank','Company & bank details', isDir],['payments','cash','Payments & due dates', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['kpi','users','Tutor KPIs', isDir],['teachset','list','Teaching', isDir],['syl','list','Syllabuses', () => isDir() || can('content')],['progs','list','Programmes', isDir],['years','list','Years we teach', isDir],['referrals','users','Referrals', isDir],['tsees','user','What tutors see', isDir],['tpay','cash','Tutor pay', isDir],['timetables','clock','Timetables', isDir],['features','key','Features', isDir],['losses','clock','Sessions and losses', isDir],['content','list','Content', () => isDir() || can('content')],['teamduties','users','Team duties', isDir],['who','users','Who does what', isDir],['obscrit','list','Observations', isDir],['maraset','list','Marathon', isDir],['advset','rep','Advisor', isDir],['lsset','list','Learn & Study', () => isDir() || can('lsc') || can('tcoord')],['trkset','list','Trackers', isDir],['sraset','list','SRAs and ARS', isDir],['exams','list','Exams', isDir],['tutorinfo','users','Tutors\' contacts', () => isDir() || can('tutors') || can('msgs')]]],
   ['Documents', [['numbering','hash','Numbering', () => can('numbering')],['messages','msg','Messages', () => can('msgs')],['lists','list','Lists', () => can('msgs')]]],
   ['Enrolment & sending', [['enrol','link','Student checklist', () => staffRole()],['sending','wa','Email & WhatsApp', () => staffRole()]]],
   ['Data', [['sandbox','box','Sandbox', () => isDir() || (window.lhqSandbox && lhqSandbox())],['records.html','layout','Shared records', () => isDir()],['backup','box','Backup & restore', () => can('backup')],['move','box','Move pilot data', () => isDir()],['deleted','bin','Recently deleted', () => can('restore')],['demo','restore','Demo data (preview)', () => isDir() && PREVIEW]]],
@@ -2078,6 +2079,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   const y = b.dataset.yr, L = lines(settingsKV().levels), same = l => l === y || (yearIx(l) === yearIx(y) && yearIx(y) >= 0 && /^(year|reception|college|universit)/i.test(l)), has = L.some(same);
   const N = has ? L.filter(l => !same(l)) : L.concat(y).sort((a, c) => { const ia = yearIx(a), ic = yearIx(c); return (ia < 0 ? 99 : ia) - (ic < 0 ? 99 : ic) || a.localeCompare(c); });
   saveSettings({levels: N.join('\n')}); render(); });
+S.syl = () => window.SYLUI ? SYLUI.page() : '<p class="sec-p">Loading…</p>';
 S.teachset = () => { const c = settingsKV(), sw = (id, on, t, sub) => `<div class="it"><span class="t"><b>${t}</b><small>${sub}</small></span><button class="lp-sw${on ? ' on' : ''}" id="${id}" role="switch" aria-checked="${on}" aria-label="${t}"></button></div>`;
   return `<h2 class="sec-h">Teaching</h2><div class="card">${sw('tsSee', !!c.tsee, 'Tutors see focus and study', 'Each student\'s weekly totals · students can hide theirs')}</div><p class="sec-p">Never block names, times or topics. Dates and busy times students choose to share reach their tutors either way.</p>
     ${(() => { const o = objConf(), all = [...new Set(saved.filter(d => d.type === 'card').flatMap(d => (d.subjects || []).map(x => x.name)).filter(Boolean))].sort((x, y) => x.localeCompare(y));
@@ -2546,6 +2548,7 @@ function bind(){
   if(window.SRAFIG && (route.page === 'srafig' || route.page === 'student')){ SRAFIG.bind(); SRAFIG.tdBind(); }
   if(window.FUP && route.page === 'fu') FUP.bind();
   if(window.STV && route.page === 'student') STV.bind();
+  if(window.SYLUI){ SYLUI.apply(); if(route.page === 'set' && route.args[0] === 'syl') SYLUI.bind(); }
   if(window.REV && route.page === 'student') REV.bindLHQ();
   if(window.SOUNDS && route.page === 'sounds') SOUNDS.bind();
   if(window.TPAYUI && (route.page === 'pay' || (route.page === 'set' && /tpay/.test(location.hash)))) TPAYUI.bind();

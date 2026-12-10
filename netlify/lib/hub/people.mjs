@@ -524,7 +524,7 @@ export async function familyData(me, opt = {}) {
     /* My progress (Mockup 46): Taught and Secure against the syllabus, each topic's averages from LHQ marks, own marks apart */
     const { topicsCtx } = await import("./tutors.mjs"), PG = await import("./progress.mjs");
     const fuAll = Object.values((await store().get("kv/lhq_fu", { type: "json" })) || {}), objAll = packS ? objL : ((await store().get("kv/lhq_obj", { type: "json" })) || {});
-    let TC = null; try { TC = topicsCtx(); } catch (e) { TC = null; }
+    let TC = null; try { TC = (await import("./syl.mjs")).withSyl(topicsCtx(), (await store().get("kv/lhq_syl", { type: "json" })) || {}); } catch (e) { TC = null; }
     const prog = { subs: its.map(it => PG.subjectProgress({ it, TC, S: allS, ent, fu: fuAll, obj: objAll, last: SR.LAST, t })), own: PG.ownMarks(sras) };
     /* parents: what the downloads need (all sessions, SRAs handed in, tutors' comments; terms and payment dates; how to pay) */
     /* student extras: this week's SRAs (done or not), take-home sheets, report days, focus minutes, and (the student only) their own study blocks */

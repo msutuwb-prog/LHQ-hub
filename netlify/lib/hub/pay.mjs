@@ -166,6 +166,8 @@ export async function handle(req, context) {
     if (req.method === "POST" && path === "wish") return await wishPost(req, me);
     if (req.method === "POST" && path === "flagdone") return await flagDone(req, me);
     if (req.method === "POST" && path === "rename") return await renameAll(req, me);
+    if (req.method === "GET" && path === "syl") return await (await import("./syl.mjs")).sylGet(me);
+    if (req.method === "POST" && path === "syl") return await (await import("./syl.mjs")).sylPost(req, me);
     if (req.method === "GET" && path === "stuview") return await stuView(new URL(req.url).searchParams.get("k") || "", me);
     if (req.method === "POST" && path === "family") return await familyPost(req, me);
     if (req.method === "POST" && path === "confirmer") return await setConfirmer(req, me);
