@@ -405,3 +405,57 @@ export async function boardAuto() {
   if (day === 1 && d >= 1 && d < 3 && set.on1 !== "without" && !String(B.sum || "").trim()) return;   /* "with my note": waits for the note, never past the 3rd */
   if (d >= day) await boardSend(ym, "the Hub", !String(B.sum || "").trim());
 }
+
+/* My own tracker (Mockup 47): a student's spaced reviews for topics learnt at school. One tracker per subject (src "own"),
+   self-marked, never a result. LHQ's reviews come first: they count towards the daily limit before any own review is placed.
+   An extra the student switches on; it works whether or not LHQ's printed trackers are switched on. */
+const OWN_REV = { lhq: [0, 1, 3, 7, 14, 30, 60, 90], short: [0, 1, 2, 4, 7, 14, 30] };
+async function lhqLoad(stName, t) {   // LHQ reviews per day for this student, from today
+  await import("../../../site/schedule.js"); await import("../../../site/sra.js"); const { sraSetup } = await import("./tutors.mjs"); const SR = await sraSetup(globalThis.SRA), S = globalThis.SCHED;
+  const cards = (await readAll("doc/")).filter(d => d && !d.del && d.type === "card"), logs = (await store().get("kv/lhq_logs", { type: "json" })) || {};
+  const its = S.items(cards, t, 45).filter(it => nk(it.st) === nk(stName)).map(it => ({ k: it.k, days: it.days, a: it.pa, b: it.b, st: it.st, sub: it.sub, periods: it.periods, x: it.x }));
+  const c = {}; SR.build(its, Object.values(logs.e || {}).filter(e => e && !e.x), t).forEach(x => { if (x.doOn >= t && x.status !== "in") c[x.doOn] = (c[x.doOn] || 0) + 1; }); return c;
+}
+export async function ownTrkPost(req, me) {
+  if (me.role !== "student") return fail("Students keep their own tracker.", 403);
+  const b = await req.clone().json().catch(() => ({})), now = Date.now(), t = mwToday(), TR = await trkLib(), txt = (v, n = 100) => String(v == null ? "" : v).trim().slice(0, n);
+  const A = (await store().get("kv/lhq_trk", { type: "json" })) || {}, key = nk(me.name), mine = Object.values(A).filter(T => T && !T.del && T.key === key && T.src === "own");
+  const D = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
+  if (b.action === "mark" || b.action === "move") { const T0 = A[txt(b.id, 40)]; if (!T0 || T0.src !== "own" || T0.key !== key) return fail("Not your tracker.", 403); return trkPost(req, me); }
+  /* spread own reviews under the daily limit: LHQ's reviews and other trackers count first; an own review over the limit moves
+     to the next day with room (x.mv), never earlier than its date */
+  const spread = async (Ts, cap) => { const load = Object.assign({}, await lhqLoad(me.name, t)), add1 = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+    Object.entries(TR.loadOf(Object.values(A).filter(x => x && !x.del && x.key === key && x.src !== "own"), t)).forEach(([d, n]) => load[d] = (load[d] || 0) + n);
+    const R = []; Ts.forEach(T => T.topics.forEach(x => { x.mv = {}; TR.topicDates(x.d, x.done, T.late, T.rev).forEach((d, n) => { if (!(x.done || {})[n] && d >= t) R.push({ x, n, d }); }); }));
+    R.sort((p, q) => p.d.localeCompare(q.d)).forEach(r => { let d = r.d; while ((load[d] || 0) >= cap) d = add1(d, 1); if (d !== r.d) r.x.mv[r.n] = d; load[d] = (load[d] || 0) + 1; });
+    Ts.forEach(T => { T.cap = cap; }); return Ts; };
+  if (b.action === "add") {
+    const sub = txt(b.sub, 60), tp = txt(b.t), s = D(b.s) || t; if (!sub || !tp) return fail("Which subject and topic?"); if (s > t) return fail("Pick the day you learnt it.");
+    const rev = Array.isArray(b.rev) ? [0].concat(b.rev.map(Number).filter(n => Number.isInteger(n) && n > 0 && n <= 365)).filter((x, i, a) => a.indexOf(x) === i).sort((x, y) => x - y) : OWN_REV[b.rev] || OWN_REV.lhq;
+    if (!TR.okRev(rev) || rev.length < 3) return fail("Give at least two review days after the day you learnt it.");
+    let T = mine.find(x => nk(x.sub) === nk(sub)); const cap = Math.max(1, Math.min(8, +b.cap || (T && T.cap) || 4));
+    if (T && T.topics.some(x => nk(x.t) === nk(tp))) return fail("That topic is already in your tracker.");
+    T = T ? JSON.parse(JSON.stringify(T)) : { id: "tk" + crypto.randomBytes(4).toString("hex"), st: me.name, key, acct: 1, src: "own", self: 1, sub, rev, cap, capMode: "custom", late: 3, by: me.name, at: now, topics: [] };
+    if (!T.topics.length) T.rev = rev; T.topics.push({ t: tp, s, d: s, done: { 0: { on: s, at: now } }, mv: {} });   // the day it was learnt at school is the Learning Day: done
+    /* a topic learnt at school keeps its day; only reviews from today on are spread under the limit */
+    T.at = now; const all = await spread(mine.filter(x => x.id !== T.id).map(x => JSON.parse(JSON.stringify(x))).concat([T]), cap);
+    await writeKv("lhq_trk", o => Object.assign({}, o, Object.fromEntries(all.map(x => [x.id, x])))); return json({ ok: true, trk: T });
+  }
+  if (b.action === "cap") { const cap = Math.max(1, Math.min(8, +b.cap || 4)), all = await spread(mine.map(x => JSON.parse(JSON.stringify(x))), cap); await writeKv("lhq_trk", o => Object.assign({}, o, Object.fromEntries(all.map(x => [x.id, x])))); return json({ ok: true, cap }); }
+  if (b.action === "remove") { const T0 = A[txt(b.id, 40)]; if (!T0 || T0.src !== "own" || T0.key !== key) return fail("Not your tracker.", 403);
+    const i = Number(b.i); const T = JSON.parse(JSON.stringify(T0)); if (i >= 0 && T.topics[i]) T.topics.splice(i, 1); if (!T.topics.length) T.del = now;
+    await writeKv("lhq_trk", o => Object.assign({}, o, { [T.id]: T })); return json({ ok: true }); }
+  return fail("Unknown action.");
+}
+
+/* Classes to confirm (Mockup 47): the Tuition Coordinator (or the Director) confirms a class a tutor made, or sends it back with a note */
+export async function clsPost(req, me) {
+  if (!(isDirector(me) || can(me, "tcoord"))) return fail("For the Tuition Coordinator.", 403);
+  const b = await req.json().catch(() => ({})), now = Date.now(), id = String(b.id || ""), cur = ((await store().get("kv/lhq_classes", { type: "json" })) || {})[id];
+  if (!cur || cur.del) return fail("That class isn't there.", 404);
+  const note = String(b.note || "").trim().slice(0, 300); if (!b.ok && !note) return fail("Say what needs changing.");
+  await writeKv("lhq_classes", old => Object.assign({}, old || {}, { [id]: Object.assign({}, (old || {})[id], b.ok ? { pend: false, ok: { by: me.name, at: now }, back: null } : { pend: true, back: { by: me.name, at: now, note } }) }));
+  await act(me, "teaching", b.ok ? "class.confirm" : "class.back", `${b.ok ? "Confirmed" : "Sent back"} the class ${cur.name} · ${cur.tutor}${note ? " · " + note : ""}`, "classes", id);
+  await pushSafe(await idsOfTutor(cur.tutor), "decided", { title: b.ok ? `Class confirmed · ${cur.name}` : `Class to change · ${cur.name}`, body: b.ok ? "You can log it as a class now." : note, url: "/#teach/classes" });
+  return json({ ok: true });
+}

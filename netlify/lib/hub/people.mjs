@@ -526,6 +526,7 @@ export async function familyData(me, opt = {}) {
     const fuAll = Object.values((await store().get("kv/lhq_fu", { type: "json" })) || {}), objAll = packS ? objL : ((await store().get("kv/lhq_obj", { type: "json" })) || {});
     let TC = null; try { TC = (await import("./syl.mjs")).withSyl(topicsCtx(), (await store().get("kv/lhq_syl", { type: "json" })) || {}); } catch (e) { TC = null; }
     const prog = { subs: its.map(it => PG.subjectProgress({ it, TC, S: allS, ent, fu: fuAll, obj: objAll, last: SR.LAST, t })), own: PG.ownMarks(sras) };
+    const streak = PG.streaks(allS, t);
     /* parents: what the downloads need (all sessions, SRAs handed in, tutors' comments; terms and payment dates; how to pay) */
     /* student extras: this week's SRAs (done or not), take-home sheets, report days, focus minutes, and (the student only) their own study blocks */
     const mon = S.addDays(t, -((new Date(t + "T00:00:00Z").getUTCDay() + 6) % 7));
@@ -541,7 +542,7 @@ export async function familyData(me, opt = {}) {
         n: ent.filter(e => e.ty === "s" && e.n).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 8).map(e => ({ d: e.d, sub: e.sub, n: e.n })) },
       terms: (set && set.terms) || null, payDates: (set && set.payDates) || {}, payInfo: ["bank", "accname", "branch", "accno", "mobile", "phone", "email"].reduce((o, k) => (o[k] = (set && set[k]) || SETTINGS_DEFAULT[k] || "", o), {}) };
     if (extra.hist && me.role === "parent") extra.hist.s = ent.filter(e => e.ty === "s").map(e => [e.d, e.sub, e.a || "attended", e.tp || [], e.cb || ""]);
-    return Object.assign({}, kid, extra, { exam, prog, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, secure: SR.topics(allS).filter(o => o.secure).map(o => Object.assign({ sub: o.sub, topic: o.topic }, o.secure === "self" ? { self: true } : {}))
+    return Object.assign({}, kid, extra, { exam, prog, streak, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, secure: SR.topics(allS).filter(o => o.secure).map(o => Object.assign({ sub: o.sub, topic: o.topic }, o.secure === "self" ? { self: true } : {}))
         .concat(sras.filter(x => x.pack && x.stage >= SR.LAST && !x.runup && x.self && x.status !== "in" && SR.passes(x.self)).map(x => ({ sub: x.sub, topic: x.topic, self: true })))
         .filter((o, i, A) => A.findIndex(y => y.sub === o.sub && y.topic === o.topic) === i), topics: await famTopics(ent, kid.key, set), week, tt, changes, makeups, pay, report, marks, coming, lhqPhone: String((set && set.phone) || SETTINGS_DEFAULT.phone).replace(/\D/g, "") });
   })) };
@@ -552,7 +553,8 @@ export async function familyGet(me) {
   const AMf = await addrMap(), fd0 = await familyData(me), fd = formalise(fd0, AMf), SO = store(), KK = (fd0.kids || []).map(k => k.key);
   const PR = (SO.rowsFor ? await SO.rowsFor("kv/lhq_prof", KK.map(k => "s:" + k).concat(["p:" + nk(me.name)])) : await SO.get("kv/lhq_prof", { type: "json" })) || {}, SR = (SO.rowsFor ? await SO.rowsFor("kv/lhq_students", KK) : await SO.get("kv/lhq_students", { type: "json" })) || {};
   (fd.kids || []).forEach(k => { if (k.tt) k.tt.changes = (k.tt.changes || []).map(x => Object.assign({}, x, { text: formaliseText(x.text, AMf), why: formaliseText(x.why, AMf) })); k.prof = Object.assign({}, PR["s:" + k.key] || {}); k.dob = ((SR[k.key] || {}).dob) || ""; });
-  if (await gOn("trk", me).catch(() => false)) { const TK = Object.values((SO.rowsFor ? await SO.rowsFor("kv/lhq_trk", KK) : await SO.get("kv/lhq_trk", { type: "json" })) || {}).filter(T => T && !T.del && T.key); (fd.kids || []).forEach(k => { k.trk = TK.filter(T => T.key === k.key); }); }
+  { const on = await gOn("trk", me).catch(() => false), TK = Object.values((SO.rowsFor ? await SO.rowsFor("kv/lhq_trk", KK) : await SO.get("kv/lhq_trk", { type: "json" })) || {}).filter(T => T && !T.del && T.key && (on || T.src === "own"));
+    (fd.kids || []).forEach(k => { k.trk = TK.filter(T => T.key === k.key && T.src !== "own"); k.own = TK.filter(T => T.key === k.key && T.src === "own"); }); }   // own: the student's own tracker (Mockup 47), whether or not LHQ's trackers are on
   { const X = (await store().get("kv/lhq_lss", { type: "json" })) || {}, ST = (((await store().get("kv/lhq_settings", { type: "json" })) || {}).lsc || {});
     (fd.kids || []).forEach(k => { k.lss = Object.values(X.steps || {}).filter(x => x && !x.del && x.st === k.key && ["student", "parent"].includes(x.who) && (!x.done || x.done.at > Date.now() - 7 * 864e5)).map(x => ({ id: x.id, t: x.t, who: x.who, d: x.d, by: x.by, done: x.done || null }));
       k.bys = { items: Array.isArray(ST.bys) ? ST.bys : null, got: (X.bys || {})[k.key] || {} }; }); }
@@ -682,6 +684,14 @@ export async function familyPost(req, me) {
   if (me.role !== ((conf[kid.key] === "parent") ? "parent" : "student")) return fail(me.role === "parent" ? `${firstName(kid.name)} confirms their own sessions.` : "Your parent confirms your sessions.", 403);
   const st = cfState(e0, now); let cf, line;
   const what = `${e0.sub} · ${dayL(e0.d)}${e0.tutor ? " with " + e0.tutor : ""}`;
+  if (b.action === "feedback") {   // after confirming (Mockup 47): optional, read only by the Tuition Coordinator and the Director
+    if (!(e0.cf && e0.cf.s === "confirmed") && st !== "auto") return fail("Confirm the session first.", 409);
+    const r = Number(b.r), c = txt(b.c, 500); if (!(r >= 1 && r <= 5) && !c) return fail("Pick a number or write a comment.");
+    await writeKv("lhq_sfb", old => Object.assign({}, old || {}, { [e0.id]: { id: e0.id, k: e0.k, st: e0.st, sub: e0.sub, tutor: e0.tutor || "", d: e0.d, r: r >= 1 && r <= 5 ? r : null, c, by: me.name, at: now } }));
+    await act(me, "sessions", "session.feedback", `Feedback on ${kid.name}'s ${what}${r >= 1 ? " · " + r + " of 5" : ""}`, "logs", e0.id);
+    const tcs = await idsOfStaff("tcoord").catch(() => []); if (c && tcs.length) await pushSafe(tcs, "rep", { title: `Session feedback · ${e0.st}`, body: `${e0.sub} · ${e0.tutor || ""} · ${c.slice(0, 80)}`, url: "/#tc" });
+    return json({ ok: true });
+  }
   if (b.action === "confirm") {
     if (st !== "waiting") return fail(st === "auto" ? "That session has already confirmed itself." : "That session has already been answered.", 409);
     cf = { s: "confirmed", by: me.name, at: now }; line = `Confirmed ${kid.name}'s ${what}`;

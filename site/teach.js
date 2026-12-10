@@ -48,6 +48,7 @@ window.TUT = (function(){
 .t-ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;font-weight:800}
 .t-obl{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:10px}.t-ob{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-top:1px solid var(--line2);background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}.t-ob:first-child{border-top:0}.t-ob:hover{background:var(--hover)}
 .t-q{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line2)}.t-q:first-child{border-top:0}.t-qt{flex:1;min-width:0}.t-qt b{display:block;font-weight:700;font-size:14px}.t-qt small{display:block;color:var(--muted);font-size:12px;line-height:1.35;margin-top:2px}.t-stp.sm{gap:4px}.t-stp.sm button{width:34px;height:34px;border-radius:10px;font-size:17px}.t-stp.sm b{min-width:30px;font-size:17px}.t-stp.sm em{font-style:normal;color:var(--muted);font-size:13px;font-weight:700;min-width:28px}.t-qx{width:84px!important;flex:none}
+.t-fab{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:18px;border:0;background:var(--accent,var(--brand));color:var(--onaccent,#fff);display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.22);z-index:40;cursor:pointer}@media(min-width:1024px){.t-fab{bottom:28px;right:28px}}
 .t-oe{border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}.t-oer{display:grid;grid-template-columns:1fr 76px;gap:6px;margin-bottom:6px}
 .t-obm{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:900;flex:none;font-size:13px}.t-obm.o2{background:var(--ok);color:#fff}.t-obm.o1{background:var(--am-bg);color:var(--am);box-shadow:inset 0 0 0 2px var(--am)}.t-obm.o0{background:var(--rd-bg);color:var(--rd);box-shadow:inset 0 0 0 2px var(--rd)}
 .t-obt{display:flex;align-items:center;gap:10px;margin-bottom:10px}.t-obt b{font-size:16px}.t-obt span{flex:1;color:var(--brand);font-weight:800}
@@ -270,7 +271,7 @@ window.TUT = (function(){
     const t = today(), dow = DAYC[HD.parseISO(t).getDay()], I = items(), E = live(), g = [];
     const logged = it => E.some(e => e.ty === 's' && e.k === it.k && e.d === t);
     const due = I.filter(it => isDay(it, t) && !logged(it)), inCls = new Set();
-    (data.classes || []).forEach(c => { const M = due.filter(it => c.stu.includes(stuOf(it.k)) && nk(it.sub) === nk(c.sub)); if(M.length >= 2){ M.forEach(m => inCls.add(m.k)); g.push({href:'#teach/log/' + encodeURIComponent('class:' + c.id), b:`${tStart(M[0], dow) || ''} ${c.name} · session not logged`.trim(), s:c.sub}); } });
+    (data.classes || []).filter(c => !c.pend).forEach(c => { const M = due.filter(it => c.stu.includes(stuOf(it.k)) && nk(it.sub) === nk(c.sub)); if(M.length >= 2){ M.forEach(m => inCls.add(m.k)); g.push({href:'#teach/log/' + encodeURIComponent('class:' + c.id), b:`${tStart(M[0], dow) || ''} ${c.name} · session not logged`.trim(), s:c.sub}); } });
     due.filter(it => !inCls.has(it.k)).forEach(it => g.push({href:'#teach/log/' + encodeURIComponent(it.k), b:`${tStart(it, dow) || ''} ${short(it.st)} · session not logged`.trim(), s:it.sub}));
     SRA.today(sras(), t).collect.forEach(x => g.push({href:'#teach/marks/' + ref(x), b:`${short(x.st)} · ${x.topic} ${x.label}`, s: x.status === 'late' ? `Not handed in · due ${nice(x.due)}` : 'ARS and SRA due back today · marks not entered'}));
     SRA.packs(sras(), t, 0).filter(p => !p.out && p.on <= t && p.on >= addDays(t, -3)).forEach(p => g.push({href:'#teach/sra/pack', b:`${short(p.st)} · take-home pack`, s:`${p.sub} · ${p.sheets.length} sheet${p.sheets.length === 1 ? '' : 's'} · ${p.on === t ? 'last session today' : 'last session ' + nice(p.on)} · not ticked as handed over`}));
@@ -503,7 +504,13 @@ window.TUT = (function(){
     return R.length ? `<div class="h2">Your requisitions</div><div class="card">${R.map(([, v]) => `<div class="it"><span class="t"><b>${esc(v.item)}${v.qty && v.qty !== '1' ? ' × ' + esc(v.qty) : ''}</b><small>${{approved:'✓ Approved', declined:'Declined', bought:'✓ Bought'}[v.s] || v.s}${v.note ? ' · ' + esc(v.note) : ''}</small></span></div>`).join('')}</div>` : '';
   }
 
-  function page(sub, a1, a2, a3){
+  /* the tutor's + (Mockup 47): their daily actions from any page; the Director edits each role's list in Batch D */
+  const PLUS = [['log', 'Log a session', 'Who came · topics finished'], ['#teach/sra', 'Mark reviews', 'ARS + SRA handed in'], ['#teach/report', 'Daily report', 'Before you leave'], ['#teach/marks', 'Log a test', 'Weekly, monthly, past paper'], ['#teach/classes', 'New class', 'The TC confirms it'], ['#teach/fu', 'Follow-ups', 'Reteach, retest, practice']];
+  const plusBtn = sub => sub === 'log' || form ? '' : `<button type="button" class="t-fab" data-tplus aria-label="Quick actions">${ic('plus',24,2.6)}</button>`;
+  function plusSheet(){ openSheet(`<div class="hx"><h3>Quick actions</h3><button class="ib" data-close>✕</button></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${PLUS.map(([h, t0, s0]) => `<button type="button" class="card" style="margin:0;padding:12px;text-align:left;font:inherit;cursor:pointer" data-tpgo="${esc(h)}"><b style="display:block;font-size:14px">${t0}</b><small style="color:var(--muted)">${s0}</small></button>`).join('')}</div>`);
+    document.querySelectorAll('[data-tpgo]').forEach(b => b.onclick = () => { closeSheet(); const h = b.dataset.tpgo; if(h === 'log') chooser(''); else location.hash = h; }); }
+  function page(sub, a1, a2, a3){ const h0 = page0(sub, a1, a2, a3); return typeof h0 === 'string' && data ? h0 + plusBtn(sub) : h0; }
+  function page0(sub, a1, a2, a3){
     if(!data){ fetchData(); return head(homeName(), 'Getting your students…') + (err ? `<p class="empty">${err === 'offline' ? 'Offline · your students load when you are online.' : esc(err)}</p>` : ''); }
     data.reports = data.reports || [];
     if(!window.cardTopicNames) ensureLibs().then(() => { if(!form) render(); });
@@ -713,7 +720,7 @@ window.TUT = (function(){
   function logPage(key, eid){
     if(key.startsWith('edit:')){ if(!form || form.grp !== key.slice(5)) form = editForm(key.slice(5)); if(!form) return backHome() + '<p class="empty">That log isn\'t here any more.</p>'; }
     else if(!form || form.key !== key || form.edit) form = newForm(key || 'pick');
-    const f = form, I = items(), C = data.classes || [], M = f.keys.map(itemOf).filter(Boolean), pickWho = !f.edit;
+    const f = form, I = items(), C = (data.classes || []).filter(c => !c.pend), M = f.keys.map(itemOf).filter(Boolean), pickWho = !f.edit;
     const whoSel = `<select class="in" data-twho aria-label="Who">${f.key === 'pick' ? '<option value="pick">Choose…</option>' : ''}${C.length ? `<optgroup label="Classes">${C.map(c => `<option value="class:${c.id}" ${f.key === 'class:' + c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>` : ''}<optgroup label="Students">${I.map(it => `<option value="${esc(it.k)}" ${f.key === it.k ? 'selected' : ''}>${esc(it.st)} · ${esc(it.sub)}</option>`).join('')}</optgroup><option value="group" ${f.key === 'group' ? 'selected' : ''}>Several students (not a class)</option></select>`;
     const lockedNow = f.edit && Object.values(f.ids || {}).some(id => { const e = live().find(x => x.id === id); const st = e && HD.cfState(e); return st && st !== 'waiting'; });
     return backHome() + head(f.edit ? 'Edit session' : 'Log a session', f.edit ? nice(f.d) : 'Fill in what happened. Ticks and circles only.') + (lockedNow ? `<div class="card pad" style="border-left:3px solid var(--am)"><b>Confirmed</b><p class="note" style="margin:4px 0 0">Times and attendance are locked. Topics can change.</p></div>` : '') + `
@@ -814,7 +821,7 @@ window.TUT = (function(){
 
   /* ---------- logging: weekly assessment marks ---------- */
   function waPage(v){
-    const P = pendingWa(), I = items(), C = data.classes || [];
+    const P = pendingWa(), I = items(), C = (data.classes || []).filter(c => !c.pend);
     if(wform && wform.v0 !== undefined && wform.v0 !== v) wform = null; /* a different link: start fresh */
     if(!wform){
       if(v.startsWith('edit:')){ const id = v.slice(5), G = live().filter(e => e.ty === 'w' && (e.wid || e.id) === id); if(!G.length) return backHome() + '<p class="empty">That log isn\'t here any more.</p>';
@@ -850,7 +857,7 @@ window.TUT = (function(){
 
   /* ---------- scheduling an assessment: who, type, date, time, topics; it shows on the students' calendar and Practice ---------- */
   function assessPage(v){
-    const I = items(), C = data.classes || [];
+    const I = items(), C = (data.classes || []).filter(c => !c.pend);
     if(!aform || aform.v !== v){
       const G = v && !v.startsWith('new') ? scheduled().filter(a => (a.ag || a.id) === v) : [];
       aform = G.length ? {v, ag: v, edit: true, keys: G.map(a => a.k), ids: Object.fromEntries(G.map(a => [a.k, a.id])), ak: G[0].ak || 'w', d: G[0].d, s: G[0].s || '', tp: (G[0].tp || []).slice(), mx: G[0].mx || '', cls: G[0].cls || '', open: false, q: '', att: {}, give: [], fmt: 'x', t1: 'x'}
@@ -939,7 +946,7 @@ window.TUT = (function(){
     const tabs = `<div class="t-segw" role="tablist">${[['today','Today'],['week','7 days'],['students','By student'],['pack','Take-home']].map(([k, l]) => `<a role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" href="#teach/sra/${k}">${l}</a>`).join('')}</div>`;
     let body = '';
     if(tab === 'students'){
-      const f = read('lhq_teach_sraw', ''), C = data.classes || [], I = items();
+      const f = read('lhq_teach_sraw', ''), C = (data.classes || []).filter(c => !c.pend), I = items();
       const keys = f.startsWith('class:') ? (() => { const c = C.find(x => x.id === f.slice(6)); return c ? I.filter(it => c.stu.includes(stuOf(it.k)) && nk(it.sub) === nk(c.sub)).map(it => it.k) : []; })() : f ? [f] : I.map(it => it.k);
       const TAG = {in:['ok', x => Math.round(x.score.sc / x.score.mx * 100) + '%' + (x.lateBy ? ' · late ' + x.lateBy + 'd' : '')], collect:['bl', () => 'due back'], late:['rd', () => 'not in'], given:['bl', x => 'back ' + HD.parseISO(x.due).getDate()], give:['am', () => 'today'], overdue:['rd', () => 'not given'], missed:['gr', () => 'missed'], upcoming:['gr', x => nice(x.giveOn).replace(/ \d{4}$/, '')], after:['gr', () => 'next period'], pack:['gr', () => 'pack'], home:['bl', () => 'at home']};
       body = `<div class="card pad"><label class="f" style="margin:0"><span>Show</span><select class="in" data-tsraw aria-label="Show"><option value="">All students</option>${C.map(c => `<option value="class:${c.id}" ${f === 'class:' + c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}${I.map(it => `<option value="${esc(it.k)}" ${f === it.k ? 'selected' : ''}>${esc(it.st)} · ${esc(it.sub)}</option>`).join('')}</select></label></div>` +
@@ -1122,13 +1129,13 @@ window.TUT = (function(){
   function classesPage(){
     const C = data.classes || [];
     return backHome() + head('Classes', 'Official classes that don\'t change. Everything else is one-to-one.', `<div class="acts"><button class="btn n" data-tclsnew>${ic('plus',16,2.4)} New class</button></div>`) +
-      `<div class="card">${C.map(c => `<a class="it" href="#teach/class/${c.id}"><span class="t"><b>${esc(c.name)}</b><small>${esc(c.sub)} · ${c.stu.length} students · ${esc(c.mode)}</small></span><span class="chev">${ic('chev',16,2)}</span></a>`).join('') || '<p class="empty">No classes. Make one for students taught together.</p>'}</div>
-      <p class="note">Finishing a topic starts SRAs for everyone present.</p>`;
+      `<div class="card">${C.map(c => `<a class="it" href="#teach/class/${c.id}"><span class="t"><b>${esc(c.name)}</b><small>${esc(c.sub)} · ${c.stu.length} students · ${esc(c.mode)}${c.back ? ' · sent back: ' + esc(c.back.note) : ''}</small></span>${c.pend ? `<span class="tag ${c.back ? 'rd' : 'am'}">${c.back ? 'Change' : 'Waiting for the TC'}</span>` : ''}<span class="chev">${ic('chev',16,2)}</span></a>`).join('') || '<p class="empty">No classes. Make one for students taught together.</p>'}</div>
+      <p class="note">Finishing a topic starts SRAs for everyone present. A new class, or new students in one, waits for the Tuition Coordinator; until then log the students one by one.</p>`;
   }
   function classPage(id){
     const c = (data.classes || []).find(x => x.id === id); if(!c) return back('#teach/classes', 'Classes') + '<p class="empty">Class not found.</p>';
     const I = items(), M = I.filter(x => c.stu.includes(stuOf(x.k)) && nk(x.sub) === nk(c.sub));
-    return back('#teach/classes', 'Classes') + head(esc(c.name), `${esc(c.sub)} · ${esc(c.mode)}`, `<div class="acts"><a class="btn n" href="#teach/log/${encodeURIComponent('class:' + c.id)}">${ic('plus',16,2.4)} Log class session</a></div>`) +
+    return back('#teach/classes', 'Classes') + head(esc(c.name), `${esc(c.sub)} · ${esc(c.mode)}${c.pend ? ' · waiting for the Tuition Coordinator' : ''}`, c.pend ? '' : `<div class="acts"><a class="btn n" href="#teach/log/${encodeURIComponent('class:' + c.id)}">${ic('plus',16,2.4)} Log class session</a></div>`) +
       `<div class="card">${M.map(m => `<a class="it" href="#teach/student/${encodeURIComponent(m.k)}"><span class="t"><b>${esc(m.st)}</b><small>${esc(m.lv || '')}</small></span><span class="chev">${ic('chev',16,2)}</span></a>`).join('')}</div>
       <div class="acts"><button class="btn" data-tclsedit="${c.id}">${ic('edit',15)} Change students</button><button class="btn rd" data-tclsdel="${c.id}">Remove class</button></div>`;
   }
@@ -1191,6 +1198,7 @@ window.TUT = (function(){
     if(data && tutorRole()){ const due = !todayRep(); document.querySelectorAll('a[href$="#teach/report"]').forEach(a => { if(a.closest('#main')) return; const d = document.createElement('span'); d.className = 't-dot' + (due ? '' : ' ok'); d.title = due ? 'Today\'s report is due' : 'Today\'s report is sent'; a.appendChild(d); }); }
     if(!data) return;
     on('[data-tlog]', el => chooser(el.dataset.tlog));
+    on('[data-tplus]', () => plusSheet());
     on('[data-tmubook]', el => makeupSheet(el.dataset.tmubook));
     on('[data-tmucancel]', async el => { try{ await hub.api('tutor', {method:'POST', body: JSON.stringify({action:'makeup', id: el.dataset.tmucancel, cancel: true})}); await fetchData(); toast('Taken back'); }catch(e){ toast(e.message); } });
     on('[data-tack]', el => { const [s, id] = el.dataset.tack.split(':'); ack(id, s); });

@@ -76,7 +76,7 @@ export async function usesDbStore0() {
 /* compare two values whatever order their keys come in (the database keeps keys in its own order) */
 export const canon = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x);
 
-export const KV_KEYS = ["lhq_syl", "lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt", "lhq_groups", "lhq_schcal", "lhq_settle", "lhq_content", "lhq_mara", "lhq_mbk", "lhq_intake", "lhq_results", "lhq_cmp", "lhq_trev", "lhq_mask", "lhq_mchg", "lhq_mlog", "lhq_adv", "lhq_fund", "lhq_risk", "lhq_bank", "lhq_trk", "lhq_lsc"];
+export const KV_KEYS = ["lhq_sfb", "lhq_syl", "lhq_fam", "lhq_bal", "lhq_settings", "lhq_templates", "lhq_counters", "lhq_repEdits", "lhq_logs", "lhq_tlinks", "lhq_students", "lhq_spend", "lhq_budget", "lhq_income", "lhq_classes", "lhq_treps", "lhq_avail", "lhq_cardack", "lhq_makeups", "lhq_reqs", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_prof", "lhq_bk", "lhq_away", "lhq_tt", "lhq_groups", "lhq_schcal", "lhq_settle", "lhq_content", "lhq_mara", "lhq_mbk", "lhq_intake", "lhq_results", "lhq_cmp", "lhq_trev", "lhq_mask", "lhq_mchg", "lhq_mlog", "lhq_adv", "lhq_fund", "lhq_risk", "lhq_bank", "lhq_trk", "lhq_lsc"];
 
 /* ---------- roles and permissions ---------- */
 export const PERMS = ["advisor", "lsc", "acct", "content", "tcoord", "bdo", "ann", "quotes", "receipts", "cards", "delete", "restore", "students", "money", "tpay", "tutors", "msgs", "numbering", "backup", "classes", "moveclass", "spend", "pl"];
@@ -88,7 +88,7 @@ export const LIST_FIELDS = ["subjects", "levels", "methods", "includes", "tutors
 /* teaching records (session logs, daily reports, reviews ticked, targets, follow-ups, notices, make-ups): not on the phones of
    staff whose work doesn't touch teaching (a BDO-only account, the Business Advisor) — Group B step 3 */
 export const TEACH_READ = p => isDirector(p) || ["tutors", "students", "cards", "classes", "tcoord", "lsc", "tpay", "pl", "money", "quotes", "receipts"].some(k => can(p, k)) || isTutor(p);
-export const KV_READ = { lhq_logs: TEACH_READ, lhq_treps: TEACH_READ, lhq_sradone: TEACH_READ, lhq_targets: TEACH_READ, lhq_fu: TEACH_READ, lhq_notices: TEACH_READ, lhq_makeups: TEACH_READ, lhq_confirmer: TEACH_READ, lhq_obj: TEACH_READ,
+export const KV_READ = { lhq_sfb: p => isDirector(p) || can(p, "tcoord"), lhq_logs: TEACH_READ, lhq_treps: TEACH_READ, lhq_sradone: TEACH_READ, lhq_targets: TEACH_READ, lhq_fu: TEACH_READ, lhq_notices: TEACH_READ, lhq_makeups: TEACH_READ, lhq_confirmer: TEACH_READ, lhq_obj: TEACH_READ,
   lhq_fam: p => isDirector(p) || can(p, "students") || can(p, "bdo"),   // families: Director, admin with students, the BDO (agreed 22 Nov)
   lhq_bk: p => isDirector(p), lhq_bal: p => isDirector(p) || can(p, "acct") || can(p, "pl"),   // money accounts and their daily balances
   lhq_spend: p => can(p, "spend") || can(p, "pl"), lhq_income: p => can(p, "spend") || can(p, "pl"), lhq_budget: p => can(p, "pl"),
@@ -341,7 +341,7 @@ export async function checkSync(me, upserts, deletes, kv) {
       const ch = Object.keys(v || {}).filter(id => canon(v[id]) !== canon(old[id]) && (!old[id] || (v[id].at || 0) >= (old[id].at || 0)));
       if (ch.length && !can(me, "spend")) return "You don't have permission to record spending.";
       if (ch.some(id => old[id] && old[id].by !== me.name)) return "You can only change spending you recorded. Ask the Director to change the others.";
-    } else if (["lhq_makeups", "lhq_reqs", "lhq_treps", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_bk", "lhq_tt", "lhq_content", "lhq_syl"].includes(k)) {
+    } else if (["lhq_makeups", "lhq_reqs", "lhq_treps", "lhq_clashes", "lhq_moves", "lhq_confirmer", "lhq_sradone", "lhq_sreports", "lhq_notices", "lhq_targets", "lhq_myexams", "lhq_kpi", "lhq_pay", "lhq_asks", "lhq_school", "lhq_fu", "lhq_obj", "lhq_fx", "lhq_bk", "lhq_tt", "lhq_content", "lhq_syl", "lhq_sfb"].includes(k)) {
       if (changedKeys(old, v).length) return "Make-ups, requisitions, clashes, targets and tutors' reports change through their own buttons.";
     } else if (k === "lhq_fam") {
       if (changedKeys(old, v).length && !(me.role === "admin" && (can(me, "students") || can(me, "bdo")))) return "Only the Director, admin and the BDO change families.";

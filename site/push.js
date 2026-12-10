@@ -43,18 +43,21 @@ window.LHQPush = (function(){
     let i; try{ i = await load(); }catch(e){ return `<p class="empty">${esc(e.message)}</p>`; }
     const s = await mySub().catch(() => null), on = !!(s && i.devices.some(d => d.endpoint === s.endpoint)), pr = i.prefs;
     const sw = (attr, v, l, sub) => `<div class="it"><span class="t"><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</span><button class="lp-sw${v ? ' on' : ''}" ${attr} role="switch" aria-checked="${!!v}" aria-label="${esc(l)}"></button></div>`;
-    const when = {report: '16:00', sreport: 'after the last session', sra: '07:30'};
+    const when = {report: '16:00', reviews: 'One each morning: what\'s due, any new topic, a streak at risk', sessions: 'Confirm a session, and changes to your times', lhq: 'Announcements, and when your tutor answers'};
+    const fam = i.kinds.some(k => k[0] === 'reviews');
     const other = i.devices.filter(d => !s || d.endpoint !== s.endpoint);
     const cant = !supported() ? (ios() && !standalone() ? 'On iPhone: Share ⬆︎ › Add to Home Screen, then open LHQ Hub from there.' : 'This browser can\'t show notifications.') : !i.key ? 'Not set up on LHQ Hub yet.' : Notification.permission === 'denied' ? 'Blocked in this browser\'s settings for LHQ Hub.' : '';
     return `<div class="card">${cant ? `<p class="empty" style="margin:0">${cant}</p>` : sw('data-lpdev', on, 'This device', on ? 'On' : 'Off')}</div>
       <div class="h2">What</div><div class="card" style="${on ? '' : 'opacity:.5'}">${i.kinds.map(([k, l]) => sw(`data-lpk="${k}"`, !(pr.off || {})[k], l, when[k] || '')).join('')}
         ${sw('data-lpsum', pr.summary, 'Morning summary', 'One at 07:00')}</div>
+      ${fam ? `<div class="card pad"><label class="f" style="margin:0"><span>Most in a day</span><select class="in" data-lpcap>${[2, 3, 4, 5].map(n => `<option value="${n}"${(+pr.cap || 3) === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label><p class="note" style="margin:6px 0 0">More than that waits for the morning. Session messages always come.</p></div>` : ''}
       <div class="h2">Quiet hours</div><div class="card pad"><div class="r2"><label class="f" style="margin:0"><span>From</span><input class="in" type="time" id="lpQ1" value="${esc(pr.quiet[0])}"></label><label class="f" style="margin:0"><span>To</span><input class="in" type="time" id="lpQ2" value="${esc(pr.quiet[1])}"></label></div></div>
       ${other.length ? `<div class="h2">Other devices <em>${other.length}</em></div><div class="card">${other.map(d => `<div class="it"><span class="t"><b>${esc(d.ua || 'Device')}</b><small>Added ${new Date(d.at).toLocaleDateString()}</small></span><button class="btn sm" data-lprm="${esc(d.endpoint)}">Remove</button></div>`).join('')}</div>` : ''}
       ${on ? '<button class="btn full" data-lptest style="margin-top:4px">Send a test</button>' : ''}`;
   }
   function bindPage(rerender){
-    const prefs = () => ({off: Object.assign({}, info.prefs.off), quiet: info.prefs.quiet.slice(), summary: info.prefs.summary});
+    const prefs = () => ({off: Object.assign({}, info.prefs.off), quiet: info.prefs.quiet.slice(), summary: info.prefs.summary, cap: info.prefs.cap || 3});
+    document.querySelectorAll('[data-lpcap]').forEach(sl => sl.onchange = () => { const p = prefs(); p.cap = +sl.value; save(p); });
     const save = async p => { try{ await hub.api('push', {method: 'POST', body: JSON.stringify(Object.assign({action: 'prefs'}, p))}); info.prefs = p; rerender(); }catch(e){ toast(e.message); } };
     document.querySelectorAll('[data-lpdev]').forEach(b => b.onclick = async () => { try{ if(b.classList.contains('on')){ await disable(); toast('Off on this device'); } else { await enable(); toast('Notifications on'); } }catch(e){ toast(e.message); } rerender(); });
     document.querySelectorAll('[data-lpk]').forEach(b => b.onclick = () => { const p = prefs(), k = b.dataset.lpk; if(p.off[k]) delete p.off[k]; else p.off[k] = true; save(p); });

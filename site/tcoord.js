@@ -129,10 +129,38 @@ if(typeof window !== 'undefined') window.TC = (function(){
     if(a === 'obs') return obsPage();
     if(a === 'cmp') return cmpPage(b);
     if(a === 'rev') return b ? revPage(b) : revList();
+    if(a === 'fb') return fbPage();
+    if(a === 'cls') return clsPage();
     return homePage(); }
+  /* classes to confirm (Mockup 47): each with a check against the students' cards (same subject, same tutor) */
+  const CLS = () => Object.values((typeof store !== 'undefined' && store.get('lhq_classes', {})) || {}).filter(c => c && !c.del);
+  function clsCheck(c){ const nk = s => String(s || '').trim().toLowerCase(), CD = cards();
+    return (c.stu || []).map(st => { const ok = CD.some(d => nk(d.student) === nk(st) && (d.subjects || []).some(x => nk(x.name) === nk(c.sub) && nk(x.tutor) === nk(c.tutor))); return {st, ok}; }); }
+  function clsPage(){ const P = CLS().filter(c => c.pend), OK = CLS().filter(c => !c.pend).sort((a, b) => ((b.ok || {}).at || 0) - ((a.ok || {}).at || 0));
+    const nm = st => String(st).replace(/\b\w/g, m => m.toUpperCase());
+    return `<a class="crumb" href="#tc">‹ Tuition</a><div class="ph"><div class="tt"><h1>Classes to confirm</h1><p>${P.length} waiting · a class works for logging once confirmed</p></div></div>
+      ${P.map(c => { const K = clsCheck(c), bad = K.filter(x => !x.ok); return `<div class="card pad"><b>${e(c.name)}</b><p class="note" style="margin:4px 0 8px">${e(c.tutor)} · ${e(c.sub)} · ${e(c.mode || '')} · ${K.map(x => e(nm(x.st))).join(', ')}</p>
+        <p class="note" style="margin:0 0 10px">${bad.length ? `<b style="color:var(--rd,#b42318)">Not on their card with ${e(c.tutor)} for ${e(c.sub)}: ${bad.map(x => e(nm(x.st))).join(', ')}</b>` : `All ${K.length} have ${e(c.sub)} with ${e(c.tutor)} on their cards ✓`}</p>${c.back ? `<p class="note" style="margin:0 0 10px">Sent back: ${e(c.back.note)}</p>` : ''}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn" data-clsback="${e(c.id)}">Change</button><button type="button" class="btn n" data-clsok="${e(c.id)}">Confirm</button></div></div>`; }).join('') || '<p class="empty">Nothing to confirm. ✓</p>'}
+      <div class="h2">Confirmed <em>${OK.length}</em></div><div class="card">${OK.map(c => `<div class="it"><span class="t"><b>${e(c.name)}</b><small>${e(c.tutor)} · ${e(c.sub)} · ${(c.stu || []).length} students${c.ok ? ' · confirmed by ' + e(c.ok.by) : ''}</small></span></div>`).join('') || '<p class="empty">None yet.</p>'}</div>`; }
+  document.addEventListener('click', async ev => { const b = ev.target.closest('[data-clsok],[data-clsback]'); if(!b) return; const id = b.dataset.clsok || b.dataset.clsback, ok = !!b.dataset.clsok;
+    const note = ok ? '' : prompt('What needs changing? The tutor sees this.'); if(!ok && !note) return;
+    try{ await hub.api('clsok', {method: 'POST', body: JSON.stringify({id, ok, note})}); toast(ok ? 'Confirmed' : 'Sent back'); await hub.pull(); if(typeof render === 'function') render(); }catch(x){ toast(x.message); } });
+  /* session feedback (Mockup 47): students' optional ratings and comments after confirming; watch each tutor's trend, not single ratings */
+  function fbPage(){ const F = Object.values((typeof store !== 'undefined' && store.get('lhq_sfb', {})) || {}).filter(x => x && x.d), t = new Date().toISOString().slice(0, 10);
+    const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); }, a4 = ago(28), a8 = ago(56);
+    const avg = L => { const V = L.map(x => x.r).filter(v => v >= 1); return V.length ? Math.round(V.reduce((p, q) => p + q, 0) / V.length * 10) / 10 : null; };
+    const tutors = [...new Set(F.map(x => x.tutor).filter(Boolean))].map(n => { const L = F.filter(x => x.tutor === n), now = avg(L.filter(x => x.d >= a4)), was = avg(L.filter(x => x.d >= a8 && x.d < a4));
+      return {n, now, was, k: L.filter(x => x.d >= a4).length, drop: now != null && was != null && was - now >= 0.5}; }).sort((x, y) => (y.drop - x.drop) || String(x.n).localeCompare(String(y.n)));
+    const C = F.filter(x => x.c).sort((x, y) => (y.at || 0) - (x.at || 0)).slice(0, 30);
+    return `<a class="crumb" href="#tc">‹ Tuition</a><div class="ph"><div class="tt"><h1>Session feedback</h1><p>After students confirm · optional · only you and the Director see it</p></div></div>
+      <div class="h2">By tutor <em>last 4 weeks</em></div><div class="card">${tutors.map(x => `<div class="it"><span class="t"><b>${e(x.n)}</b><small>${x.k} rating${x.k === 1 ? '' : 's'}${x.was != null ? ' · ' + x.was + ' the 4 weeks before' : ''}</small></span><span class="tag ${x.drop ? 'rd' : x.now == null ? '' : 'ok'}">${x.now == null ? '–' : x.now + ' of 5'}${x.drop ? ' ↓' : ''}</span></div>`).join('') || '<p class="empty">No ratings yet.</p>'}</div>
+      <div class="h2">Comments <em>${C.length}</em></div><div class="card">${C.map(x => `<div class="it"><span class="t"><b>${e(x.st)} · ${e(x.sub)}</b><small style="white-space:normal">${e(x.tutor)} · ${e(x.d)}${x.r ? ' · ' + x.r + ' of 5' : ''}<br>${e(x.c)}</small></span></div>`).join('') || '<p class="empty">No comments yet.</p>'}</div>`; }
   function homePage(){ const f = figs();
     return `<div class="ph"><div class="tt"><h1>Tuition</h1><p>From "yes" to well taught · ${f.intake} in intake · ${f.off} off plan</p></div></div>${tabs('')}
       <div class="mcs chips" data-n="4">${Object.entries(CARDS).map(([k, c]) => `<div class="mc" data-go="${c.href}" role="link" tabindex="0"><span class="l">${c.t}</span>${c.html()}</div>`).join('')}</div>
+      <div class="card">${(n => `<a class="it" href="#tc/cls"><span class="t"><b>Classes to confirm</b><small>Classes tutors made, checked against the cards</small></span>${n ? `<span class="tag am">${n}</span>` : ''}<span class="chev">›</span></a>`)(CLS().filter(c => c.pend).length)}</div>
+      <div class="card"><a class="it" href="#tc/fb"><span class="t"><b>Session feedback</b><small>Students' ratings and comments, by tutor</small></span><span class="chev">›</span></a></div>
       <div class="h2">Needs you</div><div class="card">${needs().map(x => `<a class="it" href="${x.href}"><span class="t"><b>${e(x.s.name)}</b><small>${e(x.sub || '')}</small></span><span class="chev">›</span></a>`).join('') || '<p class="empty">Nothing waiting. ✓</p>'}</div>
       `; }
 

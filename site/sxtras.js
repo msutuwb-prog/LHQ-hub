@@ -158,16 +158,20 @@ window.SX = (function(){
       ars: Object.assign(f(M, x => x.a >= 0), {rows: M.map(x => [`${x.tk} ${R(x.rv)}`, `${x.sub} · ${dl(x.d)}`, x.a >= 0 ? `ARS ${x.a}%` : 'no ARS', x.a >= 0 ? 'g' : 'y'])}),
       ass: Object.assign({n: W.length, k: W.length}, {rows: W.map(x => [x.sub, dl(x.d), x.p + '%', 'g'])}),
       pk: Object.assign(f(PK, x => x.done), {rows: PK.map(x => [`${x.topic} ${(x.label || R(x.stage))}`, `${x.sub} · ${dl(x.doOn)}`, x.done ? 'done' : 'not done', x.done ? 'g' : 'r'])}),
-      rep: Object.assign(f(sesDays, d => rep.has(d)), {rows: sesDays.map(d => ['Session day', dl(d), rep.has(d) ? 'sent' : 'not sent', rep.has(d) ? 'g' : 'r'])})};
+      /* sessions confirmed (Mockup 47): sessions they were at, confirmed by them (not confirmed by itself after 48 hours) */
+      rep: (L => Object.assign(f(L, x => x.st === 'confirmed'), {rows: L.map(x => [x.sub, dl(x.d), x.st === 'confirmed' ? 'confirmed' : x.st === 'waiting' ? 'waiting' : 'not confirmed', x.st === 'confirmed' ? 'g' : x.st === 'waiting' ? 'y' : 'r'])}))((k.sessions || []).filter(x => x.d >= a && x.d <= b && ['attended', 'late', 'present'].includes(x.a) && x.d < T()))};
   }
-  const HAB = [['att','Sessions attended'],['ont','On time'],['sra','Reviews on time'],['ars','ARS with every SRA'],['ass','Assessments sat'],['pk','Reviews done at home'],['rep','Daily report sent']];
+  const HAB = [['att','Sessions attended'],['ont','On time'],['sra','Reviews on time'],['ars','ARS with every SRA'],['ass','Assessments sat'],['pk','Reviews done at home'],['rep','Sessions confirmed']];
   let lastH = null;
   function habits(k){
     css(); const t = T(), r = range(k, hPer, t), A = habitRows(k, r.a, r.b), B = habitRows(k, r.pa, r.pb); lastH = {A, r};
     const pc = o => o.n ? Math.round(o.k / o.n * 100) : null;
     const name = lhqFirst(k.name);
-    return `<a class="crumb" href="#me/progress">‹ ${isParent() ? 'Sessions' : 'Progress'}</a><div class="ph"><div class="tt"><h1>Habits</h1><p>${esc(name)} · ${esc(r.l)} · against ${esc(r.pl)}</p></div></div>
-      <div class="seg" style="display:flex;margin-bottom:12px">${[['w','Week'],['w4','4 weeks'],['term','Term']].map(([v, l]) => `<button style="flex:1" class="${hPer === v ? 'on' : ''}" data-sxhp="${v}">${l}</button>`).join('')}</div>
+    const SK = k.streak, stk = SK ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px"><div class="card pad" style="margin:0"><small style="color:var(--muted)">Review streak</small><b style="display:block;font-size:24px">🔥 ${SK.run}</b><small style="color:var(--muted)">reviews on their day · best ${SK.best}</small></div><div class="card pad" style="margin:0"><small style="color:var(--muted)">Weekly streak</small><b style="display:block;font-size:24px">${SK.weeks} week${SK.weeks === 1 ? '' : 's'}</b><small style="color:var(--muted)">every review on its day · best ${SK.wbest}</small></div></div>
+      <div class="card pad"><div class="cap">Last 12 weeks</div><div style="display:flex;gap:4px;margin:8px 0 6px">${(SK.last12 || []).map(c => `<i title="${c === 'y' ? 'every review on its day' : c === 'n' ? 'one missed or late' : 'nothing due'}" style="flex:1;height:22px;border-radius:6px;${c === 'y' ? 'background:#12b76a' : c === 'n' ? 'background:#ef4444' : 'background:repeating-linear-gradient(45deg,var(--line2),var(--line2) 4px,transparent 4px,transparent 8px)'}"></i>`).join('')}</div><p class="note" style="margin:0">Green: every review on its day · red: one missed or late · striped: nothing due, paused</p>
+      <div class="cap" style="margin-top:12px">Milestones</div><div style="display:flex;gap:6px;flex-wrap:wrap">${[5, 10, 25, 50].map(n => `<span class="tag${(SK.ms || []).some(m => m.n === n) ? ' am' : ''}">${n} reviews</span>`).join('')}</div></div>` : '';
+    return `<a class="crumb" href="#me/progress">‹ ${isParent() ? esc(name) + '’s progress' : 'My progress'}</a><div class="ph"><div class="tt"><h1>Habits</h1><p>${esc(name)} · ${esc(r.l)} · against ${esc(r.pl)}</p></div></div>
+      ${stk}<div class="seg" style="display:flex;margin-bottom:12px">${[['w','Week'],['w4','4 weeks'],['term','Term']].map(([v, l]) => `<button style="flex:1" class="${hPer === v ? 'on' : ''}" data-sxhp="${v}">${l}</button>`).join('')}</div>
       <div class="card">${HAB.map(([id, l]) => { const a = A[id], b = B[id], p = id === 'ass' ? null : pc(a), q = id === 'ass' ? null : pc(b), dlt = p != null && q != null ? p - q : null;
         return `<button class="sx-hb" data-sxh="${id}"><span>${l}<small>${id === 'ass' ? `${a.n} sat` : a.n ? `${a.k} of ${a.n}` : 'none yet'}</small></span><b>${id === 'ass' ? a.n : p == null ? '–' : p + '%'}</b><span class="${dlt == null || dlt === 0 ? '' : dlt > 0 ? 'u' : 'd'}">${dlt == null || dlt === 0 ? '=' : (dlt > 0 ? '▲ ' : '▼ ') + Math.abs(dlt)}</span></button>`; }).join('')}</div>
       <p class="note">Against ${isParent() ? 'their' : 'your'} own ${esc(r.pl)}. Effort, not marks.</p>`;
@@ -217,7 +221,6 @@ window.SX = (function(){
     return `<a class="crumb" href="#me/more">‹ More</a><div class="ph"><div class="tt"><h1>Reminders</h1><p>Times can change</p></div></div>
       <div class="card"><div class="it"><span class="t"><b>SRA days 🔒</b><small>Set by LHQ: always on</small></span><select class="in" id="sxRemS" style="width:110px">${Array.from({length: 17}, (_, i) => i + 5).map(h => `<option value="${h}" ${+rem.sra === h ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select></div>
         <div class="it"><span class="t"><b>Study blocks</b><small>At the start of each block</small></span><button class="btn sm ${rem.block === 'off' ? '' : 'n'}" id="sxRemB">${rem.block === 'off' ? 'Off' : 'On'}</button></div>
-        <div class="it"><span class="t"><b>Daily report 🔒</b><small>The hour after your last session</small></span></div>
         <div class="it"><span class="t"><b>Hand-in days 🔒</b><small>With the morning SRAs</small></span></div></div>
       <div class="card"><a class="it" href="#me/sounds"><span class="t"><b>Sounds</b><small>A different one for each kind, while LHQ Hub is open</small></span><span class="chev">›</span></a></div>
       <p class="note">Quiet hours and the rest: <a href="#set/notifications">Notifications</a>. iPhone: install the Hub first.</p>`;

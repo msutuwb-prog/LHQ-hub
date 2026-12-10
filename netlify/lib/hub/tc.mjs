@@ -130,7 +130,7 @@ export async function calFeed(path) {
       ses(S.sessions(cards, A, Z, { student: k.name }), e => who + e.sub + (e.tutor ? " · " + (AM.get(nk(e.tutor)) || e.tutor) : ""));
       (k.makeups || []).filter(x => x.d >= A && x.d <= Z && S.mins(x.s) != null).forEach(x => timed("mu-" + (x.id || x.d + x.s), x.d, S.mins(x.s), S.mins(x.e), `${who}Make-up · ${x.sub}`, "LHQ"));
       if (inc.sra && p.role === "student") { const by = {}; (k.sras || []).filter(x => x.doOn >= mwToday() && x.doOn <= Z).forEach(x => { (by[x.doOn] = by[x.doOn] || []).push(x); });
-        Object.entries(by).forEach(([d, X]) => allday("sra-" + nk(k.name) + "-" + d, d, `SRAs · ${X.length}`, X.map(x => `${x.sub} · ${x.topic} ${x.stage ? "R" + x.stage : "LD"} · ARS then SRA`).join("\n"))); }
+        Object.entries(by).forEach(([d, X]) => allday("sra-" + nk(k.name) + "-" + d, d, `SRAs · ${X.length}`, X.map(x => `${x.sub} · ${x.topic} ${x.stage ? "R" + x.stage : "LD"} · ARS + SRA`).join("\n"))); }
       if (p.role === "student" ? inc.sra : inc.as) (((k.sx || {}).fu) || []).filter(f => f.by >= A && f.by <= Z && !(f.act === "retest" ? f.res : ((k.marks || {}).r || []).some(x => !x.self && nk(x.sub) === nk(f.sub) && nk(x.tk) === nk(f.tk) && x.d > f.set)))
         .forEach(f => allday("fu-" + f.id, f.by, `${who}${{ retest: "Retest", reteach: "Reteach", take: "Take-home sheets" }[f.act]} · ${f.tk}`, `${f.sub}${f.foc ? " · focus: " + f.foc : ""}`));
       if (inc.as) (k.coming || []).filter(a => a.d >= A && a.d <= Z).forEach(a => allday(`as-${nk(k.name)}-${a.d}-${nk(a.sub)}`, a.d, `${who}Assessment · ${a.sub}`, (a.tp || []).join(", ")));
@@ -319,6 +319,13 @@ export async function tutorPost(req, me) {
     if (sess.length) await act(me, "teaching", "log.add", `Logged ${sess.length === 1 ? "a session" : sess.length + " sessions"} · ${nm(sess)}${sess.length === 1 ? " · " + sess[0].sub + " · " + dayL(sess[0].d) : ""}`, "logs", sess[0].id, { n: sess.length });
     const canc = Object.values(add).filter(e => e.ty === "s" && !e.x && e.a === "cancelled" && e.cb && (!prev[e.id] || prev[e.id].a !== "cancelled" || prev[e.id].cb !== e.cb));
     for (const e of canc.slice(0, 10)) await act(me, "sessions", "session.cancel", `Cancelled by ${({ tutor: me.name, lhq: "LHQ", student: "the student" })[e.cb] || "?"} · ${e.st} · ${e.sub} · ${dayL(e.d)} · make-up owed`, "logs", e.id, { cb: e.cb });
+    /* session confirmation (Mockup 47): one notification per student who was there (or the parent, if the parent confirms), with any new topic and its next review.
+       Absent, cancelled or LHQ-only entries send nothing; no session logged, no prompt. */
+    const here = sess.filter(e => ["attended", "late", "present"].includes(e.a));
+    if (here.length) { const cfm = (await store().get("kv/lhq_confirmer", { type: "json" })) || {}, nx = d0 => { const x = new Date(d0 + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
+      for (const e of here.slice(0, 60)) { const stKey = String(e.k || "").split("|")[0], who = cfm[stKey] === "parent" ? "parent" : "student", fin = (e.fin || []).filter(Boolean);
+        const ids = await idsOfFamily(stKey, who).catch(() => []); if (!ids.length) continue;
+        await pushSafe(ids, "sessions", { title: `${e.sub} ${e.d === mwToday() ? "today" : dayL(e.d)} · confirm it happened`, body: fin.length ? `New topic: ${fin.slice(0, 2).join(", ")} · Review 2 on ${dayL(nx(e.d))}` : `${e.t1 || ""}${e.t2 ? "–" + e.t2 : ""} · ${me.name}`, url: "/#me" }); } }
     const gv = of("g"); if (gv.length) await act(me, "teaching", "sra.give", `Gave ${gv.length} SRA${gv.length === 1 ? "" : "s"} · ${nm(gv)}`, "logs", gv[0].id, { n: gv.length });
     const mk = Object.values(add).filter(e => e.ty === "r" && !e.x && (!prev[e.id] || prev[e.id].sc !== e.sc || prev[e.id].ars !== e.ars || prev[e.id].na !== e.na));
     if (mk.length) { const wa = mk.filter(e => !e.na && e.ars != null && e.ars !== "").length;
@@ -427,7 +434,10 @@ export async function tutorPost(req, me) {
     if (!c.del && !String(c.name || "").trim()) return fail("Give the class a name.");
     if (!c.del && stu.length < 2) return fail("A class needs at least two of your students.");
     const cls = c.del ? Object.assign({}, cur[id] || {}, { id, del: true, at: now }) : { id, name: String(c.name).trim().slice(0, 60), sub: String(c.sub || "").trim().slice(0, 60), mode: c.mode === "online" ? "online" : "in person", stu, tutor: me.name, at: now };
+    /* a new class, or a change to who is in it, waits for the Tuition Coordinator (Mockup 47); until then the tutor logs the students one by one */
+    if (!c.del) { const was = cur[id], same = was && !was.pend && nk(was.sub) === nk(cls.sub) && [...(was.stu || [])].sort().join() === [...stu].sort().join(); if (same) cls.ok = was.ok || null; else cls.pend = true; }
     await writeKv("lhq_classes", old => Object.assign({}, old || {}, { [id]: Object.assign({}, cls, { by: (old && old[id] && old[id].by) || me.name }) }));
+    if (cls.pend && !c.del) { const tcs = await idsOfStaff("tcoord").catch(() => []); if (tcs.length) await pushSafe(tcs, "rep", { title: "A class to confirm", body: `${me.name} · ${cls.name} · ${cls.sub} · ${stu.length} students`, url: "/#tc/cls" }); }
     await act(me, "teaching", c.del ? "class.remove" : "class.save", `${c.del ? "Removed" : cur[id] ? "Changed" : "Made"} the class ${cls.name || (cur[id] || {}).name || ""}`, "classes", id);
     return json({ ok: true, cls });
   }

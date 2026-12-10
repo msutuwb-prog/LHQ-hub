@@ -5,7 +5,7 @@ window.FAM = (function(){
   const CK = 'lhq_family';
   const read = (k, d) => { try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } };
   const write = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
-  /* ARS then SRA: the ARS tick is a guide for the student (kept on this device); the tutor records the ARS score from the sheet */
+  /* ARS + SRA: the ARS tick is a guide for the student (kept on this device); the tutor records the ARS score from the sheet */
   const arsDone = id => !!(read('lhq_arsdone', {})[id]);
   const steps = x => `<span class="f-2s"><button type="button" class="${arsDone(x.id) ? 'on' : ''}" data-fars="${esc(x.id)}" aria-label="ARS done"><i>✓</i>ARS</button><button type="button" class="${x.done ? 'on' : ''}" data-fdone="${esc(x.id)}" aria-label="SRA done"><i>✓</i>SRA</button></span>`;
   const DAYN = {Mo:'Mon',Tu:'Tue',We:'Wed',Th:'Thu',Fr:'Fri',Sa:'Sat',Su:'Sun'};
@@ -18,10 +18,10 @@ window.FAM = (function(){
   const DLI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
   let perSel = 'tp';
   const sub = n => String(n || '').replace(/^Mathematics$/i, 'Maths');
-  /* students choose Lean (the essentials; new students start here) or Full (cards, focus, habits, reviews, planning, school results) */
+  /* one core Hub for every student, plus extras each student switches on (Mockup 47): Home cards, Focus, Plan my day, Habits and streaks, Review, My own tracker */
   const full = () => isParent() || ((((window.hub && hub.session && hub.session()) || {}).me || {}).view === 'full');
   /* Lean with features added one at a time (✎ on Home); Full is every feature on; parents always see everything */
-  const FEAT = [['cards','Home cards','Reviews this week, topics dropping, countdowns'],['focus','Focus timer','Rounds of 25 or 50 min, minutes recorded'],['plan','Plan my day','Day, My week and Year views, study blocks'],['habits','Habits','Effort against the period before'],['review','Review and reflection','Week, month, term; two lines a week']];
+  const FEAT = [['cards','Home cards','Reviews this week, topics dropping, countdowns'],['focus','Focus timer','Rounds of 25 or 50 min, minutes recorded'],['plan','Plan my day','Day and Year views, study blocks'],['habits','Habits and streaks','Your streaks, and effort against the period before'],['review','Review and reflection','Week, month, term; two lines a week'],['own','My own tracker','Spaced reviews for school topics · self-marked']];
   const has = f => full() || !!((((((window.hub && hub.session && hub.session()) || {}).me) || {}).feat) || {})[f];
   const nAdded = () => FEAT.filter(([f]) => has(f)).length;
   let data = read(CK, null), loading = null, err = '', opened = false, kidI = +(read('lhq_family_kid', 0)) || 0;
@@ -178,13 +178,13 @@ window.FAM = (function(){
   function home(){
     const k = kid(); if(!k) return emptyNoKids();
     const t = T(), today = k.week.filter(s => s.date === t), sraIn = k.sras.filter(x => x.due === t || x.status === 'late');
-    const need = (repDue(k) ? [`<a class="it" href="#me/report"><span class="f-mk am">!</span><span class="t"><b>Today's report</b><small>${esc(k.report.ses.map(x => sub(x.sub)).join(', '))} · 2 min</small></span><span class="chev">›</span></a>`] : []).concat(k.toConfirm.map(confirmRow)).concat(k.answers.map(answerRow), isParent() ? [] : sraIn.map(x => `<a class="it" href="#me/practice"><span class="f-mk am">!</span><span class="t"><b>${esc(x.topic)} ${(x.label || 'Review ' + (x.stage + 1))}</b><small>${esc(sub(x.sub))} · hand in ${x.due === t ? 'today' : 'late'}</small></span><span class="chev">›</span></a>`),
+    const need = (repDue(k) ? [`<a class="it" href="#me/report"><span class="f-mk am">!</span><span class="t"><b>Today's report</b><small>${esc(k.report.ses.map(x => sub(x.sub)).join(', '))} · 2 min</small></span><span class="chev">›</span></a>`] : []).concat(k.toConfirm.map(confirmRow)).concat(isParent() ? [] : ownDue(k).map(o => `<a class="it" href="#me/own"><span class="f-mk bl">·</span><span class="t"><b>${esc(o.x.t)} · Review ${o.n + 1}</b><small>${esc(sub(o.T.sub))} · own · ARS + SRA</small></span><span class="chev">›</span></a>`)).concat(k.answers.map(answerRow), isParent() ? [] : sraIn.map(x => `<a class="it" href="#me/practice"><span class="f-mk am">!</span><span class="t"><b>${esc(x.topic)} ${(x.label || 'Review ' + (x.stage + 1))}</b><small>${esc(sub(x.sub))} · hand in ${x.due === t ? 'today' : 'late'}</small></span><span class="chev">›</span></a>`),
       isParent() ? [] : packOf(k).filter(x => x.doOn === t && !x.done).map(x => `<a class="it" href="#me/practice/pack"><span class="f-mk am">!</span><span class="t"><b>${esc(x.topic)} ${x.label} today</b><small>${esc(sub(x.sub))} · to do at home</small></span><span class="chev">›</span></a>`));
     if(window.FTRK) FTRK.needs(k).forEach(h => need.push(h));
     if(window.FUP) FUP.famL(k).filter(f => !f.a && !(f.act === 'take' && f.th) && (f.by === t || f.by === HD.addDays(t, 1) || f.by < t)).forEach(f => need.push(`<button type="button" class="it" data-ffu="${esc(f.id)}"><span class="f-mk ${f.by < t ? 'rd' : 'am'}">!</span><span class="t"><b>${f.lab || ({retest: 'Retest', reteach: 'Reteach', take: 'Reviews at home', recall: 'Recall practice', qs: 'Practice questions', extra: 'Extra review'})[f.act] || 'Practice'} ${f.by === t ? 'today' : f.by < t ? 'was due ' + day(f.by) : 'tomorrow'}: ${esc(f.tk)}</b><small>${esc(sub(f.sub))}${f.foc ? ' · focus: ' + esc(f.foc) : ''}</small></span><span class="chev">›</span></button>`));
     const pay = isParent() ? owedLine() : '', stl = statusLine(k);
     return `<div class="ph"><div class="tt"><h1>Hi ${esc(window.PROF ? PROF.myName() : firstN(me().name))}</h1><p>${isParent() && kids().length === 1 ? esc(firstN(k.name)) + ' · ' : ''}${day(t)}</p></div>${isParent() ? '' : `<div class="acts"><button class="ib" type="button" data-ffeat aria-label="Your Hub">${ic('edit', 18)}</button></div>`}</div>${kidChips()}
-      ${stl}${window.TODAY ? TODAY.block({hub: need.map(h => { const tx = (/<b>([\s\S]*?)<\/b>/.exec(h) || [, ''])[1].replace(/<[^>]+>/g, ''); return {key: 'f' + k.key + '|' + tx, t: tx, html: h}; }), ready: true, scope: 'f' + k.key + '|', add: !isParent()}) : need.length ? `<div class="h2">Needs you <em>${need.length}</em></div><div class="card" style="border-left:3px solid var(--gold)">${need.join('')}</div>` : ''}${window.FTRK ? FTRK.bysCard(k) : ''}${window.PROF ? PROF.famTodo(k, isParent() ? 'parent' : 'student') : ''}
+      ${stl}${streakLine(k)}${window.TODAY ? TODAY.block({hub: need.map(h => { const tx = (/<b>([\s\S]*?)<\/b>/.exec(h) || [, ''])[1].replace(/<[^>]+>/g, ''); return {key: 'f' + k.key + '|' + tx, t: tx, html: h}; }), ready: true, scope: 'f' + k.key + '|', add: !isParent()}) : need.length ? `<div class="h2">Needs you <em>${need.length}</em></div><div class="card" style="border-left:3px solid var(--gold)">${need.join('')}</div>` : ''}${window.FTRK ? FTRK.bysCard(k) : ''}${window.PROF ? PROF.famTodo(k, isParent() ? 'parent' : 'student') : ''}
       ${today.length ? `<div class="h2">Sessions today</div><div class="card">${today.map(sesTell).join('')}</div>` : ''}${window.SX && has('cards') ? SX.homeCards(k) : ''}${!full() && !nAdded() ? moreAsk() : ''}
       ${k.changes.length ? `<div class="h2">Changes</div><div class="card">${k.changes.slice(0, 3).map(c => `<div class="it"><span class="f-mk bl">i</span><span class="t"><b>${esc(sub(c.sub))} → ${DAYN[c.to.day]} ${esc(c.to.s)}</b><small>was ${DAYN[c.from.day]} ${esc(c.from.s)}</small></span></div>`).join('')}</div>` : ''}
       ${window.FTRK ? FTRK.notes(k) : ''}${packCard(k, true)}<div class="h2">Sessions</div><div class="card">${k.subjects.map(sesRow).join('') || '<p class="empty">No tuition this period.</p>'}</div>${pay}`;
@@ -227,7 +227,7 @@ window.FAM = (function(){
     const doT = L.filter(x => x.doOn === t), inT = L.filter(x => x.due === t || x.status === 'late'), out = L.filter(x => x.status === 'given' && x.doOn !== t);
     const row = x => `<div class="it">${isParent() ? `<span class="f-mk ${x.done ? 'ok' : ''}">${x.done ? '✓' : ''}</span>` : ''}<span class="t"><b>${esc(x.topic)} ${(x.label || 'Review ' + (x.stage + 1))}</b><small>${esc(sub(x.sub))}${x.pack ? ' · to do at home' : x.due ? ' · hand in ' + (x.due === t ? 'today' : day(x.due)) : ''}</small></span>${isParent() ? '' : steps(x)}</div>`;
     return `<div class="ph"><div class="tt"><h1>Practice</h1></div>${isParent() || !window.SX || !has('focus') ? '' : '<div class="acts"><a class="btn" href="#me/focus">Focus</a></div>'}</div>${kidChips()}${packCard(k)}
-      <div class="h2">Do today</div><div class="card">${doT.map(row).join('') || '<p class="empty">Nothing today. ✓</p>'}</div>${window.FUP ? FUP.famCard(k) : ''}${window.FTRK ? FTRK.card(k) : ''}
+      <div class="h2">Do today</div><div class="card">${doT.map(row).join('') || '<p class="empty">Nothing today. ✓</p>'}</div>${window.FUP ? FUP.famCard(k) : ''}${window.FTRK ? FTRK.card(k) : ''}${ownCard(k)}
       ${inT.length ? `<div class="h2">Hand in</div><div class="card">${inT.map(x => `<div class="it"><span class="f-mk am">!</span><span class="t"><b>${esc(x.topic)} ${(x.label || 'Review ' + (x.stage + 1))}</b><small>${esc(sub(x.sub))} · ${x.status === 'late' ? `<b style="color:var(--rd)">Not handed in · due ${day(x.due)}</b>` : 'today'}</small></span>${x.status === 'late' && !isParent() ? `<select class="in f-why" data-fwhy="${esc(x.id)}" aria-label="Why late" style="width:auto;max-width:46%"><option value="">Why late?</option>${((window.SRA && SRA.conf().reasons) || ['Weekend','Sick','School workload','Forgot','Lost the sheet','Other']).map(r => `<option${(x.why || x.wd) === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>` : ''}</div>`).join('')}</div>` : ''}
       ${out.length ? `<div class="h2">You have</div><div class="card">${out.map(row).join('')}</div>` : ''}
       ${comingOf(k).length ? `<div class="h2">Coming up <em>assessments</em></div><div class="card">${comingOf(k).map(a => `<div class="it"><span class="f-day"><small>${DAYN[['Su','Mo','Tu','We','Th','Fr','Sa'][HD.parseISO(a.d).getDay()]]}</small><b>${HD.parseISO(a.d).getDate()}</b></span><span class="t"><b class="f-aty">${window.MARKS ? MARKS.ico(a.ak) : ''}<span>${esc((window.MARKS ? MARKS.TY[a.ak] : '') || 'Assessment')} · ${esc(sub(a.sub))}</span></b><small>${[a.s, (a.tp || []).join(', '), a.lhq ? 'from LHQ' : ''].filter(Boolean).map(esc).join(' · ')}</small></span></div>`).join('')}</div>` : ''}`;
@@ -260,6 +260,24 @@ window.FAM = (function(){
       ${past.length ? `<div class="h2">Earlier <em>${past.filter(x => x.done).length} of ${past.length} done</em></div><div class="card">${past.slice().reverse().map(row).join('')}</div>` : ''}
 `;
   }
+  /* My week (Mockup 47): one page for the week, with a Today view: sessions, LHQ reviews, own reviews and assessments, in time order */
+  function myWeek(d0){ const k = kid(); if(!k) return emptyNoKids(); const t = T(), sel = /^\d{4}-\d{2}-\d{2}$/.test(d0 || '') ? d0 : t, P0 = HD.parseISO(sel), mon = HD.isoOf(new Date(P0.getTime() - ((P0.getDay() + 6) % 7) * 864e5));
+    const days = Array.from({length: 7}, (_, i) => HD.isoOf(new Date(HD.parseISO(mon).getTime() + i * 864e5))), me0 = !isParent();
+    const items = dd => [].concat(
+      (k.week || []).filter(x => x.date === dd).map(x => ({tm: x.s || '', b: sub(x.sub), sm: `${x.s || ''}–${x.e || ''} · ${x.tutor || ''}`, tag: 'Session'})),
+      (k.makeups || []).filter(x => x.d === dd).map(x => ({tm: x.s || '', b: sub(x.sub) + ' · make-up', sm: `${x.s || ''}–${x.e || ''} · ${x.tutor || ''}`, tag: 'Make-up'})),
+      (k.sras || []).filter(x => x.doOn === dd && !x.done && x.status !== 'in').map(x => ({tm: '', b: `${x.topic} · ${x.label || 'Review ' + (x.stage + 1)}`, sm: `${sub(x.sub)} · ARS + SRA`, tag: dd < t ? 'Late' : 'Due', href: '#me/practice'})),
+      (window.TRK && me0 ? ownList(k).filter(o => (o.d === dd && dd >= t) || (dd === t && o.d && o.d < t)) : []).map(o => ({tm: '', b: `${o.x.t} · Review ${o.n + 1}`, sm: `${sub(o.T.sub)} · own · ARS + SRA`, tag: 'Own', href: '#me/own'})),
+      comingOf(k).filter(a => a.d === dd).map(a => ({tm: '', b: a.t || 'Assessment', sm: sub(a.sub || ''), tag: 'Test'}))
+    ).sort((a, b) => (a.tm || '99').localeCompare(b.tm || '99'));
+    const row = x => `<${x.href ? `a href="${x.href}"` : 'div'} class="it"><span class="t"><b>${x.tm ? esc(x.tm) + ' · ' : ''}${esc(x.b)}</b><small>${esc(x.sm)}</small></span><span class="tag${x.tag === 'Due' || x.tag === 'Late' ? ' am' : ''}">${x.tag}</span></${x.href ? 'a' : 'div'}>`;
+    const strip = `<div style="display:flex;gap:4px;margin:0 0 12px">${days.map(dd => { const n = items(dd).length, D = HD.parseISO(dd); return `<a href="#me/calendar/week/${dd}" style="flex:1;text-align:center;text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:6px 0;font-size:11px;font-weight:700;${dd === sel ? 'background:var(--accent);border-color:var(--accent);color:var(--onaccent)' : 'background:var(--surface);color:var(--muted)'}">${['Su','Mo','Tu','We','Th','Fr','Sa'][D.getDay()]}<b style="display:block;font-size:16px;color:${dd === sel ? 'var(--onaccent)' : 'var(--ink)'}">${D.getDate()}</b><span style="display:block;height:6px">${n ? '•' : ''}</span></a>`; }).join('')}</div>`;
+    const prevW = HD.isoOf(new Date(HD.parseISO(mon).getTime() - 7 * 864e5)), nextW = HD.isoOf(new Date(HD.parseISO(mon).getTime() + 7 * 864e5)), L = items(sel);
+    return `<div class="ph"><div class="tt"><h1>${me0 ? 'My week' : esc(firstN(k.name)) + '’s week'}</h1><p>${dshort(days[0])} – ${dshort(days[6])}</p></div>${window.TT ? '<a class="btn sm" href="#me/tt">Timetable</a>' : ''}${window.MARAUI ? '<a class="btn sm" href="#me/mara">Marathon</a>' : ''}</div>${kidChips()}
+      <div class="seg" style="display:flex;margin-bottom:12px"><a style="flex:1;text-align:center;text-decoration:none" class="on">Week</a><a style="flex:1;text-align:center;text-decoration:none" href="#me/calendar/${sel.slice(0, 7)}/${sel}">Month</a>${window.SPLAN && has('plan') ? `<a style="flex:1;text-align:center;text-decoration:none" href="#me/year/${sel}">Year</a>` : ''}</div>
+      <div class="cal-nav"><a class="btn sm" href="#me/calendar/week/${prevW}" aria-label="Last week">‹</a><b>${sel === t ? 'Today' : day(sel)}</b><a class="btn sm" href="#me/calendar/week/${nextW}" aria-label="Next week">›</a></div>${strip}
+      <div class="h2">${sel === t ? 'Today · ' + day(sel).split(' ')[0] : day(sel)}${window.SPLAN && has('plan') && me0 ? ` <a class="f-dayl" href="#me/day/${sel}">Plan my day ›</a>` : ''}</div><div class="card">${L.map(row).join('') || '<p class="empty">Nothing on this day.</p>'}</div>
+      <div class="h2">This week</div>${days.filter(dd => dd !== sel).map(dd => { const X = items(dd); return X.length ? `<div class="card"><div class="cap" style="padding:10px 12px 0">${day(dd)}</div>${X.map(row).join('')}</div>` : ''; }).join('') || '<p class="empty">Nothing else this week.</p>'}`; }
   function calendar(ym){
     const k = kid(); if(!k) return emptyNoKids();
     const t = T(), [y, m] = (ym || t.slice(0, 7)).split('-').map(Number), first = new Date(y, m - 1, 1), start = (first.getDay() + 6) % 7, nDays = new Date(y, m, 0).getDate();
@@ -269,8 +287,8 @@ window.FAM = (function(){
     comingOf(k).forEach(a => (by[a.d] = by[a.d] || []).push({k:'a', a}));
     const prev = new Date(y, m - 2, 1), next = new Date(y, m, 1), ymOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
     const L = by[sel] || [];
-    return `<div class="ph"><div class="tt"><h1>Calendar</h1></div>${window.TT ? '<a class="btn sm" href="#me/tt">Timetable</a>' : ''}${window.MARAUI ? '<a class="btn sm" href="#me/mara">Marathon</a>' : ''}</div>${kidChips()}
-      ${window.SPLAN && has('plan') ? `<div class="seg" style="display:flex;margin-bottom:12px">${[['Day','#me/day/' + sel],['Week','#me/week/' + sel],['Month',''],['Year','#me/year/' + sel]].map(([l, h]) => h ? `<a style="flex:1;text-align:center;text-decoration:none" href="${h}">${l}</a>` : `<a style="flex:1;text-align:center;text-decoration:none" class="on">${l}</a>`).join('')}</div>` : ''}
+    return `<div class="ph"><div class="tt"><h1>${isParent() ? 'Calendar' : 'My month'}</h1></div>${window.TT ? '<a class="btn sm" href="#me/tt">Timetable</a>' : ''}${window.MARAUI ? '<a class="btn sm" href="#me/mara">Marathon</a>' : ''}</div>${kidChips()}
+      ${true ? `<div class="seg" style="display:flex;margin-bottom:12px">${[['Week','#me/calendar/week/' + sel],['Month','']].concat(window.SPLAN && has('plan') ? [['Year','#me/year/' + sel]] : []).map(([l, h]) => h ? `<a style="flex:1;text-align:center;text-decoration:none" href="${h}">${l}</a>` : `<a style="flex:1;text-align:center;text-decoration:none" class="on">${l}</a>`).join('')}</div>` : ''}
       <div class="cal-nav"><a class="btn sm" href="#me/calendar/${ymOf(prev)}">‹</a><b>${['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1]} ${y}</b><a class="btn sm" href="#me/calendar/${ymOf(next)}">›</a></div>
       <div class="card pad"><div class="f-cal">${['M','T','W','T','F','S','S'].map(x => `<span>${x}</span>`).join('')}${Array(start).fill('<span></span>').join('')}
         ${Array.from({length: nDays}, (_, i) => { const d = iso(i + 1), E = by[d] || []; return `<a class="${d === sel ? 'on' : ''}" href="#me/calendar/${y}-${String(m).padStart(2, '0')}/${d}">${i + 1}<span>${E.filter(e => e.k === 's').slice(0, 3).map(() => '<i></i>').join('')}${E.some(e => e.k !== 's') ? '<i class="g"></i>' : ''}${window.SPLAN && SPLAN.hasOwn(k, d) ? '<i class="o"></i>' : ''}${window.TODAY && TODAY.calCount(d) ? '<i class="o"></i>' : ''}</span></a>`; }).join('')}</div></div>
@@ -280,6 +298,48 @@ window.FAM = (function(){
 `;
   }
   /* Secure topics (Review 7 at or above the Secure mark): they come back once before the first paper */
+  /* streaks (Mockup 47): one line on Home; a milestone shows once, full card; parents see it too */
+  function streakLine(k){ const S = k && k.streak; if(!S || (!S.run && !S.best)) return ''; const me0 = !isParent(), nm = esc(firstN(k.name));
+    const M = (S.ms || []).slice(-1)[0], seenK = 'lhq_ms_' + (k.key || ''), fresh = M && M.d >= new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10) && (() => { try{ return +(localStorage.getItem(seenK) || 0) < M.n; }catch(e){ return false; } })();
+    if(fresh){ setTimeout(() => { const b = document.querySelector('[data-msok]'); if(b) b.onclick = () => { try{ localStorage.setItem(seenK, String(M.n)); }catch(e){} render(); }; }, 0);
+      return `<div class="card pad" style="text-align:center;padding:20px 14px"><div style="font-size:42px">🔥</div><b style="font-size:19px;display:block;margin:6px 0 2px">${M.n} reviews on their day</b><p class="note" style="margin:0 0 10px">${me0 ? (S.run === S.best ? 'Your longest yet.' : 'Well done.') : nm + ' reached it on ' + esc(dshort(M.d)) + '.'}</p><button type="button" class="btn n" data-msok>${me0 ? 'Keep going' : 'Nice'}</button></div>`; }
+    return `<a class="it card" href="#me/habits" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:12px"><span style="font-size:24px">🔥</span><span class="t" style="flex:1"><b>${me0 ? '' : nm + ': '}${S.run} review${S.run === 1 ? '' : 's'} on their day</b><small>${S.weeks} week${S.weeks === 1 ? '' : 's'} in a row · Best ${S.best}</small></span><span class="chev">›</span></a>`; }
+  /* My own tracker (Mockup 47): school topics, the student's own spacing, self-marked; an extra the student switches on */
+  const ownOn = k => !!k && (has('own') || (k.own || []).length) && window.TRK;
+  const ownList = k => (k.own || []).flatMap(T => (T.topics || []).map((x, i) => ({T, x, i, D: TRK.dueDates(x, T)}))).map(o => { const n = o.D.findIndex((d, j) => !(o.x.done || {})[j]); return Object.assign(o, {n, d: n < 0 ? null : o.D[n]}); });
+  const ownDue = k => !window.TRK ? [] : ownList(k).filter(o => o.d && o.d <= T());
+  function ownCard(k){ if(!ownOn(k) || isParent() && !(k.own || []).length) return ''; const L = ownList(k), due = L.filter(o => o.d && o.d <= T());
+    return `<div class="h2">My own tracker <em>school topics</em></div><div class="card">${due.map(o => `<a class="it" href="#me/own"><span class="t"><b>${esc(o.x.t)} · Review ${o.n + 1}</b><small>${esc(sub(o.T.sub))} · own · ARS + SRA</small></span><span class="tag am">Due</span></a>`).join('')}
+      <a class="it" href="#me/own"><span class="t"><b>${L.length ? L.length + ' topic' + (L.length === 1 ? '' : 's') : 'Add a school topic'}</b><small>${L.length ? 'Self-marked · never in your LHQ marks or streaks' : 'Spaced reviews for what you learn at school'}</small></span><span class="chev">›</span></a></div>`; }
+  function ownPage(){ const k = kid(); if(!k) return emptyNoKids(); if(!window.TRK) return '<p class="empty">Loading…</p>'; const L = ownList(k).sort((a, b) => (a.d || '9').localeCompare(b.d || '9')), cap = ((k.own || [])[0] || {}).cap || 4, me0 = !isParent();
+    return `<a class="crumb" href="#me/practice">‹ Practice</a><div class="ph"><div class="tt"><h1>My own tracker</h1><p>School topics · your own spacing · self-marked</p></div></div>
+      <div class="card">${L.map(o => `<div class="it"><span class="t"><b>${esc(o.x.t)} <span class="f-self">own</span></b><small>${esc(sub(o.T.sub))} · ${o.n < 0 ? 'all done ✓' : `Review ${o.n + 1} · ${o.d <= T() ? (o.d < T() ? 'was ' + dshort(o.d) : 'today') : dshort(o.d)}`}</small></span>${me0 && o.n >= 0 && o.d <= T() ? `<button type="button" class="btn sm n" data-ownmk="${esc(o.T.id)}|${o.i}|${o.n}">Self Mark</button>` : o.n >= 0 && o.d <= T() ? '<span class="tag am">Due</span>' : ''}</div>`).join('') || '<p class="empty">No school topics yet.</p>'}</div>
+      ${me0 ? `<div class="card pad"><label class="f" style="margin:0"><span>Most reviews in a day</span><select class="in" data-owncap>${[2, 3, 4, 5, 6].map(n => `<option value="${n}"${+cap === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label><p class="note" style="margin:6px 0 0">LHQ reviews always come first. Over the limit, your own move to the next free day.</p></div>
+      <button type="button" class="btn n full" data-ownadd>+ Add a school topic</button><p class="note">Self-marked, so it never changes your LHQ marks or streaks.</p>` : ''}`; }
+  function ownAdd(){ const k = kid(), subs = k.subjects.map(x => x.sub), P = (k.prog && k.prog.subs) || []; let sb = subs[0] || '', rv = 'lhq';
+    const tops = s0 => { const p = P.find(x => x.sub === s0); return p ? [...new Set(p.topics.map(x => x.tk).concat(p.notStarted || []))] : []; };
+    const draw = () => { const L = tops(sb); openSheet(`<div class="hx"><h3>Add a school topic</h3><button class="ib" data-close>✕</button></div>
+      <label class="f"><span>Subject</span><select class="in" id="owS">${subs.map(x => `<option${x === sb ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+      <label class="f"><span>Topic</span>${L.length ? `<select class="in" id="owT">${L.map(x => `<option>${esc(x)}</option>`).join('')}<option value="">My own topic…</option></select>` : ''}<input class="in" id="owT2" placeholder="Topic name" maxlength="100" style="${L.length ? 'display:none;margin-top:6px' : ''}"></label>
+      <label class="f"><span>Learnt at school on</span><input class="in" type="date" id="owD" value="${T()}" max="${T()}"></label>
+      <label class="f"><span>Spacing</span><select class="in" id="owR"><option value="lhq"${rv === 'lhq' ? ' selected' : ''}>LHQ's: 1, 3, 7, 14, 30, 60, 90 days</option><option value="short"${rv === 'short' ? ' selected' : ''}>Shorter: 1, 2, 4, 7, 14, 30 days</option><option value="own"${rv === 'own' ? ' selected' : ''}>My own</option></select></label>
+      ${rv === 'own' ? '<label class="f"><span>Days after, e.g. 1, 3, 7, 14</span><input class="in" id="owRc" placeholder="1, 3, 7, 14, 30"></label>' : ''}
+      <button type="button" class="btn n full" id="owGo">Add to my tracker</button>`);
+      const sh = document.getElementById('sheet'), t2 = sh.querySelector('#owT2'), sT = sh.querySelector('#owT');
+      sh.querySelector('#owS').onchange = e => { sb = e.target.value; draw(); }; sh.querySelector('#owR').onchange = e => { rv = e.target.value; draw(); };
+      if(sT) sT.onchange = () => { t2.style.display = sT.value ? 'none' : ''; };
+      sh.querySelector('#owGo').onclick = async () => { const tp = sT && sT.value ? sT.value : (t2.value || '').trim(), c = sh.querySelector('#owRc');
+        const body = {action: 'add', sub: sb, t: tp, s: sh.querySelector('#owD').value, rev: rv === 'own' ? String(c ? c.value : '').split(/[^0-9]+/).filter(Boolean).map(Number) : rv};
+        try{ await hub.api('owntrk', {method: 'POST', body: JSON.stringify(body)}); closeSheet(); toast('Added'); await fetchData(); }catch(e){ toast(e.message); } }; };
+    draw(); }
+  function ownMark(id, i, n){ const k = kid(), T0 = (k.own || []).find(x => x.id === id); if(!T0) return; const x = T0.topics[i];
+    openSheet(`<div class="hx"><h3>Self Mark</h3><button class="ib" data-close>✕</button></div><p class="sp">${esc(x.t)} · Review ${n + 1} · ${esc(sub(T0.sub))} · own</p>
+      <div class="cap">ARS</div><div class="f-mk2" style="margin-bottom:12px"><input class="in" id="omA" inputmode="decimal" aria-label="ARS marks"><span>/</span><input class="in" id="omAo" inputmode="decimal" placeholder="?" aria-label="ARS out of"><b></b></div>
+      <div class="cap">SRA</div><div class="f-mk2" style="margin-bottom:12px"><input class="in" id="omS" inputmode="decimal" aria-label="SRA marks"><span>/</span><input class="in" id="omSo" inputmode="decimal" value="10" aria-label="SRA out of"><b></b></div>
+      <button type="button" class="btn n full" id="omGo">Save · self-marked</button><label class="f" style="margin-top:12px"><span>Can't do it today? Move it to</span><input class="in" type="date" id="omTo" value="${new Date(Date.now() + 864e5 + 2 * 3600e3).toISOString().slice(0, 10)}"></label><button type="button" class="btn full" id="omMv">Move</button>`);
+    const v = id0 => (document.getElementById(id0) || {}).value, go = async body => { try{ await hub.api('owntrk', {method: 'POST', body: JSON.stringify(Object.assign({id, i, n}, body))}); closeSheet(); toast('Saved'); await fetchData(); }catch(e){ toast(e.message); } };
+    document.getElementById('omGo').onclick = () => go({action: 'mark', ars: v('omA'), arsOf: v('omAo'), sra: v('omS'), sraOf: v('omSo'), on: T()});
+    document.getElementById('omMv').onclick = () => go({action: 'move', to: v('omTo')}); }
   function secureCard(k){ const L = (k && k.secure) || []; if(!L.length) return ''; const by = {}; L.forEach(x => (by[x.sub] = by[x.sub] || []).push(esc(x.topic) + (x.self ? ' <span class="f-self">self-marked</span>' : '')));
     return `<div class="h2">Secure <em>${L.filter(x => !x.self).length}${L.some(x => x.self) ? ' · ' + L.filter(x => x.self).length + ' self-marked' : ''}</em></div><div class="card">${Object.entries(by).map(([sb, T]) => `<div class="it"><span class="f-mk ok">✓</span><span class="t"><b>${esc(sub(sb))}</b><small style="white-space:normal">${T.join(' · ')}</small></span></div>`).join('')}</div>`; }
   const progT = k => isParent() ? `${esc(firstN(k && k.name))}’s progress` : 'My progress';
@@ -348,7 +408,7 @@ window.FAM = (function(){
       <a class="it" href="#exams"><span class="t"><b>Exam timetable</b></span><span class="chev">›</span></a>
       <a class="it" href="#set/notifications"><span class="t"><b>Notifications</b></span><span class="chev">›</span></a>
       <a class="it" href="#me/callink"><span class="t"><b>Calendar link</b><small>Google Calendar or iPhone</small></span><span class="chev">›</span></a>
-      <a class="it" href="#set/appearance"><span class="t"><b>Appearance</b><small>Theme, colour, text size${isParent() ? '' : ', Lean or Full'}</small></span><span class="chev">›</span></a>
+      <a class="it" href="#set/appearance"><span class="t"><b>Appearance</b><small>Theme, colour, text size${isParent() ? '' : ', your extras'}</small></span><span class="chev">›</span></a>
       ${window.GATE && GATE.on('tcoord', HD.me()) ? `<a class="it" href="#me/concern"><span class="t"><b>Raise a concern</b><small>About tutoring · LHQ replies within 2 days</small></span><span class="chev">›</span></a>` : ''}
       <a class="it" href="tel:+265992525250"><span class="t"><b>Contact LHQ</b><small>0992 525 250</small></span><span class="chev">›</span></a></div>`;
   }
@@ -359,7 +419,7 @@ window.FAM = (function(){
   const hmNow = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   /* it opens once the day's first session has ended */
   const repOpen = k => !!(k && k.report && (k.report.sent || hmNow() >= (k.report.ses[0].e || '00:00')));
-  const repDue = k => !isParent() && repOpen(k) && !k.report.sent;
+  const repDue = k => false;   // the student's daily report is replaced by confirming each session (Mockup 47)
   const seed = rep => { const s0 = rep.sent || {}, ses = {}; rep.ses.forEach(x => { const a = (s0.ses || {})[x.sub] || {}; ses[x.sub] = {rate: a.rate || 0, prep: a.prep || '', conf: a.conf || 0, gb: !!a.gb, na: !!a.na, sra: !!a.sra}; });
     return {ses, wk: s0.wk ? s0.wk.a : '', note: s0.note || '', edit: false}; };
   const repReady = (rep, st) => rep.ses.every(x => { const a = st.ses[x.sub]; return a.rate && a.prep && a.conf; }) && (!rep.wk || st.wk);
@@ -388,7 +448,8 @@ window.FAM = (function(){
     if(!data || !opened || Date.now() - (data.at || 0) > 60000){ opened = true; fetchData(); }   /* always fresh when the app opens */
     if(!data) return emptyNoKids();
     if(sub0 === 'practice') return a1 === 'pack' ? takeHome() : practice();
-    if(sub0 === 'calendar') return calendar(a1);
+    if(sub0 === 'own') return ownPage();
+    if(sub0 === 'calendar') return !a1 || a1 === 'week' ? myWeek(route.args[2]) : calendar(a1);
     if(sub0 === 'needs' && window.FTRK){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + FTRK.bysPage(k); }
     if(sub0 === 'trk' && window.FTRK){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + FTRK.page(k, a1); }
     if(sub0 === 'mara' && window.MARA2) return MARA2.famPage('#me/calendar');
@@ -400,7 +461,7 @@ window.FAM = (function(){
     if(sub0 === 'more') return more();
     if(sub0 === 'concern' && window.TC) return TC.famPage((data.kids || []).map(k => k.name || k).filter(Boolean));
     if(sub0 === 'exams'){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + EXUI.myExams(choices(k), crumb('#me/progress', progT(kid())), !isParent()); }
-    if(sub0 === 'report') return report();
+    if(sub0 === 'report'){ location.replace('#me'); return ''; }
     if(sub0 === 'profile' && window.PROF){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + PROF.famPage(k, isParent() ? 'parent' : 'student', `<a class="crumb" href="#me/more">‹ More</a>`); }
     if(window.SX){ const k = kid(); if(k){
       if(sub0 === 'habits') return kidChips() + SX.habits(k);
@@ -442,6 +503,17 @@ const selfPc = (a, b) => a != null && a !== '' && +b > 0 ? Math.round(+a / +b * 
         if(!x.done) await hub.api('family', {method:'POST', body: JSON.stringify({action:'done', id: x.id, done: true})}).then(fetchData).catch(() => {}); };
       const del = sh.querySelector('#sfDel'); if(del) del.onclick = async () => { const j = await post({action: 'selfmark', id: x.id, sc: ''}, 'Removed'); if(j && window.closeSheet) closeSheet(); }; };
     draw(); }
+  /* after confirming (Mockup 47): how was it? optional, for the Tuition Coordinator only */
+  function howWas(id){ const e = kids().flatMap(k => k.sessions || []).find(x => x.id === id) || {}; let r = 0;
+    const draw = () => { openSheet(`<div class="hx"><h3>Confirmed ✓</h3><button class="ib" data-close>✕</button></div><p class="sp">${esc(sub(e.sub || ''))}${e.tutor ? ' · ' + esc(firstN(e.tutor)) : ''} · thanks</p>
+      <div class="cap">How was it? · optional</div><div style="display:flex;gap:6px;margin:6px 0 10px">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="btn${r === n ? ' n' : ''}" style="flex:1;justify-content:center" data-hwr="${n}">${n}</button>`).join('')}</div>
+      <textarea class="in" id="hwC" rows="3" maxlength="500" placeholder="Anything LHQ should know? (optional)"></textarea>
+      <button type="button" class="btn n full" id="hwGo" style="margin-top:10px">Send to the Tuition Coordinator</button><button type="button" class="btn full" data-close style="margin-top:8px">Skip</button>
+      <p class="note" style="margin-top:8px">Only the Tuition Coordinator reads ratings and comments.</p>`);
+      const sh = document.getElementById('sheet'), keep = () => (sh.querySelector('#hwC') || {}).value || '';
+      sh.querySelectorAll('[data-hwr]').forEach(b => b.onclick = () => { const c = keep(); r = +b.dataset.hwr; draw(); sh.querySelector('#hwC').value = c; });
+      sh.querySelector('#hwGo').onclick = async () => { const c = keep().trim(); if(!r && !c){ closeSheet(); return; } const j = await post({action: 'feedback', id, r: r || null, c}, 'Sent · thank you'); if(j) closeSheet(); }; };
+    draw(); }
   async function post(body, ok){
     try{ const j = await hub.api('family', {method:'POST', body: JSON.stringify(body)}); closeSheet(); toast(ok); await fetchData(); return j; }
     catch(e){ toast(e.message); }
@@ -475,7 +547,7 @@ const selfPc = (a, b) => a != null && a !== '' && +b > 0 ? Math.round(+a / +b * 
       try{ await ctx.save(ctx.mine.filter(m => !(m.code === code && m.ex === ex))); toast('Removed'); render(); }catch(e){ toast(e.message); } });
     document.querySelectorAll('[data-fkid]').forEach(b => b.onclick = () => { kidI = +b.dataset.fkid; write('lhq_family_kid', kidI); render(); });
     document.querySelectorAll('[data-fcf]').forEach(b => b.onclick = () => { const [a, ...r] = b.dataset.fcf.split(':'), id = r.join(':');
-      if(a === 'yes') post({action:'confirm', id}, 'Confirmed'); else notRight(id); });
+      if(a === 'yes') post({action:'confirm', id}, 'Confirmed').then(j => { if(j) howWas(id); }); else notRight(id); });
     document.querySelectorAll('[data-frep]').forEach(b => b.onclick = () => { const [a, ...r] = b.dataset.frep.split(':');
       post({action:'reply', id: r.join(':'), ok: a === 'ok'}, a === 'ok' ? 'Done' : 'Sent to LHQ'); });
     document.querySelectorAll('[data-fper]').forEach(b => b.onclick = () => { perSel = b.dataset.fper; render(); });
@@ -499,6 +571,9 @@ const selfPc = (a, b) => a != null && a !== '' && +b > 0 ? Math.round(+a / +b * 
     document.querySelectorAll('[data-ftell]').forEach(b => b.onclick = () => { const [d, sb, st] = b.dataset.ftell.split('|'); NT = {d, sub: sb, s: st, kind: 'abs', why: '', mins: 0, note: '', from: d, to: d}; tellSheet(); });
     document.querySelectorAll('[data-funtell]').forEach(b => b.onclick = () => post({action:'unnotice', st: kid().key, id: b.dataset.funtell}, 'Undone'));
     document.querySelectorAll('[data-fpkall]').forEach(b => b.onclick = () => { packAll = true; render(); });
+    document.querySelectorAll('[data-ownadd]').forEach(b => b.onclick = ownAdd);
+    document.querySelectorAll('[data-ownmk]').forEach(b => b.onclick = () => { const [id, i, n] = b.dataset.ownmk.split('|'); ownMark(id, +i, +n); });
+    document.querySelectorAll('[data-owncap]').forEach(sl => sl.onchange = async () => { try{ await hub.api('owntrk', {method: 'POST', body: JSON.stringify({action: 'cap', cap: +sl.value})}); toast('Saved'); await fetchData(); }catch(e){ toast(e.message); } });
     document.querySelectorAll('[data-pgtk]').forEach(b => b.onclick = () => { location.hash = '#me/topic/' + encodeURIComponent(b.dataset.pgtk) + '/' + encodeURIComponent(b.dataset.pgt); });
     document.querySelectorAll('[data-fsubsw]').forEach(sl => sl.onchange = () => { location.hash = '#me/subject/' + encodeURIComponent(sl.value); });
     document.querySelectorAll('[data-pgobj]').forEach(b => b.onclick = () => openSheet(`<div class="hx"><h3>${esc(b.textContent)}</h3><button class="ib" data-close>✕</button></div><p style="line-height:1.6">${esc(b.dataset.pgobj)}</p>`));
@@ -564,7 +639,7 @@ const selfPc = (a, b) => a != null && a !== '' && +b > 0 ? Math.round(+a / +b * 
     const pages = [['#me','Home'],['#me/practice','Practice','sras ars take-home'],['#me/calendar','Calendar','month'],['#me/progress', 'Progress','marks targets sessions'],['#me/exams', me0 ? 'Exams' : 'My exams','timetable papers'],['#me/review','Review','week month term year went well lagged'],['#me/school','School results','mid-term end of term grades']]
       .concat(me0 ? [['#me/payments','Payments','invoices receipts statement balance next payment']] : [['#me/report','Today\'s report','daily'],['#me/reminders','Reminders','sra hour'],['#me/sharing','Sharing','tutors see']])
       .concat(me0 ? [] : [has('focus') && ['#me/focus','Focus','timer pomodoro'], has('habits') && ['#me/habits','Habits'], has('plan') && ['#me/day','Day · Plan my day','schedule'], has('plan') && ['#me/week','My week','schedule blocks activities'], has('plan') && ['#me/year','Year'], ['#me/school','School results','marks report']].filter(Boolean))
-      .concat([['#set/appearance','Appearance','theme dark colour text size lean full'],['#set/notifications','Notifications','quiet hours']]);
+      .concat([['#set/appearance','Appearance','theme dark colour text size extras focus habits'],['#set/notifications','Notifications','quiet hours']]);
     G.push({g: 'Pages', items: pages.map(([h, t, kw]) => ({t, k: kw || '', href: h}))});
     return G.filter(g => g.items.length);
   }
@@ -575,10 +650,10 @@ const selfPc = (a, b) => a != null && a !== '' && +b > 0 ? Math.round(+a / +b * 
     return `${crumb('#me/more', 'More')}<div class="ph"><div class="tt"><h1>Calendar link</h1><p>Google Calendar or iPhone</p></div></div>
       <div class="card">${row(isParent() ? 'Sessions and make-ups' : 'LHQ sessions and make-ups', isParent() ? 'Every child' : '', '<span>🔒</span>')}
         ${isParent() ? row('Assessments', '', sw(I.as, 'as')) + row('Payment dates', 'Invoices with a balance', sw(I.pay, 'pay')) + row('Study blocks', 'Their own', '<span class="note">🔒 private</span>')
-          : row('SRA days', 'Do on, ARS then SRA', sw(I.sra, 'sra')) + row('Assessments', '', sw(I.as, 'as')) + row('My blocks and activities', 'Only in your own calendar', sw(I.blk, 'blk')) + row('My dates', '', sw(I.dt, 'dt'))}</div>
+          : row('SRA days', 'Do on, ARS + SRA', sw(I.sra, 'sra')) + row('Assessments', '', sw(I.as, 'as')) + row('My blocks and activities', 'Only in your own calendar', sw(I.blk, 'blk')) + row('My dates', '', sw(I.dt, 'dt'))}</div>
       <a class="btn n full" href="${'webcal://' + location.host + (c.link || '')}">Add to Google Calendar</a>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1" data-fcallink>Copy the link</button><button class="btn" style="flex:1" data-fcalnew>New link</button></div>
       `;
   }
-  return {kid: () => kid(), kidOf: key => kids().find(k => k.key === key) || null, saveCache: () => write(CK, data), page, bind, bell, refresh: fetchData, mineCtx, steps, comingOf, sub, sesTell, full, has, FEAT, searchGroups};
+  return {kid: () => kid(), kidOf: key => kids().find(k => k.key === key) || null, saveCache: () => write(CK, data), page, bind, bell, refresh: fetchData, mineCtx, steps, comingOf, sub, sesTell, full, has, FEAT, featSheet, searchGroups};
 })();

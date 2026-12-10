@@ -60,3 +60,25 @@ export function ownMarks(sras) {
   const L = (sras || []).filter(x => x.self);
   return { n: L.length, aS: avg(L.map(x => pcOf(x.self.sc, x.self.mx))), aA: avg(L.map(x => x.self.na ? null : pcOf(x.self.ars, x.self.ao))) };
 }
+
+/* Streaks (Mockup 47, decided 10 Dec). Both count LHQ's real habit, not opening the app.
+   Review streak: reviews in a row (by their day) handed in on time with the ARS and the SRA. Excused late reasons and dates the
+   tutor moved count as on time (the schedule already says so); a review not yet past its hand-in day waits; Self Mark and reviews
+   done at home don't count. Weekly streak: finished weeks in a row where every review due was done on time; weeks with nothing
+   due (holidays) pause it. Best kept; milestones at 5, 10, 25 and 50 reviews with the day each was reached. */
+const MILES = [5, 10, 25, 50];
+const monday = d => { const x = new Date(d + "T12:00:00Z"), w = (x.getUTCDay() + 6) % 7; x.setUTCDate(x.getUTCDate() - w); return x.toISOString().slice(0, 10); };
+export function streaks(S, t) {
+  const L = (S || []).filter(x => x && !x.pack && !x.runup && x.doOn && x.doOn <= t && !(x.handed && x.handed.self))
+    .map(x => { const done = x.status === "in"; const ok = done && x.onTime && !(x.handed && x.handed.na);
+      const wait = !done && x.due && x.due >= t; return { d: x.doOn, ok, wait }; })
+    .filter(x => !x.wait).sort((a, b) => a.d.localeCompare(b.d));
+  let run = 0, best = 0; const ms = [];
+  L.forEach(x => { if (x.ok) { run++; if (run > best) best = run; if (MILES.includes(run) && !ms.some(m => m.n === run)) ms.push({ n: run, d: x.d }); } else run = 0; });
+  /* weeks: finished ones only (the week before this one and earlier) */
+  const thisW = monday(t), W = new Map(); L.forEach(x => { const w = monday(x.d); if (w >= thisW) return; const o = W.get(w) || { ok: 0, n: 0 }; o.n++; if (x.ok) o.ok++; W.set(w, o); });
+  const weeks = []; let wrun = 0, wbest = 0;
+  for (let i = 52; i >= 1; i--) { const x = new Date(thisW + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - 7 * i); const w = x.toISOString().slice(0, 10), o = W.get(w);
+    const s = !o ? "p" : o.ok === o.n ? "y" : "n"; if (s === "y") { wrun++; if (wrun > wbest) wbest = wrun; } else if (s === "n") wrun = 0; weeks.push(s); }
+  return { run, best, weeks: wrun, wbest, last12: weeks.slice(-12), ms: ms.filter(m => m.n <= best) };
+}

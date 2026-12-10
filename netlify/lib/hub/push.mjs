@@ -28,13 +28,16 @@ import { txt0 } from "./tc.mjs";
 export const PUSH_KINDS = {
   tutor: [["ann", "Announcements"], ["job", "Jobs given to you"], ["cal", "Calendar invites and leave"], ["notice", "Absent or late"], ["decided", "Make-ups and requisitions decided"], ["dispute", "Not right on a session"], ["report", "Daily report"]],
   staff: [["ann", "Announcements"], ["fb", "App problems"], ["rep", "Reports that need you"], ["job", "Jobs given and ticked"], ["cal", "Calendar invites and leave"], ["notice", "Absent or late today"], ["settle", "To settle"], ["confirm", "Make-ups to confirm"], ["req", "Requisitions to approve"]],
-  family: [["ann", "Announcements from LHQ"], ["sreport", "Today's report"], ["sra", "Reviews"], ["change", "Session changes"], ["answer", "Your tutor answered"]],
+  family: [["reviews", "Reviews"], ["sessions", "Sessions"], ["lhq", "From LHQ"]],   // 3 kinds (Mockup 47); the senders' own kinds map onto them (FAMK)
 };
-export const URGENT = new Set(["notice", "change", "dispute", "settle"]);   // these come at once even with the morning summary
+export const URGENT = new Set(["notice", "change", "dispute", "settle"]);
+/* families: the kind each message counts as; and at most a few a day (cap, 3 to start); session messages always come */
+export const FAMK = { sra: "reviews", reviews: "reviews", change: "sessions", sessions: "sessions", sreport: "sessions", ann: "lhq", answer: "lhq", lhq: "lhq" };
+const capFree = k => URGENT.has(k) || FAMK[k] === "sessions";   // these come at once even with the morning summary
 export let pushSender = null;
 export const _setPushSender = f => { pushSender = f; };
 export const vapidKeys = () => ({ pub: envGet("LHQ_VAPID_PUBLIC") || "", priv: envGet("LHQ_VAPID_PRIVATE") || "" });
-export const kindsFor = p => (staff(p) ? PUSH_KINDS.staff : []).concat(isTutor(p) ? PUSH_KINDS.tutor.filter(k => !(staff(p) && ["notice", "job", "cal", "ann"].includes(k[0]))) : []).concat(p.role === "student" || p.role === "parent" ? PUSH_KINDS.family.filter(k => !(p.role === "parent" && k[0] === "sreport")) : []);
+export const kindsFor = p => (staff(p) ? PUSH_KINDS.staff : []).concat(isTutor(p) ? PUSH_KINDS.tutor.filter(k => !(staff(p) && ["notice", "job", "cal", "ann"].includes(k[0]))) : []).concat(p.role === "student" || p.role === "parent" ? PUSH_KINDS.family : []);
 export const mwHM = () => { const d = new Date(Date.now() + TZ_MS); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
 export const inQuiet = (q, t = mwHM()) => { const [a, b] = q || ["21:00", "07:00"]; return a <= b ? t >= a && t < b : t >= a || t < b; };
 export async function sendPush(sub, payload) {
@@ -47,17 +50,20 @@ export async function sendPush(sub, payload) {
 export async function pushTo(ids, kind, msg, opts = {}) {
   if (inSbx()) return 0;
   ids = [...new Set((ids || []).filter(Boolean))]; if (!ids.length) return 0;
-  const all = (await store().get("kv/lhq_push", { type: "json" })) || {}, gone = {}, hold = {}; let n = 0;
+  const all = (await store().get("kv/lhq_push", { type: "json" })) || {}, gone = {}, hold = {}, cnt = {}; let n = 0;
   for (const id of ids) {
     const P = all[id]; if (!P || !(P.subs || []).length) continue;
-    const pr = P.prefs || {}; if ((pr.off || {})[kind]) continue;
-    if (!opts.now && (inQuiet(pr.quiet) || (pr.summary && !URGENT.has(kind)))) { (hold[id] = hold[id] || []).push(Object.assign({ kind, at: Date.now() }, msg)); continue; }
+    const pr = P.prefs || {}, fk = FAMK[kind]; if ((pr.off || {})[kind] || (fk && P.fam && (pr.off || {})[fk])) continue;
+    const day = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10), sent = P.sent && P.sent.d === day ? P.sent.n : 0, cap = P.fam && fk && !capFree(kind) && sent >= (+pr.cap > 0 ? +pr.cap : 3);
+    if (!opts.now && (inQuiet(pr.quiet) || (pr.summary && !URGENT.has(kind)) || cap)) { (hold[id] = hold[id] || []).push(Object.assign({ kind, at: Date.now() }, msg)); continue; }
+    if (P.fam && fk) (cnt[id] = { d: day, n: sent + 1 });
     for (const sub of P.subs) {
       try { await sendPush({ endpoint: sub.endpoint, keys: sub.keys }, Object.assign({ tag: kind }, msg)); n++; }
       catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) (gone[id] = gone[id] || []).push(sub.endpoint); else console.error("push", e && e.statusCode, e && e.body); }
     }
   }
-  if (Object.keys(gone).length || Object.keys(hold).length) await writeKv("lhq_push", old => { const o = Object.assign({}, old);
+  if (Object.keys(gone).length || Object.keys(hold).length || Object.keys(cnt).length) await writeKv("lhq_push", old => { const o = Object.assign({}, old);
+    Object.entries(cnt).forEach(([id, c]) => { if (o[id]) o[id] = Object.assign({}, o[id], { sent: c }); });
     Object.entries(gone).forEach(([id, L]) => { if (o[id]) o[id] = Object.assign({}, o[id], { subs: (o[id].subs || []).filter(s => !L.includes(s.endpoint)) }); });
     Object.entries(hold).forEach(([id, L]) => { if (o[id]) o[id] = Object.assign({}, o[id], { q: (o[id].q || []).concat(L).slice(-30) }); });
     return o; });
@@ -85,7 +91,7 @@ export async function pushRoute(req, me) {
   const b = await req.json().catch(() => ({}));
   if (b.action === "subscribe") {
     const sub = b.sub || {}; if (!/^https:\/\//.test(String(sub.endpoint || "")) || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return fail("That device couldn't be added.");
-    await writeKv("lhq_push", old => { const o = Object.assign({}, old), P = Object.assign({ subs: [] }, o[me.id]);
+    await writeKv("lhq_push", old => { const o = Object.assign({}, old), P = Object.assign({ subs: [] }, o[me.id], { fam: me.role === "student" || me.role === "parent" });
       P.subs = (P.subs || []).filter(s => s.endpoint !== sub.endpoint).concat([{ endpoint: sub.endpoint, keys: { p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth) }, ua: String(b.ua || "").slice(0, 120), at: Date.now() }]).slice(-8);
       o[me.id] = P; return o; });
     return json({ ok: true });
@@ -97,7 +103,8 @@ export async function pushRoute(req, me) {
   if (b.action === "prefs") {
     const mine = new Set(kindsFor(me).map(k => k[0])), off = {}; Object.entries(b.off || {}).forEach(([k, v]) => { if (mine.has(k) && v) off[k] = true; });
     const hm = v => /^\d{2}:\d{2}$/.test(String(v || "")) ? v : null, qt = Array.isArray(b.quiet) && hm(b.quiet[0]) && hm(b.quiet[1]) ? [b.quiet[0], b.quiet[1]] : ["21:00", "07:00"];
-    await writeKv("lhq_push", old => { const o = Object.assign({}, old); o[me.id] = Object.assign({ subs: [] }, o[me.id], { prefs: Object.assign({}, (o[me.id] || {}).prefs, { off, quiet: qt, summary: !!b.summary }) }); return o; });
+    const cap = [2, 3, 4, 5].includes(+b.cap) ? +b.cap : 3;
+    await writeKv("lhq_push", old => { const o = Object.assign({}, old); o[me.id] = Object.assign({ subs: [] }, o[me.id], { fam: me.role === "student" || me.role === "parent", prefs: Object.assign({}, (o[me.id] || {}).prefs, { off, quiet: qt, summary: !!b.summary, cap }) }); return o; });
     return json({ ok: true });
   }
   if (b.action === "rem") {   // a student's reminder hours: SRA days (always on; the hour can change), study blocks (can be off)
@@ -141,10 +148,11 @@ export async function pushTick(context, at = Date.now()) {
   if (top && sraNow.length) {
     await import("../../../site/sra.js"); const SR = await sraSetup(globalThis.SRA);
     const logs = (await store().get("kv/lhq_logs", { type: "json" })) || {}, E = Object.values(logs.e || {}).filter(e => e && !e.x), done = (await store().get("kv/lhq_sradone", { type: "json" })) || {};
-    const L = SR.build(S.items(await getCards(), t, 45).map(it => ({ k: it.k, days: it.days, a: it.pa, b: it.b, st: it.st, sub: it.sub, periods: it.periods, x: it.x })), E, t)
+    const ALL = SR.build(S.items(await getCards(), t, 45).map(it => ({ k: it.k, days: it.days, a: it.pa, b: it.b, st: it.st, sub: it.sub, periods: it.periods, x: it.x })), E, t), PG = await import("./progress.mjs");
+    const L = ALL
       .filter(x => x.doOn === t && !done[[x.k, x.topic, x.stage].join("|")] && (x.pack ? x.pack.on < t : x.given && x.status !== "in"));
     for (const r of sraNow) { const mine = L.filter(x => nk(x.st) === nk(r.name)); if (!mine.length) continue;
-      await once(`${t}|${r.person_id}|sra`, () => pushTo([r.person_id], "sra", { title: mine.length === 1 ? `${mine[0].topic} · ${mine[0].label || "Review " + (mine[0].stage + 1)} today` : `${mine.length} reviews today`, body: [...new Set(mine.map(x => x.sub))].join(", "), url: mine.some(x => x.pack) ? "/#me/practice/pack" : "/#me/practice" })); }
+      await once(`${t}|${r.person_id}|sra`, () => pushTo([r.person_id], "sra", { title: mine.length === 1 ? `${mine[0].topic} · ${mine[0].label || "Review " + (mine[0].stage + 1)} today` : `${mine.length} reviews today`, body: [...new Set(mine.map(x => x.sub))].join(", ") + ((sk => sk.run >= 3 ? ` · keep your 🔥 ${sk.run} going` : "")(PG.streaks(ALL.filter(x => nk(x.st) === nk(r.name)), t))), url: mine.some(x => x.pack) ? "/#me/practice/pack" : "/#me/practice" })); }
     /* follow-ups: the day before and the day itself, until a result closes them (retest mark, or the next SRA on the topic) */
     const FU = Object.values((await store().get("kv/lhq_fu", { type: "json" })) || {}).filter(f => f && !f.x && (f.by === t || f.by === S.addDays(t, 1)) && !(f.act === "retest" ? f.res : E.some(e => e.ty === "r" && e.k === f.k && nk(e.tk) === nk(f.tk) && e.d > f.set && e.h !== "m" && e.sc !== "" && e.sc != null)));
     const FUN = { retest: "Retest", reteach: "Reteach", take: "Reviews at home", recall: "Recall practice", qs: "Practice questions", extra: "Extra review" };   // a tutor's own intervention carries its name in lab
@@ -168,7 +176,7 @@ export async function pushTick(context, at = Date.now()) {
       }
     }
   }
-  if (top && h >= 8 && h <= 19 && students.length) {
+  if (false && top && h >= 8 && h <= 19 && students.length) {   // the student's daily report is replaced by session confirmation (Mockup 47)
     const sr = (await store().get("kv/lhq_sreports", { type: "json" })) || {}, now = h * 60 + mw.getUTCMinutes();
     for (const r of students) {
       const L = S.sessions(await getCards(), t, t, { student: r.name }).filter(e => e.e); if (!L.length || ((sr[nk(r.name)] || {})[t])) continue;

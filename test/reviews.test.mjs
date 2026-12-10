@@ -58,3 +58,17 @@ test("progress: Taught and Secure against the syllabus; averages from tutor mark
   assert.equal(P.topics.find(x => x.tk === "Loci").own, true, "not in the syllabus: listed, left out of the %");
   assert.equal(P.topics.find(x => x.tk === "Indices").st, "secure");
 });
+
+test("streaks: reviews on their day in a row, and finished weeks with every review on time; holidays pause", () => {
+  const r = (d, ok, o = {}) => Object.assign({ doOn: d, due: d, status: ok === "wait" ? "upcoming" : ok == null ? "late" : "in", onTime: ok === true, handed: ok === true || ok === false ? { sc: 8, mx: 10, ars: 7, ao: 10 } : null }, o);
+  const S = [r("2026-11-02", true), r("2026-11-03", true), r("2026-11-04", false), r("2026-11-05", true), r("2026-11-06", true),
+    /* a holiday week with nothing due */ r("2026-11-23", true), r("2026-11-24", true), r("2026-11-25", true),
+    r("2026-11-26", true, { handed: { sc: 8, mx: 10, na: 1 } }), r("2026-11-30", true), r("2026-12-01", true), r("2026-12-02", true),
+    r("2026-12-03", true, { pack: { on: "2026-12-03" } }), r("2026-12-09", "wait", { due: "2026-12-10" }), r("2026-12-07", true), r("2026-12-08", true), r("2026-12-09", true)];
+  const X = PG.streaks(S, "2026-12-10");
+  assert.equal(X.run, 6, "after the no-ARS review: 30 Nov, 1, 2, 7, 8, 9 Dec (the review done at home doesn't count; one still waiting doesn't break it)");
+  assert.equal(X.best, 6);
+  assert.equal(X.weeks, 1, "only the week of 30 Nov is fully on time among finished weeks after the break");
+  assert.deepEqual(X.last12.slice(-5), ["n", "p", "p", "n", "y"], "2 Nov had a late one; 9 and 16 Nov nothing due (paused, not broken); 23 Nov had a review with no ARS; 30 Nov all on time");
+  assert.deepEqual(X.ms.map(m => m.n), [5]);
+});

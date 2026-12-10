@@ -120,7 +120,7 @@ window.SPLAN = (function(){
     const rmg = document.querySelector('[data-sprmg]'); if(rmg) rmg.onclick = () => { prev.e = it.e; PM.items.splice(PM.items.indexOf(it), 1); closeSheet(); render(); };
   }
   const rulesSheet = () => openSheet(`<div class="hx"><h3>How Plan my day chooses</h3><button class="ib" data-close>✕</button></div><p class="sp">From your SRA tracker, in this order</p>
-    <div class="card">${[['SRAs due today','ARS then SRA · 15 min each'],['SRAs not done on their day','15 min each'],['An assessment in the next 2 days','30 min on its topics'],['A topic dropping','latest SRA mark 10 points or more below the first · one focus round'],['A follow-up from your tutor','retest or take-home sheets · the day before and the day itself'],['Wrap up','10 min']].map((x, i) => `<div class="it"><span class="f-mk">${i + 1}</span><span class="t"><b>${x[0]}</b><small>${x[1]}</small></span></div>`).join('')}</div>
+    <div class="card">${[['SRAs due today','ARS + SRA · 15 min each'],['SRAs not done on their day','15 min each'],['An assessment in the next 2 days','30 min on its topics'],['A topic dropping','latest SRA mark 10 points or more below the first · one focus round'],['A follow-up from your tutor','retest or take-home sheets · the day before and the day itself'],['Wrap up','10 min']].map((x, i) => `<div class="it"><span class="f-mk">${i + 1}</span><span class="t"><b>${x[0]}</b><small>${x[1]}</small></span></div>`).join('')}</div>
     <p class="note">Your Study and Revision blocks fill first, then free time from 14:00 (after school) to 21:00. Never over school, activities, LHQ sessions or the 30 min after an activity.</p>`);
 
   /* ---------- a block: its steps (study and revision), or its details ---------- */
@@ -135,7 +135,7 @@ window.SPLAN = (function(){
     const P = autoPlan(k, d).filter(x => x.blk === b.id), dn = rd('lhq_steps', {}), key = i => d + '|' + b.id + '|' + i;
     const S = (k.sras || []);
     return head + `<div class="card">${P.map((x, i) => { const s = x.kind === 'sra' ? S.find(y => y.id === x.ref) : null;
-      return `<div class="it"><span class="t"><b>${esc(x.label.replace(/^ARS \+ SRA: /, ''))}</b><small>${x.s}–${x.e}${x.sub ? ' · ' + esc(x.sub) : ''}${x.kind === 'sra' ? ' · ARS first, then the SRA' : ''}</small></span>${s && window.FAM ? FAM.steps(s) : `<button class="sp-tk ${dn[key(i)] ? 'on' : ''}" data-sptk="${key(i)}" aria-label="Done">${dn[key(i)] ? '✓' : ''}</button>`}</div>`; }).join('') || '<p class="empty">Nothing due. Use it for revision of your choice.</p>'}</div>
+      return `<div class="it"><span class="t"><b>${esc(x.label.replace(/^ARS \+ SRA: /, ''))}</b><small>${x.s}–${x.e}${x.sub ? ' · ' + esc(x.sub) : ''}${x.kind === 'sra' ? ' · ARS + SRA' : ''}</small></span>${s && window.FAM ? FAM.steps(s) : `<button class="sp-tk ${dn[key(i)] ? 'on' : ''}" data-sptk="${key(i)}" aria-label="Done">${dn[key(i)] ? '✓' : ''}</button>`}</div>`; }).join('') || '<p class="empty">Nothing due. Use it for revision of your choice.</p>'}</div>
       ${P.length ? (f => f ? `<a class="btn n full" href="#me/focus/${f.kind === 'sra' ? encodeURIComponent(f.ref) : 'blk:' + b.id}">Start focus · ${esc(f.label.replace(/^ARS \+ SRA: |^Focus: /, ''))}</a>` : '')(P.find((x, i) => x.kind !== 'wrap' && !(x.kind === 'sra' ? (S.find(y => y.id === x.ref) || {}).done : dn[key(i)]))) : ''}
       `;
   }
