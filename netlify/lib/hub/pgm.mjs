@@ -140,7 +140,11 @@ export async function syncClasses() {
   if (Object.keys(out).length) await writeKv("lhq_classes", o => Object.assign({}, o, out));
 }
 /* a receipt for a request was saved: refresh the classes (called from the document save) */
-export async function afterDocs(docs) { if ((docs || []).some(d => d && d.preq)) await syncClasses().catch(e => console.error("pgm classes", e)); }
+export async function afterDocs(docs) { if (!(docs || []).some(d => d && d.preq)) return;
+  await syncClasses().catch(e => console.error("pgm classes", e));
+  /* a Study Tracker user whose place is paid: a full LHQ account */
+  const R = await reqsKv(), all = await docsAll(), keys = [...new Set(Object.values(R).filter(r => r && r.key && reqState(r, all).s === "paid").map(r => r.key))];
+  if (keys.length) await (await import("./join.mjs")).becameLhq(keys).catch(e => console.error("trk to lhq", e)); }
 
 /* the notice to LHQ parents (Mockup 44 frame 1): once per run when booking opens, only where it fits, not while a payment is
    overdue, and not if they've switched off LHQ programmes. Called from the 9am push run. */

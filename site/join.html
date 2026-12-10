@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LHQ Study Tracker · join</title>
+<link rel="icon" href="icon-32.png"><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--a:#073763;--on:#fff;--gold:#f4b223;--ink:#14213d;--mu:#6b7585;--ln:#e4e7ec;--ln2:#eef0f3;--bg:#f5f6f8;--sf:#fff;--sf2:#eef1f5;--am:#7a5400;--amb:#fdf3d9;--bl:#1f4aa8;--blb:#e8eefb;--rd:#a1261b;--rdb:#fdecea;--ok:#1d6b3f;--okb:#e6f4ec}
+@media(prefers-color-scheme:dark){:root{--a:#f4b223;--on:#14213d;--ink:#e8edf4;--mu:#93a0b3;--ln:#253246;--ln2:#1f2a3a;--bg:#0d1420;--sf:#141d2b;--sf2:#1c2738;--am:#f4c35a;--amb:#3a2e12;--bl:#9db8f5;--blb:#18264a;--rd:#f3a69e;--rdb:#3a1714;--ok:#8fd6ad;--okb:#163223}}
+*{box-sizing:border-box}body{margin:0;font:14.5px/1.45 Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+h1{font-size:24px;margin:6px 0 2px;color:var(--a)}.sub{color:var(--mu);margin:0 0 12px;font-size:13.5px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--ln);border-radius:11px;background:var(--sf);font:inherit;color:var(--ink)}label.f{display:block;font-size:12px;font-weight:800;color:var(--mu);margin:10px 0 4px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;overflow:hidden;margin:0 0 10px}.ss{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--ln2)}.card>.ss:first-child{border-top:0}.ss .t{flex:1;min-width:0}.ss .t b{display:block;cursor:pointer;overflow-wrap:anywhere}.ss .t small{display:block;color:var(--mu);font-size:12.5px}.ss .cb{width:22px;height:22px}.ss.off .t{opacity:.5}
+.h2{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);margin:14px 2px 6px}
+.tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--sf2);color:var(--mu);white-space:nowrap}.tag.am{background:var(--amb);color:var(--am)}.tag.bl{background:var(--blb);color:var(--bl)}
+.warn{border-left:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--sf));padding:9px 11px;border-radius:9px;font-size:13px;margin:8px 0}
+.btn{border:0;border-radius:11px;padding:11px 16px;font:inherit;font-weight:800;cursor:pointer;background:var(--a);color:var(--on)}.btn.g{background:var(--sf);color:var(--ink);border:1px solid var(--ln)}.btn.full{width:100%}
+.ok{background:var(--okb);border-radius:14px;padding:16px;text-align:center;color:var(--ok)}.ok b{display:block;font-size:19px;margin-bottom:6px}
+.empty{color:var(--mu);text-align:center;padding:24px 10px}.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:520px){.r2{grid-template-columns:1fr}}
+.link{background:none;border:0;color:var(--a);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0}
+.w{max-width:560px;margin:0 auto;padding:18px 16px 60px}header{display:flex;align-items:center;gap:10px;margin-bottom:6px}header img{height:34px}
+.sub{color:var(--mu);margin:0 0 14px;font-size:13.5px}.pad{padding:14px 16px}.it{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--ln2)}.it:first-of-type{border-top:0}.it .t{flex:1;min-width:0}.it small{display:block;color:var(--mu);font-size:12.5px}
+.cap{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);margin:0 0 4px}label.f{display:block;margin:10px 0 0}label.f span{display:block;font-size:12px;font-weight:800;color:var(--mu);margin-bottom:4px}
+.note{color:var(--mu);font-size:13px}.acts{display:flex;gap:8px;margin-top:14px}.acts .btn{flex:1}.tag.ok{background:var(--okb);color:var(--ok)}.tag.rd{background:color-mix(in srgb,var(--rd) 14%,transparent);color:var(--rd)}
+.hero{text-align:center;padding:6px 4px 2px}.hero b{display:block;font-size:22px;line-height:1.25;margin:8px 0;color:var(--a)}.hero p{color:var(--mu);margin:0 auto 6px;max-width:340px;line-height:1.5}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.feat div{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;font-size:13px}.feat b{display:block;font-size:13.5px}.feat span{color:var(--mu)}
+.ck{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;font-size:13.5px;line-height:1.45}.ck input{width:20px;height:20px;flex:none;margin-top:1px}
+.full{width:100%}
+</style></head><body><div class="w"><header><img src="logo.png" alt="LHQ Learning Solutions"></header><div id="app"><p class="empty">Loading…</p></div></div>
+<script>
+/* LHQ Study Tracker · join (Mockup 41 frame 2, approved 9 Dec 2026; changed 10 Dec): only through a friend's invite or an LHQ link.
+   Year 7 and up; a parent's or guardian's phone number and a tick that they know. Served by /api/hub/join. */
+(function(){
+  const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const code = location.hash.slice(1).replace(/[^A-Za-z0-9-]/g, '').toUpperCase();
+  const api = async (q, body) => { const r = await fetch('/api/hub/join' + q, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {}); const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || 'Something went wrong. Try again.'); return j; };
+  let D = null, step = 0;
+  const warn = (m) => { let w = $('jw'); if(!w){ w = document.createElement('div'); w.id = 'jw'; w.className = 'warn'; $('jform').prepend(w); } w.textContent = m; w.scrollIntoView({block: 'center'}); };
+  function draw(){
+    if(step === 0){ $('app').innerHTML = `<div class="hero">${D.by ? `<span class="tag" style="background:var(--blb);color:var(--bl)">Invited by ${esc(D.by)}</span>` : ''}<b>Your revision, planned for you</b><p>LHQ Study Tracker tells you what to review each day, so topics stick before exams. Free for Cambridge students, Year 7 to 13.</p></div>
+      <div class="feat"><div><b>Today’s reviews</b><span>What to revise, every day</span></div><div><b>Your own spacing</b><span>Or a daily limit in exam weeks</span></div><div><b>Focus timer</b><span>25 or 50 minute rounds</span></div><div><b>Exam countdown</b><span>From your real exam dates</span></div></div>
+      <button class="btn full" id="go">Create my free account</button><p class="note" style="text-align:center">Already have an account? <a href="index.html">Sign in</a></p>`;
+      $('go').onclick = () => { step = 1; draw(); }; return; }
+    $('app').innerHTML = `<h1>Create your account</h1><p class="sub">${D.by ? 'Invited by ' + esc(D.by) : 'LHQ Study Tracker · free'}</p>
+      <div class="card pad" id="jform"><label class="f"><span>Your name and surname</span><input id="jn" autocomplete="name" maxlength="80"></label>
+        <label class="f"><span>Year</span><select id="jy"><option value="">Choose…</option>${D.years.map(y => `<option>${esc(y)}</option>`).join('')}</select></label>
+        <label class="f"><span>School</span><input id="js" maxlength="80"></label>
+        <label class="f"><span>Your phone (WhatsApp) · optional</span><input id="jp" inputmode="tel" autocomplete="tel" maxlength="40"></label>
+        <label class="f"><span>Parent or guardian</span><input id="jpn" maxlength="80" placeholder="Their name"></label>
+        <label class="f"><span>Their phone</span><input id="jpp" inputmode="tel" maxlength="40"></label>
+        <label class="ck"><input type="checkbox" id="jc"><span>My parent or guardian knows I’m joining the LHQ Study Tracker.</span></label>
+        <label class="f"><span>Password</span><input id="jw1" type="password" autocomplete="new-password" maxlength="200"></label>
+        <label class="f"><span>The password again</span><input id="jw2" type="password" autocomplete="new-password" maxlength="200"></label>
+        <p class="note">At least 8 characters, with a number or a symbol. LHQ keeps your name, Year, school, phone numbers and the topics you add, only to run your tracker. LHQ doesn’t contact you or your family unless you ask.</p>
+        <button class="btn full" id="jgo" style="margin-top:6px">Create account</button></div>`;
+    $('jgo').onclick = async () => { const v = id => $(id).value.trim();
+      if(!v('jn').includes(' ')) return warn('Write your first name and surname.'); if(!v('jy')) return warn('Pick your Year.');
+      if(v('jpp').replace(/\D/g, '').length < 9) return warn('Add your parent’s or guardian’s phone number.'); if(!$('jc').checked) return warn('Tick that your parent or guardian knows.');
+      if($('jw1').value !== $('jw2').value) return warn('The two passwords are different.');
+      $('jgo').disabled = true;
+      try{ const j = await api('', {c: code, name: v('jn'), year: v('jy'), school: v('js'), phone: v('jp'), pname: v('jpn'), pphone: v('jpp'), consent: $('jc').checked, password: $('jw1').value});
+        try{ localStorage.setItem('lhq_session', JSON.stringify({token: j.token, me: j.me, keep: true, expires: j.expires || null})); }catch(e){}
+        $('app').innerHTML = `<div class="ok"><b>You’re in</b>Your username is <b style="display:inline;font-size:inherit">${esc(j.username)}</b>. Sign in with it, or your email once you add one, and your password.</div><a class="btn full" href="index.html#me/own" style="display:block;text-align:center;margin-top:12px;text-decoration:none">Open my tracker</a>`; }
+      catch(e){ $('jgo').disabled = false; warn(e.message); } }; }
+  if(!code){ $('app').innerHTML = '<p class="empty">Join through a friend’s invite or an LHQ link.</p>'; return; }
+  api('?c=' + encodeURIComponent(code)).then(j => { D = j; draw(); }).catch(e => { $('app').innerHTML = `<p class="empty">${esc(e.message)}</p>`; });
+})();
+</script></body></html>

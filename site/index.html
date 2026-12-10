@@ -70,6 +70,7 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script>LHQ_S('stuview')</script>
 <script>LHQ_S('pgmui')</script>
 <script>LHQ_S('pgmadm')</script>
+<script>LHQ_S('strkui')</script>
 <script>LHQ_S('sylui')</script>
 <script>LHQ_S('move')</script>
 <script src="push.js"></script>
@@ -1488,6 +1489,7 @@ P.content = (a, b) => CONTENTUI.route(a, b);
 P.team = (id) => TEAM.page(id);
 P.tc = (a, b) => TC.route(a, b);
 /* Payments to check (Mockup 48): parents' “Paid”, matched to the invoice; Record receipt opens the receipt filled in; Not found tells the parent */
+P.strk = () => window.STRKUI ? STRKUI.page() : '<p class="empty">Loading…</p>';
 P.pgm = (id, tb) => window.PGMADM ? PGMADM.page(id, tb) : '<p class="empty">Loading…</p>';
 P.paid = () => { if(!(isDir() || can('acct') || can('receipts'))) return '<p class="empty">For the accountant.</p>';
   const C = Object.values(store.get('lhq_paid', {}) || {}).filter(c => c && c.state !== 'done'), rc = new Set(saved.filter(d => d.type === 'receipt' && d.pid && !d.del).map(d => d.pid)), L = C.filter(c => !rc.has(c.id)).sort((a, b) => a.at - b.at);

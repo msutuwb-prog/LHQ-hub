@@ -87,6 +87,8 @@ export async function handle(req, context) {
     if (req.method === "POST" && path === "recover") return await recover(req);
     if (req.method === "GET" && /^cal\//.test(path)) return await calFeed(path);
     if (req.method === "GET" && path === "mpub") return await mpubGet(req);
+    if (req.method === "GET" && path === "join") return await (await import("./join.mjs")).joinGet(req);
+    if (req.method === "POST" && path === "join") return await (await import("./join.mjs")).joinPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "", req.headers.get("user-agent") || "");
     if (req.method === "GET" && path === "preqpub") return await (await import("./pgm.mjs")).pubGet(req);
     if (req.method === "POST" && path === "preqpub") return await (await import("./pgm.mjs")).pubPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "");
     if (req.method === "POST" && path === "mpub") return await mpubPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "");
@@ -136,6 +138,9 @@ export async function handle(req, context) {
     if (req.method === "POST" && path === "help") return await helpPost(req, me);
     if (req.method === "GET" && path === "paid") return await (await import("./features.mjs")).paidGet(req, me);
     if (req.method === "POST" && path === "paid") return await (await import("./features.mjs")).paidPost(req, me);
+    if (req.method === "GET" && path === "inv") return await (await import("./join.mjs")).invGet(me);
+    if (req.method === "GET" && path === "strk") return await (await import("./join.mjs")).strkGet(me);
+    if (req.method === "POST" && path === "strk") return await (await import("./join.mjs")).strkPost(req, me);
     if (req.method === "POST" && path === "pgmadm") return await (await import("./pgm.mjs")).admPost(req, me);
     if (req.method === "POST" && path === "clsok") return await (await import("./features.mjs")).clsPost(req, me);
     if (req.method === "POST" && path === "owntrk") return await (await import("./features.mjs")).ownTrkPost(req, me);

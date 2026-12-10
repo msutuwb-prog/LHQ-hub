@@ -611,6 +611,7 @@ export async function familyPost(req, me) {
     return json({ ok: true });
   }
   /* Paid (Mockup 48): a parent tells LHQ about a payment on one of their invoices; the accountant checks it and records the receipt */
+  if (b.action === "interest") { if (me.role !== "student") return fail("For students.", 403); const kid = kids.find(k => k.key === nk(b.key)) || kids[0]; if (!kid) return fail("Which student?"); return await (await import("./join.mjs")).interest(b, me, kid); }
   if (b.action === "pnot" || b.action === "preq") { const r = await (await import("./pgm.mjs")).famPost(b, me, kids, (await store().get("kv/lhq_settings", { type: "json" })) || {}); if (r) return r; }
   if (b.action === "paid") {
     if (me.role !== "parent") return fail("Parents tell LHQ about payments.", 403);

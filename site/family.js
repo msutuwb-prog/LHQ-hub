@@ -22,7 +22,8 @@ window.FAM = (function(){
   const full = () => isParent() || ((((window.hub && hub.session && hub.session()) || {}).me || {}).view === 'full');
   /* Lean with features added one at a time (✎ on Home); Full is every feature on; parents always see everything */
   const FEAT = [['cards','Home cards','Reviews this week, topics dropping, countdowns'],['focus','Focus timer','Rounds of 25 or 50 min, minutes recorded'],['plan','Plan my day','Day and Year views, study blocks'],['habits','Habits and streaks','Your streaks, and effort against the period before'],['review','Review and reflection','Week, month, term; two lines a week'],['own','My own tracker','Spaced reviews for school topics · self-marked']];
-  const has = f => full() || !!((((((window.hub && hub.session && hub.session()) || {}).me) || {}).feat) || {})[f];
+  const isTrk = () => ((((((window.hub && hub.session && hub.session()) || {}).me) || {}).perms) || []).includes('trk');   // a Study Tracker account (Mockup 41)
+  const has = f => full() || (isTrk() && ['own', 'focus', 'cards', 'habits', 'plan'].includes(f)) || !!((((((window.hub && hub.session && hub.session()) || {}).me) || {}).feat) || {})[f];
   const nAdded = () => FEAT.filter(([f]) => has(f)).length;
   let data = read(CK, null), loading = null, err = '', opened = false, kidI = +(read('lhq_family_kid', 0)) || 0;
   if(data && data.sraLate && window.SRA) try{ SRA.setConf(data.sraLate); }catch(e){}
@@ -83,7 +84,9 @@ window.FAM = (function(){
   async function fetchData(){
     if(loading) return loading;
     loading = (async () => {
-      try{ const j = await hub.api('family'); data = Object.assign(j, {at: Date.now()}); if(window.SRA && j.sraLate) SRA.setConf(j.sraLate); write(CK, data); err = ''; if(window.PROF) PROF.setPref((j.mine || {}).pref || ''); }
+      try{ const j = await hub.api('family'); data = Object.assign(j, {at: Date.now()});
+        /* a Study Tracker account that became a full LHQ account (C3): the menu follows */
+        try{ const s0 = hub.session(); if(s0 && s0.me && j.me && JSON.stringify(s0.me.perms || []) !== JSON.stringify(j.me.perms || [])){ s0.me.perms = j.me.perms || []; localStorage.setItem('lhq_session', JSON.stringify(s0)); if(window.LHQNav && LHQNav.refresh) try{ LHQNav.refresh(); }catch(e){} } }catch(e){} if(window.SRA && j.sraLate) SRA.setConf(j.sraLate); write(CK, data); err = ''; if(window.PROF) PROF.setPref((j.mine || {}).pref || ''); }
       catch(e){ err = navigator.onLine ? e.message : 'offline'; }
       loading = null; render(); if(window.lhqBellRefresh) lhqBellRefresh();
     })();
@@ -184,7 +187,7 @@ window.FAM = (function(){
     if(window.FUP) FUP.famL(k).filter(f => !f.a && !(f.act === 'take' && f.th) && (f.by === t || f.by === HD.addDays(t, 1) || f.by < t)).forEach(f => need.push(`<button type="button" class="it" data-ffu="${esc(f.id)}"><span class="f-mk ${f.by < t ? 'rd' : 'am'}">!</span><span class="t"><b>${f.lab || ({retest: 'Retest', reteach: 'Reteach', take: 'Reviews at home', recall: 'Recall practice', qs: 'Practice questions', extra: 'Extra review'})[f.act] || 'Practice'} ${f.by === t ? 'today' : f.by < t ? 'was due ' + day(f.by) : 'tomorrow'}: ${esc(f.tk)}</b><small>${esc(sub(f.sub))}${f.foc ? ' · focus: ' + esc(f.foc) : ''}</small></span><span class="chev">›</span></button>`));
     const pay = isParent() ? owedLine() : '', stl = statusLine(k);
     return `<div class="ph"><div class="tt"><h1>Hi ${esc(window.PROF ? PROF.myName() : firstN(me().name))}</h1><p>${isParent() && kids().length === 1 ? esc(firstN(k.name)) + ' · ' : ''}${day(t)}</p></div>${isParent() ? '' : `<div class="acts"><button class="ib" type="button" data-ffeat aria-label="Your Hub">${ic('edit', 18)}</button></div>`}</div>${kidChips()}
-      ${stl}${window.FPGM ? FPGM.card(k, isParent() && kids().some(x => (x.pay || []).some(p => p.over && p.balance > 0.5))) : ''}${wsumCard(k)}${streakLine(k)}${window.TODAY ? TODAY.block({hub: need.map(h => { const tx = (/<b>([\s\S]*?)<\/b>/.exec(h) || [, ''])[1].replace(/<[^>]+>/g, ''); return {key: 'f' + k.key + '|' + tx, t: tx, html: h}; }), ready: true, scope: 'f' + k.key + '|', add: !isParent()}) : need.length ? `<div class="h2">Needs you <em>${need.length}</em></div><div class="card" style="border-left:3px solid var(--gold)">${need.join('')}</div>` : ''}${window.FTRK ? FTRK.bysCard(k) : ''}${window.PROF ? PROF.famTodo(k, isParent() ? 'parent' : 'student') : ''}
+      ${stl}${window.FPGM ? FPGM.card(k, isParent() && kids().some(x => (x.pay || []).some(p => p.over && p.balance > 0.5))) : ''}${wsumCard(k)}${streakLine(k)}${window.TODAY ? TODAY.block({hub: need.map(h => { const tx = (/<b>([\s\S]*?)<\/b>/.exec(h) || [, ''])[1].replace(/<[^>]+>/g, ''); return {key: 'f' + k.key + '|' + tx, t: tx, html: h}; }), ready: true, scope: 'f' + k.key + '|', add: !isParent()}) : need.length ? `<div class="h2">Needs you <em>${need.length}</em></div><div class="card" style="border-left:3px solid var(--gold)">${need.join('')}</div>` : ''}${window.FTRK && !isTrk() ? FTRK.bysCard(k) : ''}${window.PROF && !isTrk() ? PROF.famTodo(k, isParent() ? 'parent' : 'student') : ''}
       ${today.length ? `<div class="h2">Sessions today</div><div class="card">${today.map(sesTell).join('')}</div>` : ''}${window.SX && has('cards') ? SX.homeCards(k) : ''}${!full() && !nAdded() ? moreAsk() : ''}
       ${k.changes.length ? `<div class="h2">Changes</div><div class="card">${k.changes.slice(0, 3).map(c => `<div class="it"><span class="f-mk bl">i</span><span class="t"><b>${esc(sub(c.sub))} → ${DAYN[c.to.day]} ${esc(c.to.s)}</b><small>was ${DAYN[c.from.day]} ${esc(c.from.s)}</small></span></div>`).join('')}</div>` : ''}
       ${window.FTRK ? FTRK.notes(k) : ''}${packCard(k, true)}<div class="h2">Sessions</div><div class="card">${k.subjects.map(sesRow).join('') || '<p class="empty">No tuition this period.</p>'}</div>${pay}`;
@@ -453,6 +456,7 @@ window.FAM = (function(){
       <a class="it" href="#settings"><span class="t"><b>My account</b></span><span class="chev">›</span></a>
       ${window.PROF ? `<a class="it" href="#me/profile"><span class="t"><b>${isParent() ? 'Details LHQ needs' : 'My profile'}</b></span><span class="chev">›</span></a>` : ''}
       <a class="it" href="#me/exams"><span class="t"><b>${isParent() ? 'Exams' : 'My exams'}</b></span><span class="chev">›</span></a>
+      ${window.FPGM && !isParent() ? `<a class="it" href="#me/invite"><span class="t"><b>Invite a friend</b><small>LHQ Study Tracker · free for friends</small></span><span class="chev">›</span></a>` : ''}
       ${window.FPGM && (kid() || {}).progs ? `<a class="it" href="#me/progs"><span class="t"><b>LHQ Programmes</b><small>Holiday tuition, exam drills and more</small></span><span class="chev">›</span></a>` : ''}
       ${has('habits') ? `<a class="it" href="#me/habits"><span class="t"><b>Habits</b></span><span class="chev">›</span></a>` : ''}
       ${isParent() ? '' : `${has('focus') ? `<a class="it" href="#me/focus"><span class="t"><b>Focus</b></span><span class="chev">›</span></a>` : ''}
@@ -503,8 +507,9 @@ window.FAM = (function(){
     if(!data) return emptyNoKids();
     if(sub0 === 'practice') return a1 === 'pack' ? takeHome() : practice();
     if(sub0 === 'own') return ownPage();
-    if(window.FPGM && ['progs', 'prog', 'fit', 'consult', 'req'].includes(sub0)){ const k = kid(); if(!k) return emptyNoKids(); const a = decodeURIComponent(a1 || '');
-      return kidChips() + (sub0 === 'progs' ? FPGM.list(k) : sub0 === 'prog' ? FPGM.page(k, a) : sub0 === 'fit' ? FPGM.fit(k) : sub0 === 'consult' ? FPGM.consult(k) : FPGM.req(k, a)); }
+    if(window.FPGM && sub0 === 'invite' && !isParent()) return FPGM.invite();
+    if(window.FPGM && ['progs', 'prog', 'fit', 'consult', 'req', 'interest'].includes(sub0)){ const k = kid(); if(!k) return emptyNoKids(); const a = decodeURIComponent(a1 || '');
+      return kidChips() + (sub0 === 'progs' ? FPGM.list(k) : sub0 === 'prog' ? FPGM.page(k, a) : sub0 === 'fit' ? FPGM.fit(k) : sub0 === 'consult' ? FPGM.consult(k) : sub0 === 'interest' ? FPGM.interest(k, a) : FPGM.req(k, a)); }
     if(sub0 === 'week-sum') return weekSum();
     if(sub0 === 'calendar') return !a1 || a1 === 'week' ? myWeek(route.args[2]) : calendar(a1);
     if(sub0 === 'needs' && window.FTRK){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + FTRK.bysPage(k); }

@@ -265,6 +265,30 @@ export async function firstDirector({ name, username, password, code, keep, ua }
   });
 }
 
+/* a Study Tracker account (Mockup 41, C3): a student outside LHQ joins through an invite or an LHQ link. Always a new student
+   record: a name already on LHQ's list is refused, so nobody can sign up into an LHQ student's records. perms ["trk"] marks it;
+   it becomes a full LHQ account when a place is paid. */
+export async function trackerJoin({ name, year, school, phone, password, keep, ua }) {
+  name = String(name || "").trim().replace(/\s+/g, " ");
+  if (!name.includes(" ")) no("Write your first name and surname.");
+  if (name.length > 80) no("That name is too long.");
+  return writeTx(async T => {
+    const key = nk(name);
+    if (await T.one("SELECT 1 FROM students WHERE key = $1", [key]) || await T.one("SELECT 1 FROM people WHERE lower(name) = lower($1) AND NOT del", [name]))
+      no("That name is already on LHQ's list. If you're an LHQ student, ask LHQ for your setup code. If not, add a middle name or initial.", 409);
+    const p = { id: newId("p"), name, role: "student", username: await mkUsername(T, name), pv: 1 };
+    const bad = pwProblem(password, p); if (bad) no(bad);
+    const salt = crypto.randomBytes(16).toString("hex");
+    await T.q("INSERT INTO people (id, name, role, username, phone, status, perms, pw_salt, pw_hash) VALUES ($1, $2, 'student', $3, $4, 'active', $5, $6, $7)", [p.id, name, p.username, String(phone || "").slice(0, 40) || null, JSON.stringify(["trk"]), salt, hash(password, salt)]);
+    await T.q("INSERT INTO students (id, key, name, person_id, level, school) VALUES ($1, $2, $3, $4, $5, $6)", [newId("st"), key, name, p.id, String(year || "").slice(0, 20) || null, String(school || "").slice(0, 80) || null]);
+    await T.q("INSERT INTO activity (id, actor_id, action, area, entity, entity_id, summary) VALUES ($1, $2, 'person.join', 'people', 'people', $2, $3)", [newId("ac"), p.id, `Joined the Study Tracker · ${name}${year ? " · " + year : ""}`]);
+    const r = await T.one("SELECT * FROM people WHERE id = $1", [p.id]);
+    return Object.assign({ me: toOld(r), key }, await newSession(T, r, keep, ua));
+  });
+}
+/* a Study Tracker account becomes a full LHQ account */
+export async function trackerToLhq(personId) { await q("UPDATE people SET perms = '[]'::jsonb WHERE id = $1 AND role = 'student' AND perms ? 'trk'", [personId]); }
+
 /* ---------- my account ---------- */
 export async function account(me, b, ua) {
   const a = b.action;

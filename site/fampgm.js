@@ -12,6 +12,7 @@ window.FPGM = (function(){
   const firstN = n => window.lhqFirst ? lhqFirst(n) : String(n || '').trim().split(/\s+/)[0];
   const me = () => ((window.hub && hub.session && hub.session()) || {}).me || {};
   const par = () => me().role === 'parent';
+  const trk = () => (me().perms || []).includes('trk');
   const sub = n => String(n || '').replace(/^Mathematics$/i, 'Maths');
   const left = g => g.left <= 0 ? '<span class="tag rd">Full</span>' : `<span class="tag ${g.left <= 2 ? 'rd' : g.left <= 5 ? 'am' : 'ok'}">${g.left} of ${g.cap} left</span>`;
   const crumb = (h, l) => `<a class="crumb" href="${h}">‹ ${esc(l)}</a>`;
@@ -55,10 +56,11 @@ window.FPGM = (function(){
     const btn = p.fam === 'own' ? `<a class="btn n full" href="#me/mara">See the timetable</a>` : p.fam === 'call' || !p.run || p.st !== 'open' ? `<a class="btn n full" href="#me/consult">${p.st === 'soon' ? 'Ask LHQ about it' : 'Talk to LHQ'}</a>${p.st === 'soon' ? `<p class="note" style="text-align:center">Booking opens ${day(p.opens)}.</p>` : ''}`
       : reqsOf(k, p).length ? `${reqsOf(k, p).map(x => `<div class="card pad"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(reqLine(x))}</b>${reqTag(x)}</div><small class="note">${x.subs.map(sub).join(', ')} · ${esc((p.run.coh.find(c => c.id === x.coh) || {}).name || '')}</small>${['new', 'link', 'exp'].includes(x.st) ? `<a class="lnk" href="#me/req/${esc(p.id)}" style="display:block;margin-top:8px">Change it</a>` : ''}</div>`).join('')}${!openReq(k, p) && p.groups.concat(p.more || []).some(g => !taken(k, p)[SCHED.nk(g.sub)]) ? `<a class="btn full" href="#me/req/${esc(p.id)}">${par() ? 'Book another subject' : 'Request another subject'}</a>` : ''}`
       : `<a class="btn n full" href="#me/req/${esc(p.id)}">${par() ? 'Book for ' + esc(N) : 'Request a place'}</a><p class="note" style="text-align:center">LHQ sends ${par() ? 'you' : 'your parent'} a quote; the place is booked once it’s paid.</p>`;
+    const ask = trk() && p.fam !== 'own' ? `<a class="btn full" href="#me/interest/${esc(p.id)}" style="margin-top:8px">I’m interested · LHQ calls</a>` : '';
     return `${crumb('#me/progs', 'LHQ Programmes')}${ph(p.name, p.run ? `${p.run.name ? p.run.name + ' · ' : ''}${day(p.run.from)} to ${day(p.run.to)}` : p.fam === 'own' ? 'Every weekend' : '')}
       <div class="card pad">${secs.map(([s, l]) => [s, l, s === 'size' && !p.page.size && p.fam === 'req' ? p.cap + ' at most per subject and cohort.' : p.page[s]]).filter(x => x[2]).map(([s, l, v]) => `<div class="fp-sec"><div class="cap">${esc(l)}</div><div>${esc(s === 'who' ? forL(p) + '. ' + v : v)}</div></div>`).join('') || `<p style="margin:0">${esc(p.line)}</p>`}</div>
       ${p.ars ? `<div class="card pad"><div class="cap">Your part at home</div><p style="margin:2px 0 8px;font-size:14px;line-height:1.5">${par() ? `Reviews carry on after it ends. Check ${esc(N)} does each ARS and SRA on its day and hands it in.` : 'Reviews carry on after it ends. Do each ARS and SRA on its day and hand it in.'}</p><a class="lnk" href="#me/practice">How the LHQ Learn and Study System works ›</a></div>` : ''}
-      ${p.groups.length && p.fam === 'req' ? `<div class="h2"><span>Places</span><em>for ${par() ? esc(N) + '’s' : 'your'} subjects</em></div><div class="card">${p.groups.map(g => `<div class="it"><span class="t"><b>${esc(sub(g.sub))} · ${esc(g.cohName)}</b><small>${esc(span(g))}</small></span>${left(g)}</div>`).join('')}</div>` : ''}${btn}`; }
+      ${p.groups.length && p.fam === 'req' ? `<div class="h2"><span>Places</span><em>for ${par() ? esc(N) + '’s' : 'your'} subjects</em></div><div class="card">${p.groups.map(g => `<div class="it"><span class="t"><b>${esc(sub(g.sub))} · ${esc(g.cohName)}</b><small>${esc(span(g))}</small></span>${left(g)}</div>`).join('')}</div>` : ''}${btn}${ask}`; }
 
   /* Which programme fits? Year and subjects come from the account; the goal and when they can come decide it */
   function fit(k){ css(); const N = par() ? firstN(k.name) : 'you', a = A[k.key] || (A[k.key] = {goal: '', when: '', done: false}), L = (k && k.progs) || [];
@@ -100,8 +102,40 @@ window.FPGM = (function(){
         ${RQ.who === 'link' ? `<p class="note" style="margin-top:8px">Your parent gets a WhatsApp link to look it over and send the request. It works for 7 days.</p><button type="button" class="btn n full" data-fpsend style="margin-top:10px">Send to my parent</button>`
           : `<label class="f"><span>Parent or guardian</span><input class="in" id="fpPn" value="${esc(RQ.pn)}" maxlength="80"></label><label class="f"><span>Their phone (WhatsApp)</span><input class="in" id="fpPp" value="${esc(RQ.pp)}" inputmode="tel" maxlength="40"></label><p class="note">LHQ sends them a quote on WhatsApp. Your place is booked once it’s paid.</p><button type="button" class="btn n full" data-fpsend style="margin-top:10px">Send the request</button>`}</div>`}`; }
 
+  /* I'm interested (Mockup 41 frame 5): an enquiry for the BDO, grades marked self-reported */
+  let IN = null;
+  function interest(k, id){ css(); const p = ((k && k.progs) || []).find(x => x.id === id); if(!p) return `${crumb('#me/progs', 'LHQ Programmes')}<p class="empty">That programme isn't open to you.</p>`;
+    const mine = [...new Set((k.own || []).map(T => T.sub).filter(Boolean))], all = [...new Set(mine.concat(p.subs || []))];
+    if(!IN || IN.id !== id) IN = {id, subs: all.filter(x => mine.includes(x)).slice(0, 2), gr: {}, from: 'Mock', pn: '', pp: '', time: 'Afternoon'};
+    const seg = (attr, opts, v) => `<div class="seg" style="display:flex">${opts.map(o => `<button type="button" class="${o === v ? 'on' : ''}" ${attr}="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+    const G = ['A*', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'U', 'Not sure'];
+    return `${crumb('#me/prog/' + p.id, p.name)}${ph('I’m interested', p.name + (p.run ? ' · starts ' + day(p.run.from) : ''))}
+      <div class="card pad"><div class="cap">Subjects</div><div class="chips" style="margin:4px 0 8px">${all.map(x => `<button type="button" class="chip${IN.subs.includes(x) ? ' on' : ''}" data-fis="${esc(x)}">${esc(sub(x))}</button>`).join('')}</div>
+        ${IN.subs.length ? `<div class="cap" style="margin-top:10px">Your latest grades</div>${IN.subs.map(x => `<label class="f"><span>${esc(sub(x))}</span><select class="in" data-fig="${esc(x)}">${G.map(g => `<option${(IN.gr[x] || 'Not sure') === g ? ' selected' : ''}>${g}</option>`).join('')}</select></label>`).join('')}<div class="cap">Grades are from</div>${seg('data-fif', ['School report', 'Mock', 'Test'], IN.from)}` : ''}</div>
+      <div class="card pad"><div class="cap">Who should LHQ call?</div><label class="f"><span>Parent or guardian</span><input class="in" id="fiPn" value="${esc(IN.pn)}" maxlength="80"></label><label class="f"><span>Their phone (WhatsApp)</span><input class="in" id="fiPp" value="${esc(IN.pp)}" inputmode="tel" maxlength="40"></label>
+        <div class="cap">Best time to call</div>${seg('data-fit', ['Morning', 'Afternoon', 'Evening'], IN.time)}<p class="note" style="margin:0">LHQ will call about ${esc(p.name)} only.</p></div>
+      <button type="button" class="btn n full" data-fisend>Send</button>`; }
+  /* Invite a friend (Mockup 41 frame 1): one personal link, no limit; it ends after 14 days unused */
+  let INV = null, invAt = 0;
+  function invite(){ css(); if(!INV || Date.now() - invAt > 60000){ invAt = Date.now(); hub.api('inv').then(j => { INV = j; redraw(); }).catch(e => { INV = {err: e.message}; redraw(); }); }
+    if(!INV) return `${crumb('#me/more', 'More')}${ph('Invite a friend', 'LHQ Study Tracker · free for friends')}<p class="empty">Loading…</p>`;
+    if(INV.err) return `${crumb('#me/more', 'More')}${ph('Invite a friend', '')}<p class="empty">${esc(INV.err)}</p>`;
+    const url = location.origin + '/join.html#' + INV.code, msg = `Try this, it plans your revision for you: ${url}`;
+    return `${crumb('#me/more', 'More')}${ph('Invite a friend', 'LHQ Study Tracker · free for friends')}
+      <div class="card pad"><div class="cap">Your invite link</div><div style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><code style="flex:1;background:var(--hover,var(--line));padding:9px 10px;border-radius:10px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(url.replace(/^https?:\/\//, ''))}</code><button type="button" class="btn sm" data-ficopy="${esc(url)}">Copy</button></div>
+        <a class="btn n full" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a>
+        <p class="note">Invite as many friends as you like. If nobody uses it for 14 days it ends, and you get a new one here. Friends never see your work, and you never see theirs.</p></div>
+      <div class="h2"><span>Your friends</span><em>${INV.friends.length}</em></div><div class="card">${INV.friends.map(f => `<div class="it"><span class="t"><b>${esc(f.name)}</b><small>Joined ${day(new Date(f.at + 2 * 3600e3).toISOString().slice(0, 10))}${f.year ? ' · ' + esc(f.year) : ''}</small></span><span class="tag ${f.lhq ? 'bl' : 'ok'}">${f.lhq ? 'LHQ student' : 'Joined'}</span></div>`).join('') || '<p class="empty">Nobody yet.</p>'}</div>`; }
+
   async function api(body){ const k = window.FAM && FAM.kid(); return hub.api('family', {method: 'POST', body: JSON.stringify(Object.assign({key: k && k.key}, body))}); }
   const redraw = () => { if(typeof render === 'function') render(); };
+  document.addEventListener('click', async e => { const t = e.target.closest && e.target.closest('[data-fis],[data-fif],[data-fit],[data-fisend],[data-ficopy]'); if(!t) return; e.preventDefault();
+    if(t.dataset.ficopy){ try{ await navigator.clipboard.writeText(t.dataset.ficopy); toast('Copied'); }catch(err){ toast('Copy it from the box'); } return; }
+    if(!IN) return; const v = id => { const n = document.getElementById(id); return n ? n.value : null; }; if(v('fiPn') != null){ IN.pn = v('fiPn'); IN.pp = v('fiPp'); } document.querySelectorAll('[data-fig]').forEach(n => { IN.gr[n.dataset.fig] = n.value; });
+    if(t.dataset.fis != null){ const i = IN.subs.indexOf(t.dataset.fis); if(i >= 0) IN.subs.splice(i, 1); else IN.subs.push(t.dataset.fis); return redraw(); }
+    if(t.dataset.fif != null){ IN.from = t.dataset.fif; return redraw(); } if(t.dataset.fit != null){ IN.time = t.dataset.fit; return redraw(); }
+    if(t.dataset.fisend != null){ if(!IN.subs.length) return toast('Pick at least one subject'); if(!IN.pn.trim() || IN.pp.replace(/\D/g, '').length < 9) return toast('Add who LHQ should call');
+      t.disabled = true; try{ await api({action: 'interest', prog: IN.id, subs: IN.subs, grades: IN.gr, from: IN.from, pname: IN.pn, pphone: IN.pp, time: IN.time}); toast('Sent. LHQ will call ' + IN.pn.split(' ')[0] + '.'); const id = IN.id; IN = null; location.hash = '#me/prog/' + id; }catch(err){ toast(err.message); t.disabled = false; } } });
   document.addEventListener('click', async e => { const t = e.target.closest && e.target.closest('[data-fpnot],[data-fpg],[data-fpw],[data-fpfit],[data-fpagain],[data-fpcm],[data-fpc],[data-fps],[data-fpmore],[data-fpwho],[data-fpsend]'); if(!t) return;
     const k = window.FAM && FAM.kid(); if(!k) return; e.preventDefault();
     const keep = () => { const v = id => { const n = document.getElementById(id); return n ? n.value : null; }; if(!RQ) return; if(v('fpNote') != null) RQ.note = v('fpNote'); if(v('fpPn') != null) RQ.pn = v('fpPn'); if(v('fpPp') != null) RQ.pp = v('fpPp'); };
@@ -126,5 +160,5 @@ window.FPGM = (function(){
         else toast(par() ? 'Sent. LHQ will send you a quote.' : 'Sent. LHQ will send your parent a quote.');
         RQ = null; await FAM.refresh(); location.hash = '#me/prog/' + p.id; }
       catch(err){ toast(err.message); t.disabled = false; } } });
-  return {card, list, page, fit, consult, req};
+  return {card, list, page, fit, consult, req, interest, invite};
 })();

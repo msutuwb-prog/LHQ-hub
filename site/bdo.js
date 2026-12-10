@@ -27,7 +27,7 @@
   /* ---------- enquiries ---------- */
   const STG = [['new','New'],['contacted','Contacted'],['visit','Visit or trial'],['ready','Ready to enrol'],['enrolled','Enrolled'],['lost','Lost']];
   const STL = Object.fromEntries(STG);
-  const SRC = {lhq: ['Facebook','Billboard','Website','Walk-in','A family we teach','Referral','Other'], bdo: ['BDO school visit','BDO partner','BDO event','BDO contact']};
+  const SRC = {lhq: ['Facebook','Billboard','Website','Walk-in','A family we teach','Referral','Study Tracker','Other'], bdo: ['BDO school visit','BDO partner','BDO event','BDO contact']};
   const LOST = ['Fees','Timing','Chose another','No reply','Other'];
   let EF = 'open';
   const isOpen = e => !['enrolled','lost'].includes(e.stage);
