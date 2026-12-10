@@ -60,7 +60,10 @@ window.FAM = (function(){
 .f-seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:10px}.f-seg button{border:0;background:var(--bg);padding:10px 6px;font:inherit;font-weight:800;color:var(--muted);cursor:pointer}.f-seg button.on{background:var(--accent);color:var(--onaccent,#fff)}.f-seg button:disabled{opacity:.4;cursor:default}
 .f-g2,.f-g4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.f-g2 .f-opt,.f-g4 .f-opt{width:100%;margin:0}
 .f-wa{display:flex;justify-content:center;background:#1f8f4e!important;border-color:#1f8f4e!important;color:#fff!important;text-decoration:none}
-.f-self{font-size:11.5px;font-weight:800;color:var(--am)}.f-all{width:100%;border:0;background:none;color:var(--brand);font:inherit;font-weight:800;cursor:pointer;text-align:left}
+.f-self{font-size:11.5px;font-weight:800;color:var(--am)}
+.f-q{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line2)}.f-q:first-child{border-top:0}.f-qt{flex:1;min-width:0}.f-qt b{display:block;font-size:14px}.f-qt small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.f-stp{display:flex;align-items:center;gap:4px}.f-stp button{width:34px;height:34px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:17px;font-weight:800;cursor:pointer}.f-stp b{min-width:28px;text-align:center;font-size:17px}.f-stp em{font-style:normal;color:var(--muted);font-weight:700;font-size:13px}
+.f-mk2{display:grid;grid-template-columns:1fr auto 1fr 52px;gap:8px;align-items:center}.f-all{width:100%;border:0;background:none;color:var(--brand);font:inherit;font-weight:800;cursor:pointer;text-align:left}
 .f-four{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px}.f-four b{display:block;font-size:20px;color:var(--brand)}.f-four small{color:var(--muted);font-size:12px}
 .f-opt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 12px;margin:6px 0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
 .f-opt.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -246,8 +249,8 @@ window.FAM = (function(){
     const subs = [...new Set(P.map(x => x.sub))];
     const row = x => `<div class="it" style="align-items:flex-start"><span class="f-day"><small>${DAYN[['Su','Mo','Tu','We','Th','Fr','Sa'][HD.parseISO(x.doOn).getDay()]].slice(0, 3)}</small><b>${HD.parseISO(x.doOn).getDate()}</b></span>
       <span class="t"><b>${esc(x.topic)} · ${x.label}</b><small>${esc(sub(x.sub))}${x.from ? ` · was ${day(x.from)}` : ''}${x.status === 'in' && x.score ? ` · ${x.score.sc}/${x.score.mx}` : ''}</small>
-      ${(x.done || x.doOn <= t) && x.status !== 'in' ? (isParent() ? (x.self ? `<small>${x.self.sc}/${x.self.mx} <span class="f-self">self-marked</span></small>` : '')
-        : `<span class="f-sm"><span>Mark</span><input class="in" inputmode="decimal" value="${x.self ? esc(x.self.sc) : ''}" placeholder="–" data-fself="${esc(x.id)}" aria-label="Your mark"><span>/ ${x.self ? x.self.mx : 10}</span>${x.self ? '<span class="f-self">self-marked</span>' : ''}</span>`) : ''}</span>
+      ${(x.done || x.doOn <= t) && x.status !== 'in' ? (isParent() ? (x.self ? `<small>${selfLine(x)} <span class="f-self">self-marked</span></small>` : '')
+        : x.self ? `<small>${selfLine(x)} <span class="f-self">self-marked</span> · <button type="button" class="f-all" style="width:auto;display:inline" data-fselfm="${esc(x.id)}">Change</button></small>` : `<button type="button" class="btn sm" style="margin-top:6px" data-fselfm="${esc(x.id)}">Self Mark</button>`) : ''}</span>
       ${isParent() ? `<span class="f-mk ${x.done ? 'ok' : ''}">${x.done ? '✓' : ''}</span>` : steps(x)}</div>`;
     const today = P.filter(x => x.doOn === t), next = P.filter(x => x.doOn > t), past = P.filter(x => x.doOn < t);
     return `<div class="ph"><div class="tt"><h1>Reviews to do at home</h1></div></div>${kidChips()}
@@ -277,28 +280,39 @@ window.FAM = (function(){
 `;
   }
   /* Secure topics (Review 7 at or above the Secure mark): they come back once before the first paper */
-  function secureCard(k){ const L = (k && k.secure) || []; if(!L.length) return ''; const by = {}; L.forEach(x => (by[x.sub] = by[x.sub] || []).push(x.topic));
-    return `<div class="h2">Secure <em>${L.length}</em></div><div class="card">${Object.entries(by).map(([sb, T]) => `<div class="it"><span class="f-mk ok">✓</span><span class="t"><b>${esc(sub(sb))}</b><small style="white-space:normal">${esc(T.join(' · '))}</small></span></div>`).join('')}</div>`; }
+  function secureCard(k){ const L = (k && k.secure) || []; if(!L.length) return ''; const by = {}; L.forEach(x => (by[x.sub] = by[x.sub] || []).push(esc(x.topic) + (x.self ? ' <span class="f-self">self-marked</span>' : '')));
+    return `<div class="h2">Secure <em>${L.filter(x => !x.self).length}${L.some(x => x.self) ? ' · ' + L.filter(x => x.self).length + ' self-marked' : ''}</em></div><div class="card">${Object.entries(by).map(([sb, T]) => `<div class="it"><span class="f-mk ok">✓</span><span class="t"><b>${esc(sub(sb))}</b><small style="white-space:normal">${T.join(' · ')}</small></span></div>`).join('')}</div>`; }
+  const progT = k => isParent() ? `${esc(firstN(k && k.name))}’s progress` : 'My progress';
   function progress(){
     const k = kid(); if(!k) return emptyNoKids();
     const B = window.MARKS ? MARKS.bySubject(k.marks || {}) : [], kOf = sb => (k.subjects.find(x => x.sub === sb) || {}).k;
     /* band words, not percentages, on Progress and the parent's Sessions (Mockup 43); the numbers stay on the subject page */
-    const marks = B.length ? `<div class="h2">How it’s going</div><div class="card">${B.map(x => { const kk = kOf(x.sub), tag = kk ? `a href="#me/subject/${encodeURIComponent(kk)}"` : 'div';
+    /* My progress (Mockup 46): every subject with Taught and Secure, and the family word; tap one for its topics */
+    const PS = (k.prog && k.prog.subs) || [], wOf = sb => { const m = B.find(x => x.sub === sb); return m && m.last != null ? wordTag(famWord(m.last)) : ''; };
+    const marks = PS.length ? `<div class="h2">Subjects <em>${PS.length}</em></div><div class="card">${PS.map(s => `<a class="it" href="#me/subject/${encodeURIComponent(s.k)}"><span class="t"><b>${esc(sub(s.sub))}</b><small>${s.taught == null ? s.topics.length + ' topics logged' : `Taught ${s.taught}% · Secure ${s.secure}%`}</small></span>${wOf(s.sub)}<span class="chev">›</span></a>`).join('')}</div>${window.PROG ? PROG.own(k.prog, isParent() ? firstN(k.name) : 'you') : ''}`
+      : B.length ? `<div class="h2">How it’s going</div><div class="card">${B.map(x => { const kk = kOf(x.sub), tag = kk ? `a href="#me/subject/${encodeURIComponent(kk)}"` : 'div';
       return `<${tag} class="it"><span class="t"><b>${esc(sub(x.sub))}</b><small>${x.w.length ? x.w.length + ' marked' : 'SRAs only'}</small></span>${MARKS.spark(x.w)}${x.last != null ? wordTag(famWord(x.last)) : ''}</${tag.split(' ')[0]}>`; }).join('')}</div>` : '';
     const tg = k.exam && window.EXUI ? `<div class="h2">Targets</div><div class="card">${k.subjects.map(x => { const i = exInfo(k, x); return i ? EXUI.row(i, sub(x.sub), `data-fgo="#me/subject/${encodeURIComponent(x.k)}"`) : ''; }).join('')}</div>` : '';
     const R0 = window.FDOC ? FDOC.range(k, 'tp', T()) : null;
     const dlb = isParent() && window.FDOC ? `<div class="h2">Report</div><div class="seg f-per">${FDOC.PER.map(([p, l]) => `<button type="button" class="${perSel === p ? 'on' : ''}" data-fper="${p}">${l.replace('This tuition period', 'Tuition period')}</button>`).join('')}</div>
       <button class="btn n full f-dl" type="button" data-fdl="rep">${DLI} Download report</button><p class="note" style="margin:6px 2px 14px">${(R => esc(R.label) + ' · ' + FDOC.rangeL(R))(FDOC.range(k, perSel, T()))}</p>` : '';
-    return `<div class="ph"><div class="tt"><h1>${isParent() ? 'Sessions' : 'Progress'}</h1>${R0 ? `<p>${esc(R0.label)} · ${FDOC.rangeL(R0)}</p>` : ''}</div><div class="acts"><a class="btn" href="#me/exams">${isParent() ? 'Exams' : 'My exams'}</a></div></div>${kidChips()}${tg}${isParent() && window.FUP ? FUP.famCard(k) : ''}${marks}${secureCard(k)}${window.SX ? (W => `<div class="h2">${has('review') || has('habits') || has('focus') || has('plan') ? 'This week' : 'School'}</div><div class="card">${has('review') ? `<a class="it" href="#me/review"><span class="t"><b>Review</b><small>Week, month, term, year</small></span><span class="chev">›</span></a>` : ''}${has('habits') ? `<a class="it" href="#me/habits"><span class="t"><b>Habits</b><small>Attendance, SRAs on their day, reports</small></span><span class="chev">›</span></a>` : ''}<a class="it" href="#me/school"><span class="t"><b>School results</b></span><span class="chev">›</span></a>${has('focus') ? `<button class="it" style="width:100%" data-sxd="ftime"><span class="t"><b>Focus time</b><small>Finished rounds</small></span><b>${SX.hmin(W.focus)}</b><span class="chev">›</span></button>` : ''}${has('plan') ? `<div class="it"><span class="t"><b>Study planned</b><small>${isParent() ? 'Their own blocks: total only' : '<a href="#me/day">Plan in Day view</a>'}</small></span><b>${SX.hmin(W.study)}</b></div>` : ''}</div>`)(SX.weekTotals(k)) : ''}<div class="h2">Sessions <button class="btn sm" data-fhelp style="padding:2px 8px;border-radius:50%">?</button></div><div class="card">${k.subjects.map(sesRow).join('') || '<p class="empty">No tuition this period.</p>'}</div>${dlb}`;
+    return `<div class="ph"><div class="tt"><h1>${progT(k)}</h1>${R0 ? `<p>${esc(R0.label)} · ${FDOC.rangeL(R0)}</p>` : ''}</div><div class="acts"><a class="btn" href="#me/exams">${isParent() ? 'Exams' : 'My exams'}</a></div></div>${kidChips()}${tg}${isParent() && window.FUP ? FUP.famCard(k) : ''}${marks}${secureCard(k)}${window.SX ? (W => `<div class="h2">${has('review') || has('habits') || has('focus') || has('plan') ? 'This week' : 'School'}</div><div class="card">${has('review') ? `<a class="it" href="#me/review"><span class="t"><b>Review</b><small>Week, month, term, year</small></span><span class="chev">›</span></a>` : ''}${has('habits') ? `<a class="it" href="#me/habits"><span class="t"><b>Habits</b><small>Attendance, SRAs on their day, reports</small></span><span class="chev">›</span></a>` : ''}<a class="it" href="#me/school"><span class="t"><b>School results</b></span><span class="chev">›</span></a>${has('focus') ? `<button class="it" style="width:100%" data-sxd="ftime"><span class="t"><b>Focus time</b><small>Finished rounds</small></span><b>${SX.hmin(W.focus)}</b><span class="chev">›</span></button>` : ''}${has('plan') ? `<div class="it"><span class="t"><b>Study planned</b><small>${isParent() ? 'Their own blocks: total only' : '<a href="#me/day">Plan in Day view</a>'}</small></span><b>${SX.hmin(W.study)}</b></div>` : ''}</div>`)(SX.weekTotals(k)) : ''}<div class="h2">Sessions <button class="btn sm" data-fhelp style="padding:2px 8px;border-radius:50%">?</button></div><div class="card">${k.subjects.map(sesRow).join('') || '<p class="empty">No tuition this period.</p>'}</div>${dlb}`;
   }
+  /* one topic: its objective grid and what Secure needs (Mockup 46, frame 3) */
+  function topicPage(kk, tk){ const k = kids().find(x => x.subjects.some(s => s.k === kk)) || kid(); if(!k) return emptyNoKids();
+    const ps = ((k.prog && k.prog.subs) || []).find(p => p.k === kk); if(!ps || !window.PROG) return `<p class="empty">Not found.</p>`;
+    const t = ps.topics.find(x => x.tk === tk), SL = (data && data.sraLate) || {};
+    return `${crumb('#me/subject/' + encodeURIComponent(kk), esc(sub(ps.sub)))}<div class="ph"><div class="tt"><h1>${esc(tk)}</h1><p>${t ? (t.st === 'secure' ? 'Secure' : t.rv ? `Review ${t.rv} of ${t.of}` : 'Learning Day done') : ''} · ${esc(sub(ps.sub))}</p></div></div>${PROG.topic(ps, tk, {sec: SL.secure || 70, asec: SL.arsSecure == null ? 60 : SL.arsSecure})}`; }
   function subject(kk){
     const k = kids().find(x => x.subjects.some(s => s.k === kk)) || kid(); if(!k) return emptyNoKids();
     const x = k.subjects.find(s => s.k === kk); if(!x) return `<p class="empty">Not found.</p>`;
     const L = k.sessions.filter(e => e.k === kk);
     const xi = exInfo(k, x);
-    return `${crumb('#me/progress', isParent() ? 'Sessions' : 'Progress')}<div class="ph"><div class="tt"><h1>${esc(sub(x.sub))}</h1><p>${esc(x.tutor)} · until ${dshort(x.b)}</p></div></div>
+    const ps = ((k.prog && k.prog.subs) || []).find(p => p.k === kk), many = k.subjects.length > 1;
+    const swS = many ? `<label class="f"><span>Subject</span><select class="in" data-fsubsw>${k.subjects.map(s0 => `<option value="${esc(s0.k)}"${s0.k === kk ? ' selected' : ''}>${esc(sub(s0.sub))}</option>`).join('')}</select></label>` : '';
+    return `${crumb('#me/progress', progT(k))}<div class="ph"><div class="tt"><h1>${esc(sub(x.sub))}</h1><p>${progT(k)}${ps && ps.code ? ' · ' + esc(ps.code) : ''}${ps && ps.tier ? ' ' + esc(ps.tier) : ''} · ${esc(x.tutor)}</p></div></div>${swS}${ps && window.PROG ? PROG.subject(ps) : ''}
       ${xi ? EXUI.block(xi, isParent() ? '' : `data-fextg="${esc(x.k)}"`, false) : ''}
-      ${(T => T.length ? `<div class="h2">Topics</div><div class="card">${T.map(t => `<div class="it"><span class="t"><b>${esc(t.tk)}</b><small style="white-space:normal">${esc(t.word || '')}${t.fu ? ` · ${esc(firstN(t.fu.tutor || x.tutor))}: ${esc(t.fu.l.toLowerCase())} by ${dshort(t.fu.by)}` : ''}</small>${t.cmt ? `<small style="white-space:normal">“${esc(t.cmt)}”</small>` : ''}</span>${t.word ? `<span class="band b-${t.wc}">${esc(t.word)}</span>` : ''}</div>`).join('')}</div>` : '')((k.topics || []).filter(t => nsub(t.sub) === nsub(x.sub)))}
+      ${(T => T.length && !(ps && ps.topics.length) ? `<div class="h2">Topics</div><div class="card">${T.map(t => `<div class="it"><span class="t"><b>${esc(t.tk)}</b><small style="white-space:normal">${esc(t.word || '')}${t.fu ? ` · ${esc(firstN(t.fu.tutor || x.tutor))}: ${esc(t.fu.l.toLowerCase())} by ${dshort(t.fu.by)}` : ''}</small>${t.cmt ? `<small style="white-space:normal">“${esc(t.cmt)}”</small>` : ''}</span>${t.word ? `<span class="band b-${t.wc}">${esc(t.word)}</span>` : ''}</div>`).join('')}</div>` : '')((k.topics || []).filter(t => nsub(t.sub) === nsub(x.sub)))}
       ${(M => M && (M.w.length || M.sra.length) ? `<div class="card pad"><b>Assessments</b><p class="note" style="margin:0 0 4px">% each time</p>${MARKS.line(M)}${MARKS.avgs(M)}</div>
         <div class="card pad"><b>Review marks</b><p class="note" style="margin:0 0 8px">% at each review of a topic</p>${MARKS.grid(M)}${window.FUP ? FUP.famRetests(k, x.sub) : ''}</div>${window.FUP ? FUP.famCard(k, x.sub) : ''}` : '')(window.MARKS && MARKS.bySubject(k.marks || {}).find(m => m.sub === x.sub))}
       <div class="card pad"><div class="f-four"><div><b>${x.planned}</b><small>Planned</small></div><div><b>${x.had}</b><small>Had</small></div><div><b>${x.remaining}</b><small>Left</small></div><div><b>${x.owed}</b><small>Owed</small></div></div></div>
@@ -381,10 +395,11 @@ window.FAM = (function(){
     if(sub0 === 'tt' && window.TT){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + TT.famPage(k, isParent(), `<a class="crumb" href="#me/calendar">‹ Calendar</a>`); }
     if(sub0 === 'progress' || sub0 === 'sessions') return progress();
     if(sub0 === 'subject') return subject(decodeURIComponent(a1 || ''));
+    if(sub0 === 'topic') return topicPage(decodeURIComponent(a1 || ''), decodeURIComponent(location.hash.split('/').slice(3).join('/') || ''));
     if(sub0 === 'payments' && isParent()) return payments();
     if(sub0 === 'more') return more();
     if(sub0 === 'concern' && window.TC) return TC.famPage((data.kids || []).map(k => k.name || k).filter(Boolean));
-    if(sub0 === 'exams'){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + EXUI.myExams(choices(k), crumb('#me/progress', isParent() ? 'Sessions' : 'Progress'), !isParent()); }
+    if(sub0 === 'exams'){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + EXUI.myExams(choices(k), crumb('#me/progress', progT(kid())), !isParent()); }
     if(sub0 === 'report') return report();
     if(sub0 === 'profile' && window.PROF){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + PROF.famPage(k, isParent() ? 'parent' : 'student', `<a class="crumb" href="#me/more">‹ More</a>`); }
     if(window.SX){ const k = kid(); if(k){
@@ -403,6 +418,30 @@ window.FAM = (function(){
   }
 
   /* ---------- actions ---------- */
+const selfPc = (a, b) => a != null && a !== '' && +b > 0 ? Math.round(+a / +b * 100) + '%' : '';
+  const selfLine = x => { const S = x.self; if(!S) return ''; return [S.na ? 'No ARS' : S.ars != null ? 'ARS ' + selfPc(S.ars, S.ao) : '', S.sc != null ? 'SRA ' + selfPc(S.sc, S.mx) : ''].filter(Boolean).join(' · '); };
+  /* Self Mark (10 Dec): the ARS per question (or one total) and the SRA, from the pack's marking guide and worked solutions; kept for the student, never in LHQ marks */
+  function selfSheet(x){ const S = x.self || {}, O = x.obj, st = {qm: O ? O.l.map((n, i) => S.qm && S.qm[i] != null ? +S.qm[i] : null) : null, qx: O ? O.l.map((n, i) => +(S.qx && S.qx[i]) || +O.m[i] || null) : null, ars: S.ars != null ? S.ars : '', ao: S.ao || '', sc: S.sc != null ? S.sc : '', mx: S.mx || 10, na: !!S.na};
+    const tot = () => st.qm && st.qx.every(v => v > 0) && st.qm.every(v => v != null) ? st.qm.reduce((a, v) => a + v, 0) : null;
+    const draw = () => { const T = tot(), AO = st.qx && st.qx.every(v => v > 0) ? st.qx.reduce((a, v) => a + v, 0) : '';
+      openSheet(`<div class="hx"><h3>Self Mark</h3><button class="ib" data-close>✕</button></div><p class="sp">${esc(x.topic)} · ${esc(x.label)} · ${esc(sub(x.sub))}</p>
+        <div class="cap">ARS · from the marking guide in your pack</div>${st.na ? '' : O ? `<div class="card pad" style="padding-top:2px;padding-bottom:2px">${O.l.map((n, i) => `<div class="f-q"><span class="f-qt"><b>${i + 1} · ${esc(n)}</b>${O.f[i] && O.f[i] !== n ? `<small>${esc(O.f[i])}</small>` : ''}</span>${st.qx[i] ? `<span class="f-stp"><button type="button" data-sq="m${i}" aria-label="One less">−</button><b>${st.qm[i] == null ? '–' : st.qm[i]}</b><button type="button" data-sq="p${i}" aria-label="One more">+</button><em>/ ${st.qx[i]}</em></span>` : `<input class="in" style="width:84px" data-sqx="${i}" inputmode="numeric" placeholder="out of" aria-label="Marks for question ${i + 1}">`}</div>`).join('')}</div><p class="note" style="margin:6px 0 12px"><b>${T == null ? '–' : T} / ${AO || '?'}</b> ${T != null && AO ? selfPc(T, AO) : ''}</p>`
+          : `<div class="f-mk2" style="margin-bottom:12px"><input class="in" id="sfA" inputmode="decimal" value="${esc(st.ars)}" aria-label="ARS marks"><span>/</span><input class="in" id="sfAo" inputmode="decimal" value="${esc(st.ao)}" placeholder="?" aria-label="ARS out of"><b></b></div>`}
+        <label class="f-sm" style="display:flex;gap:8px;align-items:center;margin:0 0 12px"><input type="checkbox" id="sfNa"${st.na ? ' checked' : ''}> No ARS done</label>
+        <div class="cap">SRA · from the worked solutions</div><div class="f-mk2" style="margin-bottom:12px"><input class="in" id="sfS" inputmode="decimal" value="${esc(st.sc)}" aria-label="SRA marks"><span>/</span><input class="in" id="sfM" inputmode="decimal" value="${esc(st.mx)}" aria-label="SRA out of"><b></b></div>
+        <button type="button" class="btn n full" id="sfGo">Save · self-marked</button>${x.self ? '<button type="button" class="btn full" id="sfDel" style="margin-top:8px">Remove my marks</button>' : ''}
+        <p class="note" style="margin-top:10px">For you: it keeps your record going. It's tagged self-marked and stays out of your LHQ marks and streak.</p>`);
+      const sh = document.getElementById('sheet'), keep = () => { const v = id => (sh.querySelector('#' + id) || {}).value; if(sh.querySelector('#sfA')){ st.ars = v('sfA'); st.ao = v('sfAo'); } st.sc = v('sfS'); st.mx = v('sfM'); };
+      sh.querySelectorAll('[data-sq]').forEach(b => b.onclick = () => { keep(); const i = +b.dataset.sq.slice(1), v = st.qm[i]; st.qm[i] = b.dataset.sq[0] === 'p' ? Math.min(st.qx[i], v == null ? 1 : v + 1) : Math.max(0, v == null ? 0 : v - 1); draw(); });
+      sh.querySelectorAll('[data-sqx]').forEach(n => n.onchange = () => { keep(); const v = parseInt(n.value, 10); if(v > 0 && v <= 50){ st.qx[+n.dataset.sqx] = v; draw(); } });
+      sh.querySelector('#sfNa').onchange = e => { keep(); st.na = e.target.checked; draw(); };
+      sh.querySelector('#sfGo').onclick = async () => { keep(); const body = {action: 'selfmark', id: x.id, sc: st.sc === '' ? null : +st.sc, mx: +st.mx || 10};
+        if(st.na) body.na = 1; else if(O){ if(tot() == null){ toast('Mark every ARS question, or tick No ARS'); return; } body.qm = st.qm; body.qx = st.qx; } else if(st.ars !== '') Object.assign(body, {ars: +st.ars, ao: +st.ao});
+        if(body.sc == null && body.qm == null && body.ars == null && !body.na){ toast('Add your marks'); return; }
+        const j = await post(body, 'Saved · self-marked'); if(!j) return; closeSheet && closeSheet();
+        if(!x.done) await hub.api('family', {method:'POST', body: JSON.stringify({action:'done', id: x.id, done: true})}).then(fetchData).catch(() => {}); };
+      const del = sh.querySelector('#sfDel'); if(del) del.onclick = async () => { const j = await post({action: 'selfmark', id: x.id, sc: ''}, 'Removed'); if(j && window.closeSheet) closeSheet(); }; };
+    draw(); }
   async function post(body, ok){
     try{ const j = await hub.api('family', {method:'POST', body: JSON.stringify(body)}); closeSheet(); toast(ok); await fetchData(); return j; }
     catch(e){ toast(e.message); }
@@ -460,9 +499,10 @@ window.FAM = (function(){
     document.querySelectorAll('[data-ftell]').forEach(b => b.onclick = () => { const [d, sb, st] = b.dataset.ftell.split('|'); NT = {d, sub: sb, s: st, kind: 'abs', why: '', mins: 0, note: '', from: d, to: d}; tellSheet(); });
     document.querySelectorAll('[data-funtell]').forEach(b => b.onclick = () => post({action:'unnotice', st: kid().key, id: b.dataset.funtell}, 'Undone'));
     document.querySelectorAll('[data-fpkall]').forEach(b => b.onclick = () => { packAll = true; render(); });
-    document.querySelectorAll('[data-fself]').forEach(inp => inp.onchange = async () => { const id = inp.dataset.fself, v = inp.value.trim();
-      const j = await post({action:'selfmark', id, sc: v}, v ? 'Saved' : 'Removed');
-      if(j && v){ const x = kids().flatMap(k => k.sras).find(s => s.id === id); if(x && !x.done) await hub.api('family', {method:'POST', body: JSON.stringify({action:'done', id, done: true})}).then(fetchData).catch(() => {}); } });
+    document.querySelectorAll('[data-pgtk]').forEach(b => b.onclick = () => { const [k0, ...r0] = b.dataset.pgtk.split('|'); location.hash = '#me/topic/' + encodeURIComponent(k0) + '/' + encodeURIComponent(r0.join('|')); });
+    document.querySelectorAll('[data-fsubsw]').forEach(sl => sl.onchange = () => { location.hash = '#me/subject/' + encodeURIComponent(sl.value); });
+    document.querySelectorAll('[data-pgobj]').forEach(b => b.onclick = () => openSheet(`<div class="hx"><h3>${esc(b.textContent)}</h3><button class="ib" data-close>✕</button></div><p style="line-height:1.6">${esc(b.dataset.pgobj)}</p>`));
+    document.querySelectorAll('[data-fselfm]').forEach(b => b.onclick = () => { const x = kids().flatMap(k => k.sras).find(s => s.id === b.dataset.fselfm); if(x) selfSheet(x); });
     /* today's report */
     const R0 = () => { const k = kid(); return k && k.report && RS[k.report.date]; };
     document.querySelectorAll('[data-fr]').forEach(b => b.onclick = () => { const [s0, f, v] = b.dataset.fr.split('|'), st = R0(); if(!st) return; st.ses[decodeURIComponent(s0)][f] = f === 'prep' ? v : +v; render(); });
@@ -521,7 +561,7 @@ window.FAM = (function(){
     if(window.EXUI && k.exam) G.push({g: 'Exam papers', items: k.subjects.flatMap(x => { const i = exInfo(k, x); return ((i && i.papers) || []).map(p => ({t: `${p.code || ''} · ${sub(x.sub)}`, s: `${p.n || ''} ${p.a ? day(p.a) : ''}`, k: (p.code || '').replace('/', ' '), href: '#me/exams'})); })});
     if(!me0) G.push({g: 'Your dates and blocks', items: ((k.sx || {}).plan || []).map(b => ({t: b.name || 'Block', s: b.all ? 'all day · ' + day(b.from) : `${b.s}–${b.e} · ${({once: day(b.from), daily: 'every day', weekdays: 'weekdays', days: 'chosen days'})[b.rep] || ''}`, href: '#me/blk/' + b.id + '/' + (b.all || b.rep === 'once' ? b.from : T())}))});
     if(me0){ const seen = new Set(); G.push({g: 'Payments', items: kids().flatMap(c => c.pay || []).filter(p => !seen.has(p.id) && seen.add(p.id)).map(p => ({t: `${p.number || ''} · ${firstN(p.student || k.name)}`, s: `${mk(p.total || p.amount || 0)}${p.type === 'invoice' ? (p.balance > 0.5 ? ' · balance ' + mk(p.balance) : ' · paid') : ''}`, k: (p.number || '').replace(/-/g, ' ') + ' ' + (p.total || p.amount || ''), href: '#me/payments'}))}); }
-    const pages = [['#me','Home'],['#me/practice','Practice','sras ars take-home'],['#me/calendar','Calendar','month'],['#me/progress', me0 ? 'Sessions' : 'Progress','marks targets'],['#me/exams', me0 ? 'Exams' : 'My exams','timetable papers'],['#me/review','Review','week month term year went well lagged'],['#me/school','School results','mid-term end of term grades']]
+    const pages = [['#me','Home'],['#me/practice','Practice','sras ars take-home'],['#me/calendar','Calendar','month'],['#me/progress', 'Progress','marks targets sessions'],['#me/exams', me0 ? 'Exams' : 'My exams','timetable papers'],['#me/review','Review','week month term year went well lagged'],['#me/school','School results','mid-term end of term grades']]
       .concat(me0 ? [['#me/payments','Payments','invoices receipts statement balance next payment']] : [['#me/report','Today\'s report','daily'],['#me/reminders','Reminders','sra hour'],['#me/sharing','Sharing','tutors see']])
       .concat(me0 ? [] : [has('focus') && ['#me/focus','Focus','timer pomodoro'], has('habits') && ['#me/habits','Habits'], has('plan') && ['#me/day','Day · Plan my day','schedule'], has('plan') && ['#me/week','My week','schedule blocks activities'], has('plan') && ['#me/year','Year'], ['#me/school','School results','marks report']].filter(Boolean))
       .concat([['#set/appearance','Appearance','theme dark colour text size lean full'],['#set/notifications','Notifications','quiet hours']]);

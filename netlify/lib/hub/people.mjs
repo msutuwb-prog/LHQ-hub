@@ -463,9 +463,13 @@ export async function familyData(me, opt = {}) {
     /* SRAs given and not yet handed in, and the take-home pack from its hand-over day (the pack's sheets stay listed, done or not, until a week after the last one) */
     const sraIts = S.items(cards, t, 45).filter(it => nk(it.st) === kid.key && subOk(it.sub));
     const allS = SR.build(sraIts.map(it => ({ k: it.k, days: it.days, a: it.pa, b: it.b, st: it.st, sub: it.sub, periods: it.periods, x: it.x })), ent, t);
+    await import("../../../site/sread.js"); const RD = globalThis.SREAD;
+    const packS = allS.some(x => x.pack), objL = packS ? ((await store().get("kv/lhq_obj", { type: "json" })) || {}) : {};
+    const objOf = x => { if (!RD.objOn((set || {}).obj, x.sub)) return null; const v = objL[nk(x.sub) + "|" + nk(x.topic)]; return v && (v.l || []).length ? { l: v.l, f: v.f || [], m: v.m || [] } : null; };
+    const selfOf = dn => dn && (dn.sc != null || dn.ars != null || dn.na) ? Object.assign({ sc: dn.sc, mx: dn.mx || 10 }, dn.ars != null ? { ars: dn.ars, ao: dn.ao } : {}, dn.qm ? { qm: dn.qm, qx: dn.qx } : {}, dn.na ? { na: 1 } : {}) : null;
     const sras = allS.filter(x => x.pack ? x.pack.on <= t && SR.add(x.doOn, 7) >= t : x.given && x.status !== "in").map(x => { const id = [x.k, x.topic, x.stage].join("|"), dn = (done || {})[id];
         return Object.assign({ id, sub: x.sub, topic: x.topic, label: x.label, rl: x.rl, runup: x.runup || false, stage: x.stage, doOn: x.doOn, due: x.due, status: x.status, lateBy: x.lateBy || 0, done: !!dn || x.status === "in", why: (dn && dn.why) || "", wd: SR.lateDefault(x.due) },
-          x.pack ? { pack: { on: x.pack.on, out: !!x.pack.out, from: x.from || null }, self: dn && dn.sc != null ? { sc: dn.sc, mx: dn.mx || 10 } : null, score: x.score } : {}); });
+          x.pack ? Object.assign({ pack: { on: x.pack.on, out: !!x.pack.out, from: x.from || null }, self: selfOf(dn), score: x.score }, objOf(x) ? { obj: objOf(x) } : {}) : {}); });
     /* absence and late notices: on each session they cover (only live ones: not undone) */
     const told = Object.values(nts || {}).filter(n => n && !n.x && n.st === kid.key && n.d >= S.addDays(t, -14));
     const toldOf = (d, sb) => { const n = told.find(x => x.d === d && nk(x.sub) === nk(sb)); return n ? { id: n.id, kind: n.kind, why: n.why || "", mins: n.mins || 0, by: n.by, at: n.at } : null; };
@@ -517,6 +521,11 @@ export async function familyData(me, opt = {}) {
       p: sras.filter(x => x.pack && x.status !== "in" && !x.self).map(x => ({ sub: x.sub, tk: x.topic, rv: x.stage, d: x.doOn })) };
     makeups.forEach(m => { m.told = toldOf(m.d, m.sub); m.k = kid.key + "|" + nk(m.sub); });
     const exam = await examPack(new Set(its.map(it => it.k)), new Set([kid.key]), its, ent, set);
+    /* My progress (Mockup 46): Taught and Secure against the syllabus, each topic's averages from LHQ marks, own marks apart */
+    const { topicsCtx } = await import("./tutors.mjs"), PG = await import("./progress.mjs");
+    const fuAll = Object.values((await store().get("kv/lhq_fu", { type: "json" })) || {}), objAll = packS ? objL : ((await store().get("kv/lhq_obj", { type: "json" })) || {});
+    let TC = null; try { TC = topicsCtx(); } catch (e) { TC = null; }
+    const prog = { subs: its.map(it => PG.subjectProgress({ it, TC, S: allS, ent, fu: fuAll, obj: objAll, last: SR.LAST, t })), own: PG.ownMarks(sras) };
     /* parents: what the downloads need (all sessions, SRAs handed in, tutors' comments; terms and payment dates; how to pay) */
     /* student extras: this week's SRAs (done or not), take-home sheets, report days, focus minutes, and (the student only) their own study blocks */
     const mon = S.addDays(t, -((new Date(t + "T00:00:00Z").getUTCDay() + 6) % 7));
@@ -532,7 +541,9 @@ export async function familyData(me, opt = {}) {
         n: ent.filter(e => e.ty === "s" && e.n).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 8).map(e => ({ d: e.d, sub: e.sub, n: e.n })) },
       terms: (set && set.terms) || null, payDates: (set && set.payDates) || {}, payInfo: ["bank", "accname", "branch", "accno", "mobile", "phone", "email"].reduce((o, k) => (o[k] = (set && set[k]) || SETTINGS_DEFAULT[k] || "", o), {}) };
     if (extra.hist && me.role === "parent") extra.hist.s = ent.filter(e => e.ty === "s").map(e => [e.d, e.sub, e.a || "attended", e.tp || [], e.cb || ""]);
-    return Object.assign({}, kid, extra, { exam, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, secure: SR.topics(allS).filter(o => o.secure).map(o => ({ sub: o.sub, topic: o.topic })), topics: await famTopics(ent, kid.key, set), week, tt, changes, makeups, pay, report, marks, coming, lhqPhone: String((set && set.phone) || SETTINGS_DEFAULT.phone).replace(/\D/g, "") });
+    return Object.assign({}, kid, extra, { exam, prog, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, secure: SR.topics(allS).filter(o => o.secure).map(o => Object.assign({ sub: o.sub, topic: o.topic }, o.secure === "self" ? { self: true } : {}))
+        .concat(sras.filter(x => x.pack && x.stage >= SR.LAST && !x.runup && x.self && x.status !== "in" && SR.passes(Object.assign({ av: 2 }, x.self))).map(x => ({ sub: x.sub, topic: x.topic, self: true })))
+        .filter((o, i, A) => A.findIndex(y => y.sub === o.sub && y.topic === o.topic) === i), topics: await famTopics(ent, kid.key, set), week, tt, changes, makeups, pay, report, marks, coming, lhqPhone: String((set && set.phone) || SETTINGS_DEFAULT.phone).replace(/\D/g, "") });
   })) };
 }
 export async function familyGet(me) {
@@ -632,11 +643,17 @@ export async function familyPost(req, me) {
     if (me.role !== "student") return fail("Only the student marks their own sheets.", 403);
     const fd = await familyData(me), x = fd.kids.flatMap(k => k.sras).find(y => y.id === String(b.id || ""));
     if (!x || !x.pack) return fail("Only take-home sheets can be self-marked.", 403);
-    const mx = Number(b.mx) > 0 && Number(b.mx) <= 200 ? Number(b.mx) : 10, blank = b.sc === "" || b.sc == null, sc = Number(b.sc);
-    if (!blank && (!isFinite(sc) || sc < 0 || sc > mx)) return fail(`Give a mark from 0 to ${mx}.`);
-    await writeKv("lhq_sradone", old => { const o = Object.assign({}, old), was = o[x.id] || {};
-      if (blank) { const { sc: _s, mx: _m, self: _f, ...rest } = was; o[x.id] = Object.assign(rest, { at: rest.at || now }); }
-      else o[x.id] = Object.assign({}, was, { at: was.at || now, sc, mx, self: now }); return o; });
+    /* Self Mark (10 Dec): the SRA and the ARS (per question when the topic has its objectives), from the pack's marking guide and worked solutions */
+    const mx = Number(b.mx) > 0 && Number(b.mx) <= 200 ? Number(b.mx) : 10, sc = b.sc === "" || b.sc == null ? null : Number(b.sc), na = !!b.na;
+    const qx = Array.isArray(b.qx) ? b.qx.slice(0, 30).map(v => Number(v)) : null, qm = Array.isArray(b.qm) ? b.qm.slice(0, 30).map(v => v === null || v === "" ? null : Number(v)) : null;
+    let ars = b.ars === "" || b.ars == null ? null : Number(b.ars), ao = Number(b.ao) > 0 && Number(b.ao) <= 200 ? Number(b.ao) : null;
+    if (qm && qx) { if (qm.length !== qx.length || qx.some(v => !(v > 0 && v <= 50)) || qm.some((v, i) => v == null || !(v >= 0 && v <= qx[i]))) return fail("Check the ARS marks."); ars = qm.reduce((a, v) => a + v, 0); ao = qx.reduce((a, v) => a + v, 0); }
+    const blank = sc == null && ars == null && !na;
+    if (sc != null && (!isFinite(sc) || sc < 0 || sc > mx)) return fail(`Give an SRA mark from 0 to ${mx}.`);
+    if (!na && ars != null && (!ao || !isFinite(ars) || ars < 0 || ars > ao)) return fail("Check the ARS marks.");
+    await writeKv("lhq_sradone", old => { const o = Object.assign({}, old), was = o[x.id] || {}, { sc: _s, mx: _m, self: _f, ars: _a, ao: _o, qm: _q, qx: _x, na: _n, ...rest } = was;
+      o[x.id] = blank ? Object.assign(rest, { at: rest.at || now }) : Object.assign(rest, { at: was.at || now, self: now }, sc != null ? { sc, mx } : {}, na ? { na: 1 } : ars != null ? Object.assign({ ars, ao }, qm && qx ? { qm, qx } : {}) : {});
+      return o; });
     return json({ ok: true });
   }
   if (b.action === "report") {   // the student's daily report: three answers a session, what they got, this week's question, a note for LHQ

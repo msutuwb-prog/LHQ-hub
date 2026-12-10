@@ -8,19 +8,21 @@ window.FUP = (function(){
   const marked = (E, k, tk) => E.filter(e => e && !e.x && e.ty === 'r' && e.k === k && nk(e.tk) === nk(tk) && e.h !== 'm' && pc(e) != null).sort((a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0));
   const before = (E, k, tk) => { const L = marked(E, k, tk); return L.length ? pc(L[L.length - 1]) : null; };
   function after(f, E){
-    if(f.act === 'retest') return f.res ? {pc: f.res.pc, d: f.res.d, src: 'Retest'} : null;
+    if(f.act === 'retest') return f.res ? {pc: f.res.pc != null ? f.res.pc : f.res.apc, apc: f.res.apc, d: f.res.d, src: 'Retest', what: f.res.what || 'sra'} : null;
     const L = marked(E, f.k, f.tk).filter(e => e.d > f.set); return L.length ? {pc: pc(L[0]), d: L[0].d, src: 'Next SRA on the topic', e: L[0]} : null;
   }
   const worked = (f, E) => { const a = after(f, E); return !!a && a.pc - f.before >= 10; };
   function state(f, E, t){ const a = after(f, E); return a ? (a.pc - f.before >= 10 ? 'worked' : 'not') : f.by < t ? 'overdue' : 'open'; }
   /* each objective over the student's ARSs on the topic: secure (recalled at the last 2), weak (missed at the last), developing, or not yet */
   function mastery(E, k, tk, L){
-    const A = E.filter(e => e && !e.x && e.ty === 'r' && e.k === k && nk(e.tk) === nk(tk) && e.om && !e.na).sort((a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0));
-    return L.map(n => { const V = A.filter(e => e.om[n] != null).map(e => +e.om[n]), l = V[V.length - 1], p = V[V.length - 2];
+    /* per question (qm / qx, 10 Dec): 80% or more of a question's marks counts as recalled, 40% as part-recalled; older reviews kept full / half / none (om) */
+    const lv = (e, n, i) => { if(e.qm && e.qx && +e.qx[i] > 0 && e.qm[i] != null){ const p = e.qm[i] / e.qx[i]; return p >= .8 ? 2 : p >= .4 ? 1 : 0; } return e.om && e.om[n] != null ? +e.om[n] : null; };
+    const A = E.filter(e => e && !e.x && e.ty === 'r' && e.k === k && nk(e.tk) === nk(tk) && (e.om || e.qm) && !e.na && !e.self).sort((a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0));
+    return L.map((n, i) => { const V = A.map(e => lv(e, n, i)).filter(v => v != null), l = V[V.length - 1], p = V[V.length - 2];
       if(!V.length) return {n, s: 'not yet', c: ''};
       if(l === 0) return {n, s: p === 0 ? 'weak · missed twice' : 'weak', c: 'r', w: 1};
       if(l === 2 && p === 2) return {n, s: 'secure', c: 'g'};
-      return {n, s: l === 1 ? 'developing · ½ last time' : V.length === 1 ? 'developing · recalled once' : 'developing', c: 'y'}; });
+      return {n, s: l === 1 ? 'developing · part-recalled last time' : V.length === 1 ? 'developing · recalled once' : 'developing', c: 'y'}; });
   }
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const dl = d => { const x = new Date(d + 'T00:00:00Z'); return `${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}`; };
@@ -71,9 +73,9 @@ window.FUP = (function(){
   /* Needs attention: follow-ups past their date with no result */
   function overdue(){ const D = data(); return D.open.filter(f => f.by < D.t); }
   /* ---------- students and parents: their follow-ups (k.sx.fu) against their own SRA marks (k.marks.r: sub, tk, rv, d, p) ---------- */
-  const R5 = rv => 'R' + (+rv + 1);
+  const R5 = rv => 'Review ' + (+rv + 1);
   function afterR(f, R){
-    if(f.act === 'retest') return f.res ? {pc: f.res.pc, d: f.res.d, src: 'Retest'} : null;
+    if(f.act === 'retest') return f.res ? {pc: f.res.pc != null ? f.res.pc : f.res.apc, apc: f.res.apc, d: f.res.d, src: 'Retest', what: f.res.what || 'sra'} : null;
     const L = (R || []).filter(x => !x.self && x.p != null && nk(x.sub) === nk(f.sub) && nk(x.tk) === nk(f.tk) && x.d > f.set).sort((a, b) => a.d.localeCompare(b.d));
     return L.length ? {pc: L[0].p, d: L[0].d, src: 'Next SRA on the topic'} : null;
   }

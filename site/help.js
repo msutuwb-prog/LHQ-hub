@@ -52,7 +52,7 @@
       ['settings', 'Settings', 'Your password, notifications, appearance and Help.'], ['edit', 'Edit Home', 'Add, move or remove the cards on your Home.'], help4],
     student: [['me', 'Home', 'Today\'s reviews, your next sessions and anything LHQ needs from you.'], ['mprac', 'Practice', 'Your reviews, by day: the ARS first, then the SRA. Hand both in the next day.'],
       ['mcal', 'Calendar', 'Sessions, review days and make-ups.'], ['mprog', 'Progress', 'Scores and how each subject is going.'], ['more', 'More', 'Focus, habits, your plan, Settings and Help.'], help4],
-    parent: [['me', 'Home', 'How {child} is doing this week: sessions, reviews handed in and notes from LHQ.'], ['mprog', 'Sessions', 'Every session, what was covered, and the reports.'],
+    parent: [['me', 'Home', 'How {child} is doing this week: sessions, reviews handed in and notes from LHQ.'], ['mprog', 'Progress', 'How {child} is doing in each subject: topics taught and Secure, marks, sessions and reports.'],
       ['mpay', 'Payments', 'What is paid, what is due and when.'], ['mcal', 'Calendar', 'Sessions, review days and make-ups.'], ['more', 'More', 'Settings, Help and asking LHQ.'], help4],
     admin: STAFFT, accountant: STAFFT, tc: STAFFT, lsc: STAFFT, bdo: STAFFT, director: STAFFT,
     advisor: [['home', 'Home', 'Read every figure; comment on any of them.'], help4]

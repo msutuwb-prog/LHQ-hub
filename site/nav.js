@@ -16,7 +16,7 @@
   const items0 = () => { const m = who();
     if(m.role === 'student'){ const C = window.SX ? SX.CHOICE : [['mcal','Calendar','index.html#me/calendar'],['mprog','Progress','index.html#me/progress']], P = window.SX ? SX.barPicks() : ['mcal','mprog'];
       return [['me','Home','index.html#me'],['mprac','Practice','index.html#me/practice']].concat(P.map(k => C.find(c => c[0] === k)).filter(Boolean), [['more','More','index.html#me/more']]); }
-    if(m.role === 'parent') return [['me','Home','index.html#me'],['mprog','Sessions','index.html#me/sessions'],['mpay','Payments','index.html#me/payments'],['mcal','Calendar','index.html#me/calendar'],['more','More','index.html#me/more']];
+    if(m.role === 'parent') return [['me','Home','index.html#me'],['mprog','Progress','index.html#me/progress'],['mpay','Payments','index.html#me/payments'],['mcal','Calendar','index.html#me/calendar'],['more','More','index.html#me/more']];
     if(m.role !== 'director' && (m.perms || []).includes('advisor')) return [['adv','Home','index.html#adv'],['advplan','Plan','index.html#adv/plan'],['advrep','Reports','index.html#adv/reports'],['advcmt','Comments','index.html#adv/comments'],['settings','Settings','index.html#settings']];
     if(m.role === 'tutor') return [['teach','Home','index.html#teach'],['tcal','Calendar','index.html#teach/cal'],['tsra','SRAs','index.html#teach/sra'],['trep','Report','index.html#teach/report'],['settings','Settings','index.html#settings']];
     return [HOME].concat(chosen(), moreItems().length ? [['more','More','index.html#more']] : []); };

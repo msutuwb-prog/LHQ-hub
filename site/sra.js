@@ -14,12 +14,16 @@
   const REASONS = ['Weekend', 'Sick', 'School workload', 'Forgot', 'Lost the sheet', 'Other'], EXCUSED = ['Weekend'], SECURE = 70;
   const RUNUP = 21;   // Secure topics come back once in the run-up to the subject's first paper (days before it)
   let CONF = {reasons: REASONS, excused: EXCUSED, secure: SECURE, runUp: RUNUP};
-  const setConf = c => { c = c || {}; CONF = {reasons: Array.isArray(c.reasons) && c.reasons.length ? c.reasons : REASONS, excused: Array.isArray(c.excused) ? c.excused : EXCUSED, secure: +c.secure > 0 ? +c.secure : SECURE, runUp: c.runUp === 0 || c.runUp === '0' ? 0 : +c.runUp > 0 ? +c.runUp : RUNUP}; return CONF; };
+  const setConf = c => { c = c || {}; CONF = {reasons: Array.isArray(c.reasons) && c.reasons.length ? c.reasons : REASONS, excused: Array.isArray(c.excused) ? c.excused : EXCUSED, secure: +c.secure > 0 ? +c.secure : SECURE, arsSecure: c.arsSecure === 0 || c.arsSecure === '0' ? 0 : +c.arsSecure > 0 ? +c.arsSecure : 60, runUp: c.runUp === 0 || c.runUp === '0' ? 0 : +c.runUp > 0 ? +c.runUp : RUNUP}; return CONF; };
   /* the exam date for an item (student + subject): set by whoever has the targets and timetables (EXAMS.firstPaper) */
   let EXOF = null; const useExams = f => { EXOF = typeof f === 'function' ? f : null; };
   const RUN_N = 90;   // a run-up review's stage number (kept apart from the extra reviews)
   const excused = why => !!why && CONF.excused.includes(why);
   const pcOf = r => r && r.sc != null && r.sc !== '' && +r.mx > 0 ? Math.round(+r.sc / +r.mx * 100) : null;
+  /* passes the last review (10 Dec): SRA at the Secure mark, and for reviews marked since then (av 2) the ARS at the ARS Secure mark too.
+     Older reviews keep the SRA-only rule, so a topic Secure before stays Secure when old ARS marks are cleared. */
+  const arsPc = r => r && !r.na && r.ars != null && r.ars !== '' && +r.ao > 0 ? Math.round(+r.ars / +r.ao * 100) : null;
+  const passes = r => { const p = pcOf(r); if(p == null || p < CONF.secure) return false; if(+r.av !== 2) return true; const a = arsPc(r); return a != null && a >= CONF.arsSecure; };
   const DAYC = ['Su','Mo','Tu','We','Th','Fr','Sa'];
   const iso = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
   const parse = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
@@ -86,7 +90,7 @@
     /* the run-up: Secure topics of a subject with a known first paper, spread across the run-up window (not the last 2 days) */
     const RU = new Map();
     if(EXOF && CONF.runUp > 0){ const sec = new Map();
-      LD.forEach(x => { for(let n = LAST; n < LAST + 13; n++){ const r = (marks.get(x.k + '\u0001' + x.topic + '\u0001' + n) || {}).r, p = r && r.h !== 'm' ? pcOf(r) : null; if(p == null) break; if(p >= CONF.secure){ (sec.get(x.k) || sec.set(x.k, []).get(x.k)).push({x, on: r.d}); break; } } });
+      LD.forEach(x => { for(let n = LAST; n < LAST + 13; n++){ const r = (marks.get(x.k + '\u0001' + x.topic + '\u0001' + n) || {}).r, p = r && r.h !== 'm' ? pcOf(r) : null; if(p == null) break; if(passes(r) && !r.self){ (sec.get(x.k) || sec.set(x.k, []).get(x.k)).push({x, on: r.d}); break; } } });
       sec.forEach((L, k) => { let ex = null; try{ ex = EXOF(byK.get(k) || {k}); }catch(e){} if(!ex) return; const w = Math.max(1, CONF.runUp - 2), start = add(ex, -CONF.runUp);
         L.sort((a, b) => a.x.d.localeCompare(b.x.d)).forEach((o, i) => { const d = add(start, Math.floor(i * w / L.length)); if(d > o.on) RU.set(k + '\u0001' + o.x.topic, {d, ex}); }); }); }
     LD.forEach(x => {
@@ -95,7 +99,7 @@
       /* Review 7 below the Secure mark: one extra review 30 days after it was handed in, again until one passes */
       const ST = STAGES.slice();
       for(let n = LAST, guard = 0; guard < 12; n++, guard++){ const r = (marks.get(x.k + '\u0001' + x.topic + '\u0001' + n) || {}).r, p = r && r.h !== 'm' ? pcOf(r) : null;
-        if(p == null || p >= CONF.secure) break; ST.push({n: n + 1, l: 'Extra review', from: r.d, d: EXTRA, extra: true}); }
+        if(p == null || passes(r)) break; ST.push({n: n + 1, l: 'Extra review', from: r.d, d: EXTRA, extra: true}); }
       const ru = RU.get(x.k + '\u0001' + x.topic); if(ru) ST.push({n: RUN_N, l: 'Run-up review', on: ru.d, runup: true, exam: ru.ex});
       ST.forEach(S => {
         const mvE = mv.get(x.k + '\u0001' + x.topic + '\u0001' + S.n);
@@ -124,7 +128,7 @@
         const hIn = m.r && m.r.h !== 'm' ? m.r.d : null, lateBy = due ? Math.max(0, dayGap(due, hIn || (st === 'late' ? today : due))) : 0;
         const why = hIn && lateBy ? (m.r.why || '') : '', exc = excused(why), pc = hIn ? pcOf(m.r) : null;
         out.push({k: x.k, st: it.st || x.st, sub: it.sub || x.sub, topic: x.topic, stage: S.n, label: S.extra || S.runup ? S.l : label(S.n), rl: S.runup ? 'Run-up' : S.extra ? 'Extra' : 'R' + (S.n + 1), runup: !!S.runup, exam: S.exam || null, learnt: x.d, doOn, giveOn, due, status: st, lateBy, why, excused: exc,
-          onTime: !!hIn && (!lateBy || exc), extra: !!S.extra, secure: S.n >= LAST && !S.runup && pc != null ? pc >= CONF.secure : null,
+          onTime: !!hIn && (!lateBy || exc), extra: !!S.extra, secure: S.n >= LAST && !S.runup && pc != null ? (passes(m.r) ? (m.r.self ? 'self' : true) : false) : null,
           score: m.r && m.r.h !== 'm' && m.r.sc != null && m.r.sc !== '' ? {sc: m.r.sc, mx: m.r.mx} : null, moved, given: m.g || null, handed: m.r || null, paused: !!(it.b && it.b < today && !it.next)});
       });
     });
@@ -157,8 +161,8 @@
   /* each topic's state: secure once Review 7 (or an extra review) passes the Secure mark */
   function topics(list){ const by = new Map();
     list.forEach(x => { const key = x.k + '\u0001' + x.topic; const o = by.get(key) || {k: x.k, st: x.st, sub: x.sub, topic: x.topic, learnt: x.learnt, done: 0, of: 0, secure: false, last: null};
-      o.of++; if(x.status === 'in') o.done++; if(x.secure === true) o.secure = true; if(x.stage >= LAST && !x.runup && x.status === 'in') o.last = x; by.set(key, o); });
+      o.of++; if(x.status === 'in') o.done++; if(x.secure === true) o.secure = true; else if(x.secure === 'self' && !o.secure) o.secure = 'self'; if(x.stage >= LAST && !x.runup && x.status === 'in') o.last = x; by.set(key, o); });
     return [...by.values()]; }
   const lateDefault = due => due ? (['Sa', 'Su'].includes(dow(due)) ? 'Weekend' : '') : '';
-  return {STAGES, LAST, RUN_N, useExams, build, today, label, add, addMonth, isDay, nextDay, packs, packFor, topics, setConf, conf: () => CONF, excused, lateDefault, dow, pcOf};
+  return {STAGES, LAST, RUN_N, useExams, build, today, label, add, addMonth, isDay, nextDay, packs, packFor, topics, setConf, conf: () => CONF, excused, lateDefault, dow, pcOf, passes, arsPc};
 })();

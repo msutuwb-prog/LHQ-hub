@@ -235,18 +235,20 @@ export async function tutorExtras(me, d) {
     Object.keys(sprof[st]).forEach(k => { if (k !== "age" && (sprof[st][k] === "" || sprof[st][k] == null || !on({ phone: "parent" }[k] || k))) delete sprof[st][k]; }); });
   const prof = PR["p:" + mk] || {};
   const TTA = await ttKv(), ttMine = { e: Object.fromEntries(Object.entries(TTA.e || {}).filter(([, x]) => x && (d.keys.has(x.k) || nk(x.tutor) === mk))) };
-  return { tt: ttMine, prof, sprof, obj: { on: !!((kset.obj || {}).on), subs: ((kset.obj || {}).subs) || [], L: (await store().get("kv/lhq_obj", { type: "json" })) || {} }, fu: Object.values(fuAll).filter(f => f && !f.x && d.keys.has(f.k)), sx, tsee: !!kset.tsee, asks: Object.values(((await store().get("kv/lhq_asks", { type: "json" })) || {})).filter(a => a && nk(a.tutor) === mk && !a.done), avail: (av || {})[mk] || [], acks, gone, ackFrom: ack._from, calLink: calPath(me.id, (((await store().get("kv/lhq_calopt", { type: "json" })) || {})[me.id] || {}).v), makeups, reqs, clashes: await tutorClashes(me), sradone, says, notices, exam, kpiOn: !!((kset.kpi || {}).tutors) };
+  return { tt: ttMine, prof, sprof, obj: { on: !!((kset.obj || {}).on), subs: ((kset.obj || {}).subs) || [], def: (kset.obj || {}).def, by: (kset.obj || {}).by || null, L: (await store().get("kv/lhq_obj", { type: "json" })) || {} }, fu: Object.values(fuAll).filter(f => f && !f.x && d.keys.has(f.k)), sx, tsee: !!kset.tsee, asks: Object.values(((await store().get("kv/lhq_asks", { type: "json" })) || {})).filter(a => a && nk(a.tutor) === mk && !a.done), avail: (av || {})[mk] || [], acks, gone, ackFrom: ack._from, calLink: calPath(me.id, (((await store().get("kv/lhq_calopt", { type: "json" })) || {})[me.id] || {}).v), makeups, reqs, clashes: await tutorClashes(me), sradone, says, notices, exam, kpiOn: !!((kset.kpi || {}).tutors) };
 }
 export async function tutorPost(req, me) {
   if (!isTutor(me)) return fail("This part is for tutors.", 403);
   const b = await req.json().catch(() => ({}));
   const d = await tutorData(me), now = Date.now();
   if (b.action === "obj") {   // a topic's objectives for the ARS, kept for every student of that subject
-    const sub = txt0(b.sub, 60), tk = txt0(b.tk, 120), l = (Array.isArray(b.l) ? b.l : []).map(x => txt0(x, 120)).filter(Boolean).slice(0, 30);
+    const sub = txt0(b.sub, 60), tk = txt0(b.tk, 120), L0 = (Array.isArray(b.l) ? b.l : []).slice(0, 30), keep = L0.map((x, i) => !!txt0(x, 120));
+    const l = L0.map(x => txt0(x, 120)).filter(Boolean), F0 = Array.isArray(b.f) ? b.f : [], M0 = Array.isArray(b.m) ? b.m : [];
+    const f = L0.map((x, i) => txt0(F0[i], 400)).filter((x, i) => keep[i]), m = L0.map((x, i) => { const v = parseInt(M0[i], 10); return v > 0 && v <= 50 ? v : null; }).filter((x, i) => keep[i]);   // full objective and its marks in the ARS marking guide, one per question
     if (!sub || !tk) return fail("Which topic?");
     if (!d.cards.some(c => (c.subjects || []).some(x => nk(x.tutor) === nk(me.name) && nk(x.name) === nk(sub)))) return fail("That subject isn't on your cards.", 403);
     const key = nk(sub) + "|" + nk(tk);
-    await writeKv("lhq_obj", old => { const o = Object.assign({}, old); if (l.length) o[key] = { sub, tk, l, by: me.name, at: now }; else delete o[key]; return o; });
+    await writeKv("lhq_obj", old => { const o = Object.assign({}, old); if (l.length) o[key] = Object.assign({ sub, tk, l, by: me.name, at: now }, f.some(Boolean) ? { f } : {}, m.some(x => x) ? { m } : {}); else delete o[key]; return o; });
     await act(me, "teaching", "obj.set", `${l.length ? "Set" : "Cleared"} the objectives for ${sub} · ${tk}${l.length ? " · " + l.length : ""}`, "logs", key);
     return json({ ok: true });
   }
@@ -263,10 +265,14 @@ export async function tutorPost(req, me) {
     }
     const cur = all[b.id]; if (!cur || cur.x || !d.keys.has(cur.k)) return fail("That follow-up isn't here any more.", 404);
     if (b.op === "res") {   // the retest mark, or the take-home sheets' own mark
-      const pc = Math.round(Number(b.pc)); if (!(pc >= 0 && pc <= 100)) return fail("Check the mark.");
-      const dd = /^\d{4}-\d{2}-\d{2}$/.test(String(b.d || "")) ? b.d : mwToday(), f = Object.assign({}, cur, cur.act === "take" ? { th: { pc, d: dd } } : { res: { pc, d: dd, at: now } });
+      /* a retest can cover the ARS, the SRA or both (10 Dec); the review's own score never changes */
+      const num = v => v === null || v === undefined || v === "" ? null : Math.round(Number(v)), pc = num(b.pc), apc = cur.act === "take" ? null : num(b.apc);
+      if (!((pc != null && pc >= 0 && pc <= 100) || (apc != null && apc >= 0 && apc <= 100))) return fail("Check the mark.");
+      if ((pc != null && !(pc >= 0 && pc <= 100)) || (apc != null && !(apc >= 0 && apc <= 100))) return fail("Check the mark.");
+      const what = pc != null && apc != null ? "both" : apc != null ? "ars" : "sra";
+      const dd = /^\d{4}-\d{2}-\d{2}$/.test(String(b.d || "")) ? b.d : mwToday(), f = Object.assign({}, cur, cur.act === "take" ? { th: { pc, d: dd } } : { res: Object.assign({ d: dd, at: now, what }, pc != null ? { pc } : {}, apc != null ? { apc } : {}) });
       await writeKv("lhq_fu", old => Object.assign({}, old, { [cur.id]: f }));
-      await act(me, "teaching", "fu.res", `${cur.act === "take" ? "Take-home sheets" : "Retest"} · ${cur.st} · ${cur.tk} · ${pc}% (was ${cur.before}%)`, "logs", cur.id);
+      await act(me, "teaching", "fu.res", `${cur.act === "take" ? "Take-home sheets" : "Retest"} · ${cur.st} · ${cur.tk} · ${pc != null ? "SRA " + pc + "%" : ""}${pc != null && apc != null ? " · " : ""}${apc != null ? "ARS " + apc + "%" : ""} (was ${cur.before}%)`, "logs", cur.id);
       return json({ ok: true, f });
     }
     if (b.op === "del") {
