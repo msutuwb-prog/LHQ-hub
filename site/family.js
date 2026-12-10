@@ -499,7 +499,7 @@ const selfPc = (a, b) => a != null && a !== '' && +b > 0 ? Math.round(+a / +b * 
     document.querySelectorAll('[data-ftell]').forEach(b => b.onclick = () => { const [d, sb, st] = b.dataset.ftell.split('|'); NT = {d, sub: sb, s: st, kind: 'abs', why: '', mins: 0, note: '', from: d, to: d}; tellSheet(); });
     document.querySelectorAll('[data-funtell]').forEach(b => b.onclick = () => post({action:'unnotice', st: kid().key, id: b.dataset.funtell}, 'Undone'));
     document.querySelectorAll('[data-fpkall]').forEach(b => b.onclick = () => { packAll = true; render(); });
-    document.querySelectorAll('[data-pgtk]').forEach(b => b.onclick = () => { const [k0, ...r0] = b.dataset.pgtk.split('|'); location.hash = '#me/topic/' + encodeURIComponent(k0) + '/' + encodeURIComponent(r0.join('|')); });
+    document.querySelectorAll('[data-pgtk]').forEach(b => b.onclick = () => { location.hash = '#me/topic/' + encodeURIComponent(b.dataset.pgtk) + '/' + encodeURIComponent(b.dataset.pgt); });
     document.querySelectorAll('[data-fsubsw]').forEach(sl => sl.onchange = () => { location.hash = '#me/subject/' + encodeURIComponent(sl.value); });
     document.querySelectorAll('[data-pgobj]').forEach(b => b.onclick = () => openSheet(`<div class="hx"><h3>${esc(b.textContent)}</h3><button class="ib" data-close>✕</button></div><p style="line-height:1.6">${esc(b.dataset.pgobj)}</p>`));
     document.querySelectorAll('[data-fselfm]').forEach(b => b.onclick = () => { const x = kids().flatMap(k => k.sras).find(s => s.id === b.dataset.fselfm); if(x) selfSheet(x); });

@@ -3,6 +3,7 @@
    their own time (focus and study totals) when they use those features. Tutors see their own subjects only, and focus and study only with
    the Director's switch on and the student not hiding them. The weekly reflection is never shown. */
 window.STV = (function(){
+  const psel = {};   // the subject picked on each student's progress
   const C = {}, per = {}, esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const FEATN = {cards: 'Home cards', focus: 'Focus', plan: 'Plan my day', habits: 'Habits', review: 'Review'};
   async function load(key){
@@ -32,7 +33,10 @@ window.STV = (function(){
       : k.own === 'hidden' ? `<div class="card pad"><b>Focus and study</b><p class="note" style="margin:0">${esc(lhqFirst(k.name || ''))} keeps these private</p></div>`
       : `<div class="mcs" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px">${uses(k, 'focus') || W.focus ? tile('ftime', 'Focus this week', SX.hmin(W.focus), 'finished rounds') : tile('lean|focus', 'Focus this week', '–', 'Not using Focus')}${uses(k, 'plan') || W.study ? `<div class="mc"><span class="l">Study planned</span><span class="v">${SX.hmin(W.study)}</span><span class="s">this week · total only</span></div>` : tile('lean|plan', 'Study planned', '–', 'Not using Plan my day')}</div>`;
     LAST = {key, k, A, r};
-    return `<div class="stv"><div class="h2" style="display:flex;justify-content:space-between;align-items:center">Effort <span class="seg">${[['w','Week'],['w4','4 weeks'],['term','Term']].map(([v, l]) => `<button class="${hp === v ? 'on' : ''}" data-stvp="${v}">${l}</button>`).join('')}</span></div>
+    /* Thando's progress (Mockup 46): Taught and Secure, topics with averages from LHQ marks; tap a topic for its objective grid */
+    const PS = (k.prog && k.prog.subs) || [], selK = (psel[key] && PS.some(x => x.k === psel[key])) ? psel[key] : (PS[0] || {}).k, ps = PS.find(x => x.k === selK);
+    const nm = String(k.name || '').trim().split(/\s+/)[0], prog = PS.length && window.PROG ? `<div class="h2">${esc(nm)}’s progress</div>${PS.length > 1 ? `<label class="f"><span>Subject</span><select class="in" data-stvsub="${esc(key)}">${PS.map(x => `<option value="${esc(x.k)}"${x.k === selK ? ' selected' : ''}>${esc(x.sub)}${x.taught != null ? ` · Taught ${x.taught}% · Secure ${x.secure}%` : ''}</option>`).join('')}</select></label>` : ''}${PROG.subject(ps)}${PROG.own(k.prog, nm)}` : '';
+    return prog + `<div class="stv"><div class="h2" style="display:flex;justify-content:space-between;align-items:center">Effort <span class="seg">${[['w','Week'],['w4','4 weeks'],['term','Term']].map(([v, l]) => `<button class="${hp === v ? 'on' : ''}" data-stvp="${v}">${l}</button>`).join('')}</span></div>
       <div class="card">${habs}</div><p class="note" style="margin:-4px 2px 12px">${esc(r.l)} · against ${esc(r.pl)} · from LHQ's records${who === 'tutor' ? ' · your subjects' : ''}</p>
       <div class="h2">SRAs</div><div class="mcs" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px">${tile('mem', 'Topics dropping', M.L.length ? M.fading : '–', M.L.length ? `of ${M.L.length} · 10+ below the first` : 'after two reviews')}${tile('cons', 'SRAs on their day', CS.n ? `${CS.on} of ${CS.n}` : '–', 'last 4 weeks')}</div>
       ${F.length ? `<div class="card"><button type="button" class="it" style="width:100%" data-stvd="fu"><span class="t"><b>Follow-ups</b><small>${fo} open · ${fw} worked</small></span><span class="chev">›</span></button></div>` : ''}
@@ -44,6 +48,10 @@ window.STV = (function(){
   function bind(){
     if(!LAST || !document.querySelector('.stv')) return; const {key, k} = LAST;
     document.querySelectorAll('[data-stvp]').forEach(b => b.onclick = () => { per[key] = b.dataset.stvp; render(); });
+    document.querySelectorAll('[data-stvsub]').forEach(sl => sl.onchange = () => { psel[sl.dataset.stvsub] = sl.value; render(); });
+    document.querySelectorAll('[data-pgtk]').forEach(b => b.onclick = () => { const k0 = b.dataset.pgtk, tk = b.dataset.pgt, c = Object.values(C).find(x => x && x.k && ((x.k.prog || {}).subs || []).some(p => p.k === k0)); if(!c || !window.PROG) return;
+      const ps0 = c.k.prog.subs.find(p => p.k === k0), SL = (window.SRA && SRA.conf()) || {};
+      openSheet(`<div class="hx"><h3>${esc(tk)}</h3><button class="ib" data-close>✕</button></div><p class="sp">${esc(c.k.name || '')} · ${esc(ps0.sub)}</p>${PROG.topic(ps0, tk, {sec: SL.secure || 70, asec: SL.arsSecure == null ? 60 : SL.arsSecure})}`); });
     document.querySelectorAll('[data-stvh]').forEach(b => b.onclick = () => { const id = b.dataset.stvh, a = LAST.A[id], l = SX.HAB.find(x => x[0] === id)[1];
       SX.sheet(`${l}${id === 'ass' ? ` · ${a.n}` : a.n ? ` · ${a.k} of ${a.n}` : ''}`, LAST.r.l, '', a.rows.slice().reverse().map(x => SX.row(esc(x[0]), x[1], esc(x[2]), x[3])).join('')); });
     document.querySelectorAll('[data-stvd]').forEach(b => b.onclick = () => { const d = b.dataset.stvd;

@@ -1157,7 +1157,7 @@ P.student = (key, tab = 'overview') => {
   const s = HD.students().find(x => x.key === key);
   if(!s) return `${crumb('#students', 'Students')}<p class="empty">That student isn't here. They may have been renamed.</p>`;
   const myRows = can('tutors') ? sessionRows().filter(r => SCHED.nk(r.it.st) === SCHED.nk(s.name)) : [];
-  const tabs = [['overview','Overview']].concat((isDir() || can('students') || can('tutors')) && window.STV ? [['effort','Effort']] : [], myRows.length ? [['sessions','Sessions']] : [], (isDir() || can('tutors')) && PREVIEW_OR_DB() ? [['accounts','Accounts']] : [], (isDir() || can('tutors') || can('cards')) && window.TT ? [['tt','Timetable']] : [], [['marks','Marks']], store.get('lhq_sreports', null) ? [['reports','Reports']] : [], [['documents',`Doc<span class="x-ph">ument</span>s<i>${shownDocs(s.docs).length}</i>`],['details','Profile']]);
+  const tabs = [['overview','Overview']].concat((isDir() || can('students') || can('tutors')) && window.STV ? [['effort','Progress']] : [], myRows.length ? [['sessions','Sessions']] : [], (isDir() || can('tutors')) && PREVIEW_OR_DB() ? [['accounts','Accounts']] : [], (isDir() || can('tutors') || can('cards')) && window.TT ? [['tt','Timetable']] : [], [['marks','Marks']], store.get('lhq_sreports', null) ? [['reports','Reports']] : [], [['documents',`Doc<span class="x-ph">ument</span>s<i>${shownDocs(s.docs).length}</i>`],['details','Profile']]);
   let body = '';
   if(tab === 'effort' && window.STV) body = STV.page(SCHED.nk(s.name), 'dir');
   if(tab === 'overview') body = flagCard(s.key) + (window.PC ? PC.block('student', {s}, 'This period') : '') + stuOverview(s) + (window.SRAFIG && can('tutors') ? SRAFIG.student(s.key) : '');
