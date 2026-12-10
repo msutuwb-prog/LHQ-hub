@@ -96,7 +96,7 @@ test("the 6 Dec rule: 7 reviews; due the day after; not handed in; late with a r
   L = R.build([it], E, "2026-11-08").filter(y => y.topic === "Fractions").sort((a, b) => a.stage - b.stage);
   assert.equal(L[6].secure, false); assert.equal(L.length, 8); assert.equal(L[7].label, "Extra review"); assert.equal(L[7].doOn, "2026-12-07");
   assert.equal(R.topics(L)[0].secure, false);
-  E.push(Object.assign({ id: "g8", ty: "g", tk: "Fractions", rv: 7, d: "2026-12-07" }, base), Object.assign({ id: "r8", ty: "r", v: 2, tk: "Fractions", rv: 7, d: "2026-12-08", sc: 8, mx: 10, h: "o" }, base));
+  E.push(Object.assign({ id: "g8", ty: "g", tk: "Fractions", rv: 7, d: "2026-12-07" }, base), Object.assign({ id: "r8", ty: "r", v: 2, tk: "Fractions", rv: 7, d: "2026-12-08", sc: 8, mx: 10, ars: 7, ao: 10, h: "o" }, base));
   L = R.build([it], E, "2026-12-08").filter(y => y.topic === "Fractions").sort((a, b) => a.stage - b.stage);
   assert.equal(L.length, 8, "no more extras once one passes"); assert.equal(R.topics(L)[0].secure, true);
 });
@@ -106,7 +106,7 @@ test("the exam run-up: Secure topics come back once, spread over the weeks befor
   const base = { k: "jo|maths", st: "Jo", sub: "Maths" }, E = [];
   ["Fractions", "Ratio", "Algebra"].forEach((t, i) => {
     E.push(Object.assign({ id: "s" + i, ty: "s", d: "2026-01-0" + (5 + i), a: "attended", fin: [t] }, base));
-    E.push(Object.assign({ id: "g" + i, ty: "g", tk: t, rv: 6, d: "2026-03-0" + (6 + i) }, base), Object.assign({ id: "r" + i, ty: "r", v: 2, tk: t, rv: 6, d: "2026-03-1" + i, sc: i === 2 ? 5 : 8, mx: 10, h: "o" }, base));
+    E.push(Object.assign({ id: "g" + i, ty: "g", tk: t, rv: 6, d: "2026-03-0" + (6 + i) }, base), Object.assign({ id: "r" + i, ty: "r", v: 2, tk: t, rv: 6, d: "2026-03-1" + i, sc: i === 2 ? 5 : 8, mx: 10, ars: 7, ao: 10, h: "o" }, base));
   });
   R.useExams(x => x.k === "jo|maths" ? "2026-05-01" : null);
   let L = R.build([it], E, "2026-03-20"), ru = L.filter(x => x.runup);

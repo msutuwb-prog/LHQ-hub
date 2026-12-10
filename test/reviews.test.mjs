@@ -6,26 +6,24 @@ await import("../site/sra.js"); await import("../site/sread.js");
 const SR = globalThis.SRA, RD = globalThis.SREAD;
 const PG = await import("../netlify/lib/hub/progress.mjs");
 
-test("Secure: SRA at the mark, and ARS at its mark for reviews marked since 10 Dec", () => {
+test("Secure: the SRA at its mark and the ARS at its mark; no ARS, not Secure", () => {
   SR.setConf({ secure: 70, arsSecure: 60 });
-  assert.equal(SR.passes({ sc: 8, mx: 10 }), true, "an older review keeps the SRA-only rule");
-  assert.equal(SR.passes({ sc: 6, mx: 10 }), false);
-  assert.equal(SR.passes({ sc: 8, mx: 10, av: 2, ars: 13, ao: 17 }), true);
-  assert.equal(SR.passes({ sc: 8, mx: 10, av: 2, ars: 9, ao: 17 }), false, "ARS 53% is under 60%");
-  assert.equal(SR.passes({ sc: 8, mx: 10, av: 2, na: 1 }), false, "no ARS, not Secure");
+  assert.equal(SR.passes({ sc: 8, mx: 10, ars: 13, ao: 17 }), true);
+  assert.equal(SR.passes({ sc: 8, mx: 10 }), false, "an SRA alone is never Secure");
+  assert.equal(SR.passes({ sc: 6, mx: 10, ars: 17, ao: 17 }), false, "SRA 60% is under 70%");
+  assert.equal(SR.passes({ sc: 8, mx: 10, ars: 9, ao: 17 }), false, "ARS 53% is under 60%");
+  assert.equal(SR.passes({ sc: 8, mx: 10, na: 1 }), false, "no ARS handed in");
   SR.setConf({ secure: 70, arsSecure: 50 });
-  assert.equal(SR.passes({ sc: 8, mx: 10, av: 2, ars: 9, ao: 17 }), true, "the ARS mark is editable");
+  assert.equal(SR.passes({ sc: 8, mx: 10, ars: 9, ao: 17 }), true, "the ARS mark is editable");
   SR.setConf({});
 });
 
-test("ARS per objective: a default plus one switch per subject; older settings read the same", () => {
+test("ARS per objective: a default (on) plus one switch per subject", () => {
   assert.equal(RD.objOn({ def: true, by: {} }, "Mathematics"), true);
   assert.equal(RD.objOn({ def: true, by: { "english literature": false } }, "English Literature"), false);
   assert.equal(RD.objOn({ def: false, by: { physics: true } }, "Physics"), true);
   assert.equal(RD.objOn({ def: false, by: {} }, "Physics"), false);
-  assert.equal(RD.objOn({ on: true, subs: [] }, "Physics"), true, "old: on for every subject");
-  assert.equal(RD.objOn({ on: true, subs: ["Mathematics"] }, "Physics"), false, "old: on for listed subjects");
-  assert.equal(RD.objOn({ on: false }, "Physics"), false);
+  assert.equal(RD.objOn({}, "Physics"), true, "on unless switched off");
 });
 
 test("ARS bands from the printed tracker, editable", () => {

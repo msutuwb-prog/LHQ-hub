@@ -15,9 +15,9 @@ window.FUP = (function(){
   function state(f, E, t){ const a = after(f, E); return a ? (a.pc - f.before >= 10 ? 'worked' : 'not') : f.by < t ? 'overdue' : 'open'; }
   /* each objective over the student's ARSs on the topic: secure (recalled at the last 2), weak (missed at the last), developing, or not yet */
   function mastery(E, k, tk, L){
-    /* per question (qm / qx, 10 Dec): 80% or more of a question's marks counts as recalled, 40% as part-recalled; older reviews kept full / half / none (om) */
-    const lv = (e, n, i) => { if(e.qm && e.qx && +e.qx[i] > 0 && e.qm[i] != null){ const p = e.qm[i] / e.qx[i]; return p >= .8 ? 2 : p >= .4 ? 1 : 0; } return e.om && e.om[n] != null ? +e.om[n] : null; };
-    const A = E.filter(e => e && !e.x && e.ty === 'r' && e.k === k && nk(e.tk) === nk(tk) && (e.om || e.qm) && !e.na && !e.self).sort((a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0));
+    /* per question (qm / qx, 10 Dec): 80% or more of a question's marks counts as recalled, 40% as part-recalled */
+    const lv = (e, n, i) => { if(e.qm && e.qx && +e.qx[i] > 0 && e.qm[i] != null){ const p = e.qm[i] / e.qx[i]; return p >= .8 ? 2 : p >= .4 ? 1 : 0; } return null; };
+    const A = E.filter(e => e && !e.x && e.ty === 'r' && e.k === k && nk(e.tk) === nk(tk) && e.qm && !e.na && !e.self).sort((a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0));
     return L.map((n, i) => { const V = A.map(e => lv(e, n, i)).filter(v => v != null), l = V[V.length - 1], p = V[V.length - 2];
       if(!V.length) return {n, s: 'not yet', c: ''};
       if(l === 0) return {n, s: p === 0 ? 'weak · missed twice' : 'weak', c: 'r', w: 1};

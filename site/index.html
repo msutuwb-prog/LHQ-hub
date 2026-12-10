@@ -1977,7 +1977,7 @@ S.sraset = () => { const c = SRA.conf(), R = c.reasons;
   return `<h2 class="sec-h">SRAs and ARS</h2>
     <div class="card pad"><label class="f"><span>Secure · SRA at Review ${SRA.LAST + 1} at or above</span><select class="in" data-srac="secure">${[60, 65, 70, 75, 80, 85, 90].map(v => `<option value="${v}"${+c.secure === v ? ' selected' : ''}>${v}%</option>`).join('')}</select></label>
       <label class="f"><span>Secure · ARS at Review ${SRA.LAST + 1} at or above</span><select class="in" data-srac="arsSecure">${[40, 50, 55, 60, 65, 70, 75, 80].map(v => `<option value="${v}"${+c.arsSecure === v ? ' selected' : ''}>${v}%</option>`).join('')}</select></label>
-      <p class="note" style="margin:-4px 0 10px">Both marked by a tutor. Reviews marked before 10 Dec need the SRA only. Self-marked ones show as Secure · self-marked.</p>
+      <p class="note" style="margin:-4px 0 10px">Both marked by a tutor. Self-marked ones show as Secure · self-marked.</p>
       <label class="f"><span>Exam run-up · Secure topics come back</span><select class="in" data-srac="runUp">${[[0, 'Off'], [14, 'In the 2 weeks before the first paper'], [21, 'In the 3 weeks before the first paper'], [28, 'In the 4 weeks before the first paper'], [42, 'In the 6 weeks before the first paper']].map(([v, l]) => `<option value="${v}"${+c.runUp === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
     <div class="h2"><span>Late reasons</span><span>tap to excuse</span></div>
     <div class="card pad"><div class="chips">${R.map(r => `<span class="chip${c.excused.includes(r) ? ' on' : ''}" style="display:inline-flex;gap:6px;align-items:center"><button type="button" data-srax="${esc(r)}" style="background:none;border:0;padding:0;font:inherit;color:inherit">${esc(r)}${c.excused.includes(r) ? ' · excused' : ''}</button><button type="button" data-srarm="${esc(r)}" aria-label="Remove ${esc(r)}" style="background:none;border:0;padding:0;color:var(--muted)">✕</button></span>`).join('')}</div>
@@ -2087,11 +2087,8 @@ S.teachset = () => { const c = settingsKV(), sw = (id, on, t, sub) => `<div clas
       ${all.length ? `<div class="h2"><span>By subject</span><em>${all.length}</em></div><div class="card">${all.map(x => { const on = SREAD.objOn(o, x); return sw('', on, esc(x), on ? 'Per objective' : 'Total only, e.g. 12 / 17').replace('id=""', `data-tsobs="${esc(x)}"`); }).join('')}</div>` : ''}
       <p class="sec-p">Students who Self Mark follow the same setting. Changing it keeps every mark already saved.</p>
       <div class="card"><button type="button" class="it" data-tsobl><span class="t"><b>Topic objectives</b><small>${Object.keys(store.get('lhq_obj', {}) || {}).length} topics set by tutors or you · the rest from the syllabus</small></span><span class="chev">›</span></button></div>`; })()}`; };
-/* the ARS-per-objective setting in the 10 Dec shape {def, by}; older settings (on + subjects) are read the same way */
-function objConf(){ const o = settingsKV().obj || {}; if(o.by || o.def != null) return {def: o.def !== false, by: Object.assign({}, o.by || {})};
-  const all = [...new Set(saved.filter(d => d.type === 'card').flatMap(d => (d.subjects || []).map(x => x.name)).filter(Boolean))], by = {};
-  if(o.on) all.forEach(x => by[SCHED.nk(x)] = SREAD.objOn(o, x)); else all.forEach(x => by[SCHED.nk(x)] = false);
-  return {def: true, by}; }
+/* the ARS-per-objective setting: a default (on) plus one switch per subject */
+function objConf(){ const o = settingsKV().obj || {}; return {def: o.def !== false, by: Object.assign({}, o.by || {})}; }
 /* what tutors see in a student's profile (Mockup 16, agreed 22 Nov): the server leaves out what's off, so it never reaches a tutor's phone */
 const TSEE = [['about','About the student','Interests, how they like to learn',1],['learn','Learning needs','What helps them in sessions',1],['health','Health notes','Allergies, conditions to know in an emergency',1],['emerg','Emergency contact','',1],['collect','Who collects them','',1],['parent',"Parent's name and phone",'Off: tutors contact families through LHQ',0],['dob','Date of birth','Age always shows',0],['school','School','',1]];
 let tseeStu = '';

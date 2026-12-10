@@ -102,7 +102,7 @@ window.TUT = (function(){
     if(loading) return loading;
     loading = (async () => {
       await flush();
-      try{ const j = await hub.api('tutor'); if(window.SYLUI && j.syl) SYLUI.apply(j.syl); if(window.PROF) PROF.setPref(((j.prof || {}).me || {}).pref || ''); data = {prof: j.prof || {}, sprof: j.sprof || {}, cards: j.cards || [], entries: j.entries || [], classes: j.classes || [], reports: j.reports || [], avail: j.avail || [], acks: j.acks || {}, gone: j.gone || [], ackFrom: j.ackFrom || 0, calLink: j.calLink || '', makeups: j.makeups || [], reqs: j.reqs || {}, clashes: j.clashes || [], says: j.says || null, sradone: j.sradone || {}, notices: j.notices || [], exam: j.exam || null, kpiOn: !!j.kpiOn, sx: j.sx || {}, tsee: !!j.tsee, asks: j.asks || [], obj: j.obj || {on: false, subs: [], L: {}}, fu: j.fu || [], tt: j.tt || null, at: Date.now()}; write(CK, data); ttUse(); err = ''; }
+      try{ const j = await hub.api('tutor'); if(window.SYLUI && j.syl) SYLUI.apply(j.syl); if(window.PROF) PROF.setPref(((j.prof || {}).me || {}).pref || ''); data = {prof: j.prof || {}, sprof: j.sprof || {}, cards: j.cards || [], entries: j.entries || [], classes: j.classes || [], reports: j.reports || [], avail: j.avail || [], acks: j.acks || {}, gone: j.gone || [], ackFrom: j.ackFrom || 0, calLink: j.calLink || '', makeups: j.makeups || [], reqs: j.reqs || {}, clashes: j.clashes || [], says: j.says || null, sradone: j.sradone || {}, notices: j.notices || [], exam: j.exam || null, kpiOn: !!j.kpiOn, sx: j.sx || {}, tsee: !!j.tsee, asks: j.asks || [], obj: j.obj || { L: {}}, fu: j.fu || [], tt: j.tt || null, at: Date.now()}; write(CK, data); ttUse(); err = ''; }
       catch(e){ err = navigator.onLine ? e.message : 'offline'; }
       loading = null; if(!form) render();
     })();
@@ -172,7 +172,7 @@ window.TUT = (function(){
   const half = v => v == null || v === '' ? '–' : +v === .5 ? '½' : String(Math.floor(+v)) + (+v % 1 ? '½' : '');
   const aoOf = tk => { const L = live().filter(e => e.ty === 'r' && e.tk === tk && +e.ao > 0).sort((a, b) => (b.at || 0) - (a.at || 0) || (b.d || '').localeCompare(a.d || '')); return L.length ? String(L[0].ao) : ''; };
   /* ARS by objective (Director switch, per subject): tap what wasn't recalled, ✓ → ½ → ✕; the score is the objectives recalled, ½ counts half */
-  const OBJ = () => (data && data.obj) || {on: false, subs: [], L: {}};
+  const OBJ = () => (data && data.obj) || {L: {}};
   const objOn = sub => !!(window.SREAD && SREAD.objOn && SREAD.objOn(OBJ(), sub));   // Settings › SRAs and ARS: a default plus one switch per subject
   const defObj = tk => { const T = window.TOPICS || {}; for(const L of Object.keys(T)) for(const n of Object.keys(T[L])){ const c = ((T[L][n] || {}).topics || []).find(t => t && t.sub && SCHED.nk(t.t) === SCHED.nk(tk)); if(c) return c.sub.map(x => x.t); } return []; };
   /* a topic's objectives, one per ARS question: short label (l), full objective (f), marks in the ARS marking guide (m) */
@@ -208,8 +208,7 @@ window.TUT = (function(){
     const o = root.querySelector('[data-arso]'); if(o) o.oninput = () => { const v = parseInt(o.value, 10); a.ao = v > 0 ? String(Math.min(v, 99)) : ''; if(a.ars != null && +a.ao > 0) a.ars = Math.min(+a.ars, +a.ao);   /* no redraw while typing: a redraw on blur ate the next tap (+ or Save) */
       const w = o.parentNode, bs = w ? w.querySelectorAll('b') : []; if(bs[0]) bs[0].textContent = half(a.ars); if(bs[1]) bs[1].textContent = a.ars != null && +a.ao > 0 ? pct(a.ars, a.ao) : ''; }; };
   const arsOk = a => a.na || (a.ars != null && +a.ao > 0 && +a.ars <= +a.ao);
-  /* saved on the review: av 2 = marked under the 10 Dec rules (Secure needs the ARS too) */
-  const arsTo = (e, a) => { delete e.ars; delete e.ao; delete e.na; delete e.om; delete e.qm; delete e.qx; e.av = 2;
+  const arsTo = (e, a) => { delete e.ars; delete e.ao; delete e.na; delete e.qm; delete e.qx;
     if(a.na) e.na = 1; else { const L = qSync(a); e.ars = +a.ars; e.ao = +a.ao; if(L){ e.qm = a.qm.slice(); e.qx = a.qx.slice();
       if(a.qxNew){ const O = objMeta(a.osub, a.otk); objPost(a, O.l, O.l.map((n, i) => O.f[i] || ''), a.qx.slice()).catch(() => {}); a.qxNew = false; } } }
     return e; };

@@ -21,10 +21,8 @@
   const band = p => p == null ? null : BANDS().find(b => p >= b[2]) || BANDS()[3];
   /* the ARS's own bands (staff words); i = 0 strongest */
   const arsBand = p => { if(p == null) return null; const B = conf().arsB.slice().sort((x, y) => y.p - x.p), i = Math.max(0, B.findIndex(b => p >= b.p)); return {l: (B[i] || B[B.length - 1]).l, i: Math.min(3, i), c: ['strong', 'ok', 'shaky', 'weak'][Math.min(3, i)]}; };
-  /* mark the ARS per objective? Settings › SRAs and ARS: a default plus one switch per subject (10 Dec); older settings: on + a list of subjects */
-  function objOn(o, sub){ if(!sub) return false; o = o || {}; const k = nk(sub);
-    if(o.by || o.def != null){ const v = (o.by || {})[k]; return v != null ? !!v : o.def !== false; }
-    return !!o.on && (!(o.subs || []).length || o.subs.some(x => nk(x) === k)); }
+  /* mark the ARS per objective? Settings › Teaching: a default (on) plus one switch per subject (10 Dec) */
+  function objOn(o, sub){ if(!sub) return false; o = o || {}; const v = (o.by || {})[nk(sub)]; return v != null ? !!v : o.def !== false; }
   const pc = (a, b) => a != null && a !== '' && +b > 0 ? Math.round(+a / +b * 100) : null;
   const ivOf = k => { const L = conf().iv.filter(x => !x.off); return L.find(x => x.k === k) || (k === 'none' ? {k: 'none', l: 'None needed', d: 'Say why'} : null); };
 

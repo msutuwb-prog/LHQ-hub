@@ -326,7 +326,8 @@
     /* follow-ups on weak topics (no random draws, so the rest of the demo stays the same) and objectives on recent ARSs where the topic is a syllabus chapter */
     const chap = tk => { for(const L of Object.keys(window.TOPICS || {})) for(const n of Object.keys(TOPICS[L])){ const c = ((TOPICS[L][n] || {}).topics || []).find(t => t && t.sub && t.t === tk); if(c) return c.sub.map(x => x.t); } return null; };
     Object.values(logs).forEach((e, i) => { if(e.ty !== 'r' || e.na || !(+e.ao > 0) || e.d < iso(new Date(T - 45 * DAY))) return; const L = chap(e.tk); if(!L) return;
-      const om = {}; L.forEach((n, j) => { const h = (i * 31 + j * 17) % 10; om[n] = h < 6 ? 2 : h < 8 ? 1 : 0; }); e.om = om; e.ao = L.length; e.ars = L.reduce((a, n) => a + om[n], 0) / 2; });
+      /* per question (10 Dec): each objective out of 4, marks spread like a real class */
+      e.qx = L.map(() => 4); e.qm = L.map((n, j) => { const h = (i * 31 + j * 17) % 10; return h < 6 ? 4 : h < 8 ? 2 : h < 9 ? 1 : 0; }); e.ao = 4 * L.length; e.ars = e.qm.reduce((a, v) => a + v, 0); });
     const lhq_fu = {}, pcOf = e => e.mx ? Math.round(e.sc / e.mx * 100) : null, seenFu = new Set(), ACTS = ['retest', 'reteach', 'take'];
     const FC = Object.values(logs).filter(e => e.ty === 'r' && e.h !== 'm' && pcOf(e) != null && pcOf(e) < 60 && e.d >= iso(new Date(T - 40 * DAY)) && e.d <= iso(new Date(T - 3 * DAY))).sort((a, b) => a.d.localeCompare(b.d)).filter(e => { const key = e.k + '|' + e.tk; if(seenFu.has(key)) return false; seenFu.add(key); return true; });
     FC.slice(0, 8).concat(FC.length > 14 ? FC.slice(-6) : []).forEach((e, i) => {

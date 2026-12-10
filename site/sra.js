@@ -13,17 +13,16 @@
   /* late hand-in reasons; excused ones don't count against the student. Settings can replace both (lhq_settings.sraLate). */
   const REASONS = ['Weekend', 'Sick', 'School workload', 'Forgot', 'Lost the sheet', 'Other'], EXCUSED = ['Weekend'], SECURE = 70;
   const RUNUP = 21;   // Secure topics come back once in the run-up to the subject's first paper (days before it)
-  let CONF = {reasons: REASONS, excused: EXCUSED, secure: SECURE, runUp: RUNUP};
+  let CONF = {reasons: REASONS, excused: EXCUSED, secure: SECURE, arsSecure: 60, runUp: RUNUP};
   const setConf = c => { c = c || {}; CONF = {reasons: Array.isArray(c.reasons) && c.reasons.length ? c.reasons : REASONS, excused: Array.isArray(c.excused) ? c.excused : EXCUSED, secure: +c.secure > 0 ? +c.secure : SECURE, arsSecure: c.arsSecure === 0 || c.arsSecure === '0' ? 0 : +c.arsSecure > 0 ? +c.arsSecure : 60, runUp: c.runUp === 0 || c.runUp === '0' ? 0 : +c.runUp > 0 ? +c.runUp : RUNUP}; return CONF; };
   /* the exam date for an item (student + subject): set by whoever has the targets and timetables (EXAMS.firstPaper) */
   let EXOF = null; const useExams = f => { EXOF = typeof f === 'function' ? f : null; };
   const RUN_N = 90;   // a run-up review's stage number (kept apart from the extra reviews)
   const excused = why => !!why && CONF.excused.includes(why);
   const pcOf = r => r && r.sc != null && r.sc !== '' && +r.mx > 0 ? Math.round(+r.sc / +r.mx * 100) : null;
-  /* passes the last review (10 Dec): SRA at the Secure mark, and for reviews marked since then (av 2) the ARS at the ARS Secure mark too.
-     Older reviews keep the SRA-only rule, so a topic Secure before stays Secure when old ARS marks are cleared. */
+  /* passes the last review (10 Dec): SRA at the Secure mark and the ARS at the ARS Secure mark; no ARS, not Secure */
   const arsPc = r => r && !r.na && r.ars != null && r.ars !== '' && +r.ao > 0 ? Math.round(+r.ars / +r.ao * 100) : null;
-  const passes = r => { const p = pcOf(r); if(p == null || p < CONF.secure) return false; if(+r.av !== 2) return true; const a = arsPc(r); return a != null && a >= CONF.arsSecure; };
+  const passes = r => { const p = pcOf(r); if(p == null || p < CONF.secure) return false; const a = arsPc(r); return a != null && a >= CONF.arsSecure; };
   const DAYC = ['Su','Mo','Tu','We','Th','Fr','Sa'];
   const iso = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
   const parse = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };

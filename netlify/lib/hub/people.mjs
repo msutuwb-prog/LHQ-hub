@@ -542,7 +542,7 @@ export async function familyData(me, opt = {}) {
       terms: (set && set.terms) || null, payDates: (set && set.payDates) || {}, payInfo: ["bank", "accname", "branch", "accno", "mobile", "phone", "email"].reduce((o, k) => (o[k] = (set && set[k]) || SETTINGS_DEFAULT[k] || "", o), {}) };
     if (extra.hist && me.role === "parent") extra.hist.s = ent.filter(e => e.ty === "s").map(e => [e.d, e.sub, e.a || "attended", e.tp || [], e.cb || ""]);
     return Object.assign({}, kid, extra, { exam, prog, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, secure: SR.topics(allS).filter(o => o.secure).map(o => Object.assign({ sub: o.sub, topic: o.topic }, o.secure === "self" ? { self: true } : {}))
-        .concat(sras.filter(x => x.pack && x.stage >= SR.LAST && !x.runup && x.self && x.status !== "in" && SR.passes(Object.assign({ av: 2 }, x.self))).map(x => ({ sub: x.sub, topic: x.topic, self: true })))
+        .concat(sras.filter(x => x.pack && x.stage >= SR.LAST && !x.runup && x.self && x.status !== "in" && SR.passes(x.self)).map(x => ({ sub: x.sub, topic: x.topic, self: true })))
         .filter((o, i, A) => A.findIndex(y => y.sub === o.sub && y.topic === o.topic) === i), topics: await famTopics(ent, kid.key, set), week, tt, changes, makeups, pay, report, marks, coming, lhqPhone: String((set && set.phone) || SETTINGS_DEFAULT.phone).replace(/\D/g, "") });
   })) };
 }
