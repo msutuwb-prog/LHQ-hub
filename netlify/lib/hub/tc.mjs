@@ -460,9 +460,13 @@ export async function staffFrom(req, context) {
   return me && staff(me) ? me : null;
 }
 
-/* big replies (the Director's first download is about 2 MB) go gzipped when the phone accepts it: about a tenth of the data */
+/* big replies (the Director's first download is about 2 MB) go gzipped when the phone accepts it: about a tenth of the data.
+   Not on Cloudflare: it compresses replies itself, and a reply already gzipped here got gzipped twice, so phones couldn't read
+   anything over 8 KB (documents, money, sessions: only the small people list loaded; fixed 11 Dec) */
+export const onCloudflare = () => typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
 export async function squeeze(req, r) {
   try {
+    if (onCloudflare()) return r;
     if (!r || r.headers.get("content-encoding") || !/\bgzip\b/.test(req.headers.get("accept-encoding") || "") || !/json/.test(r.headers.get("content-type") || "")) return r;
     const buf = Buffer.from(await r.clone().arrayBuffer()); if (buf.length < 8192) return r;
     const h = new Headers(r.headers); h.set("content-encoding", "gzip"); h.append("vary", "Accept-Encoding"); h.delete("content-length");
