@@ -51,7 +51,8 @@ window.FLSS = (function(){
   const SYL = {};
   const subsOf = k => [...new Set(((k.prof || {}).subs || []).concat((k.subjects || []).map(x => x.sub)))];
   const keyOf = (k, s) => { const p = window.LSS ? LSS.prog((k.prof || {}).prog) : {key: 'IGCSE'}; return p.key + '|' + s; };
-  const names = L => (L || []).flatMap(e => typeof e === 'string' ? [{t: e}] : e && e.group ? [{g: e.group}] : e && e.t ? [{t: e.t}].concat((e.sub || []).map(s => ({t: s.t, sub: 1}))) : []);
+  /* review topics only (11 Dec): a chapter's sub-topics, or a topic with none; chapters and groups are headings */
+  const names = L => (L || []).flatMap(e => typeof e === 'string' ? [{t: e}] : e && e.group ? [{g: e.group}] : e && e.t ? ((e.sub || []).length ? [{g: e.t}].concat(e.sub.map(s => ({t: s.t, sub: 1}))) : [{t: e.t}]) : []);
   function addTopic(){ css(); const k = FAM.kid(), subs = subsOf(k); if(!subs.length){ location.hash = trk() ? '#me/mysubs' : '#me/more'; return toast(trk() ? 'Pick your subjects first' : 'No subjects yet'); }
     let sb = subs[0], rv = 'lhq', d0 = T();
     const draw = () => { const key = keyOf(k, sb), L = SYL[key]; if(L === undefined){ SYL[key] = null; hub.api('sylt?k=' + encodeURIComponent(key)).then(j => { SYL[key] = j.topics || []; draw(); }).catch(() => { SYL[key] = []; draw(); }); }
