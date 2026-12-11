@@ -100,6 +100,7 @@ window.HELPUI = (function(){
   const byMe = d => (d.log || []).some(a => a.a === 'created' && a.by === ME().name);
   const DET = {
     welcome: () => !!mine().ack, tour: () => false, push: NOTI, install: INST,
+    how: () => { try{ return localStorage.getItem('lhq_how_done') === '1'; }catch(x){ return false; } }, slog: () => { try{ return ((FAM.kid() || {}).own || []).some(T => (T.topics || []).length); }catch(x){ return false; } },
     tlog: () => logs().some(x => x.ty === 's' && x.tutor === ME().name), tmark: () => logs().some(x => x.ty === 'r' && x.tutor === ME().name),
     ssra: () => { try{ return ((FAM.kid() || {}).sras || []).some(x => x.done || x.handed); }catch(x){ return false; } },
     aquote: () => docs().some(d => d && d.type === 'quote' && byMe(d)), arcpt: () => docs().some(d => d && d.type === 'receipt' && byMe(d))
@@ -107,7 +108,8 @@ window.HELPUI = (function(){
   const done = k => !!(mine().gs || {})[k] || (DET[k] ? DET[k]() : false);
   function did(k){ if(sent[k] || (mine().gs || {})[k]) return; sent[k] = 1; S.me = Object.assign({}, S.me, {gs: Object.assign({}, (S.me || {}).gs, {[k]: Date.now()})}); save();
     api({action: 'gs', k}).catch(() => { sent[k] = 0; }); }
-  const steps = () => H.stepsFor(C(), kind());
+  const isTrkU = () => ME().role === 'student' && (ME().perms || []).includes('trk');
+  const steps = () => isTrkU() ? ['tour', 'how', 'slog', 'push', 'install'].map(k => Object.assign({k}, H.STEP[k])) : H.stepsFor(C(), kind());   // a Study Tracker account: no LHQ sheets (Mockup 49)
   function gsCard(){ const k = kind(); if(!H.isOn(C(), k, 'steps') || (mine().gs || {}).hide) return '';
     const L = steps(); if(!L.length) return ''; const n = L.filter(x => done(x.k)).length; if(n === L.length) return '';
     return `<div class="card hw-gs" data-full><div class="hw-gh"><b>Getting started</b><span>${n} of ${L.length}</span></div><div class="hw-bar"><i style="width:${Math.round(n / L.length * 100)}%"></i></div>

@@ -571,6 +571,7 @@ export async function familyGet(me) {
   { const LN = Object.values(((await store().get("kv/lhq_lsc", { type: "json" })) || {}).notes || {}).filter(x => x && x.at > Date.now() - 30 * 864e5); (fd.kids || []).forEach(k => { k.lsn = LN.filter(x => x.st === k.key).sort((a, b) => b.at - a.at).slice(0, 3); }); }
   const SET0 = (await store().get("kv/lhq_settings", { type: "json" })) || {}, SL = SET0.sraLate || null;
   await (await import("./pgm.mjs")).famProgs(fd, SET0).catch(e => console.error("programmes", e));   // LHQ Programmes (C3)
+  await (await import("./res.mjs")).famRes(fd, SET0).catch(e => console.error("resources", e));      // resources, How it works, review types (Mockup 49)
   return json(Object.assign({ me: pub(me), lhq: { phone: String(SET0.phone || SETTINGS_DEFAULT.phone), hours: SET0.openHours || null }, mine: (PR["p:" + nk(me.name)] || {}).me || {}, today: mwToday(), now: Date.now(), sraLate: SL, cal: { link: calPath(me.id, co.v), inc: Object.assign({}, CAL_DEF, co.inc || {}) } }, fd));
 }
 export async function familyPost(req, me) {
@@ -612,6 +613,7 @@ export async function familyPost(req, me) {
   }
   /* Paid (Mockup 48): a parent tells LHQ about a payment on one of their invoices; the accountant checks it and records the receipt */
   if (b.action === "interest") { if (me.role !== "student") return fail("For students.", 403); const kid = kids.find(k => k.key === nk(b.key)) || kids[0]; if (!kid) return fail("Which student?"); return await (await import("./join.mjs")).interest(b, me, kid); }
+  if (b.action === "rreq" || b.action === "mysubs") { const r = await (await import("./res.mjs")).famPost(b, me, kids, (await store().get("kv/lhq_settings", { type: "json" })) || {}); if (r) return r; }
   if (b.action === "pnot" || b.action === "preq") { const r = await (await import("./pgm.mjs")).famPost(b, me, kids, (await store().get("kv/lhq_settings", { type: "json" })) || {}); if (r) return r; }
   if (b.action === "paid") {
     if (me.role !== "parent") return fail("Parents tell LHQ about payments.", 403);

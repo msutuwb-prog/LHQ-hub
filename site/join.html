@@ -12,7 +12,7 @@ input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--ln);bo
 .h2{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);margin:14px 2px 6px}
 .tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--sf2);color:var(--mu);white-space:nowrap}.tag.am{background:var(--amb);color:var(--am)}.tag.bl{background:var(--blb);color:var(--bl)}
 .warn{border-left:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--sf));padding:9px 11px;border-radius:9px;font-size:13px;margin:8px 0}
-.btn{border:0;border-radius:11px;padding:11px 16px;font:inherit;font-weight:800;cursor:pointer;background:var(--a);color:var(--on)}.btn.g{background:var(--sf);color:var(--ink);border:1px solid var(--ln)}.btn.full{width:100%}
+.btn{border:0;border-radius:11px;padding:11px 16px;font:inherit;font-weight:800;cursor:pointer;background:var(--a);color:var(--on)}.btn.g{background:var(--sf);color:var(--ink);border:1px solid var(--ln)}.btn.full{width:100%}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0}.chip{border:1px solid var(--ln);background:var(--sf);border-radius:99px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;color:var(--tx);cursor:pointer}.chip.on{background:var(--a);border-color:var(--a);color:#fff}
 .ok{background:var(--okb);border-radius:14px;padding:16px;text-align:center;color:var(--ok)}.ok b{display:block;font-size:19px;margin-bottom:6px}
 .empty{color:var(--mu);text-align:center;padding:24px 10px}.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:520px){.r2{grid-template-columns:1fr}}
 .link{background:none;border:0;color:var(--a);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0}
@@ -23,7 +23,7 @@ input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--ln);bo
 .hero{text-align:center;padding:6px 4px 2px}.hero b{display:block;font-size:22px;line-height:1.25;margin:8px 0;color:var(--a)}.hero p{color:var(--mu);margin:0 auto 6px;max-width:340px;line-height:1.5}
 .feat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.feat div{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;font-size:13px}.feat b{display:block;font-size:13.5px}.feat span{color:var(--mu)}
 .ck{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;font-size:13.5px;line-height:1.45}.ck input{width:20px;height:20px;flex:none;margin-top:1px}
-.full{width:100%}
+.full{width:100%}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0}.chip{border:1px solid var(--ln);background:var(--sf);border-radius:99px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;color:var(--tx);cursor:pointer}.chip.on{background:var(--a);border-color:var(--a);color:#fff}
 </style></head><body><div class="w"><header><img src="logo.png" alt="LHQ Learning Solutions"></header><div id="app"><p class="empty">Loading…</p></div></div>
 <script>
 /* LHQ Study Tracker · join (Mockup 41 frame 2, approved 9 Dec 2026; changed 10 Dec): only through a friend's invite or an LHQ link.
@@ -35,13 +35,16 @@ input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--ln);bo
   let D = null, step = 0;
   const warn = (m) => { let w = $('jw'); if(!w){ w = document.createElement('div'); w.id = 'jw'; w.className = 'warn'; $('jform').prepend(w); } w.textContent = m; w.scrollIntoView({block: 'center'}); };
   function draw(){
-    if(step === 0){ $('app').innerHTML = `<div class="hero">${D.by ? `<span class="tag" style="background:var(--blb);color:var(--bl)">Invited by ${esc(D.by)}</span>` : ''}<b>Your revision, planned for you</b><p>LHQ Study Tracker tells you what to review each day, so topics stick before exams. Free for Cambridge students, Year 7 to 13.</p></div>
+    if(step === 0){ $('app').innerHTML = `<div class="hero">${D.by ? `<span class="tag" style="background:var(--blb);color:var(--bl)">Invited by ${esc(D.by)}</span>` : ''}<b>Your revision, planned for you</b><p>LHQ Study Tracker tells you what to review each day, so topics stick before exams. Free for Cambridge students, Year 6 to 13.</p></div>
       <div class="feat"><div><b>Today’s reviews</b><span>What to revise, every day</span></div><div><b>Your own spacing</b><span>Or a daily limit in exam weeks</span></div><div><b>Focus timer</b><span>25 or 50 minute rounds</span></div><div><b>Exam countdown</b><span>From your real exam dates</span></div></div>
       <button class="btn full" id="go">Create my free account</button><p class="note" style="text-align:center">Already have an account? <a href="index.html">Sign in</a></p>`;
       $('go').onclick = () => { step = 1; draw(); }; return; }
     $('app').innerHTML = `<h1>Create your account</h1><p class="sub">${D.by ? 'Invited by ' + esc(D.by) : 'LHQ Study Tracker · free'}</p>
       <div class="card pad" id="jform"><label class="f"><span>Your name and surname</span><input id="jn" autocomplete="name" maxlength="80"></label>
         <label class="f"><span>Year</span><select id="jy"><option value="">Choose…</option>${D.years.map(y => `<option>${esc(y)}</option>`).join('')}</select></label>
+        <label class="f"><span>Programme</span><select id="jg">${(D.progs || []).map(p => `<option value="${esc(p.id)}">${esc(p.l)}</option>`).join('')}</select></label>
+        <p class="note" style="margin:4px 0 0">Filled in from your Year. Change it if you’re ahead, e.g. Year 9 doing IGCSE.</p>
+        <div class="cap" style="margin-top:12px">Your subjects</div><div id="jsubs" class="chips"></div>
         <label class="f"><span>School</span><input id="js" maxlength="80"></label>
         <label class="f"><span>Your phone (WhatsApp) · optional</span><input id="jp" inputmode="tel" autocomplete="tel" maxlength="40"></label>
         <label class="f"><span>Parent or guardian</span><input id="jpn" maxlength="80" placeholder="Their name"></label>
@@ -51,12 +54,17 @@ input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--ln);bo
         <label class="f"><span>The password again</span><input id="jw2" type="password" autocomplete="new-password" maxlength="200"></label>
         <p class="note">At least 8 characters, with a number or a symbol. LHQ keeps your name, Year, school, phone numbers and the topics you add, only to run your tracker. LHQ doesn’t contact you or your family unless you ask.</p>
         <button class="btn full" id="jgo" style="margin-top:6px">Create account</button></div>`;
+    const SUBS = new Set(), progOf = y => { const n = +String(y).replace(/\D/g, ''); return n <= 6 ? 'pri' : n <= 9 ? 'low' : n <= 11 ? 'igcse' : 'al'; };
+    const drawSubs = () => { const p = (D.progs || []).find(x => x.id === $('jg').value) || {subs: []}; [...SUBS].forEach(x => { if(!p.subs.includes(x)) SUBS.delete(x); });
+      $('jsubs').innerHTML = p.subs.map(x => `<button type="button" class="chip${SUBS.has(x) ? ' on' : ''}" data-s="${esc(x)}">${esc(x)}</button>`).join('');
+      $('jsubs').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const x = b.dataset.s; SUBS.has(x) ? SUBS.delete(x) : SUBS.add(x); drawSubs(); }); };
+    $('jg').value = 'igcse'; drawSubs(); $('jy').onchange = () => { if($('jy').value){ $('jg').value = progOf($('jy').value); drawSubs(); } }; $('jg').onchange = drawSubs;
     $('jgo').onclick = async () => { const v = id => $(id).value.trim();
-      if(!v('jn').includes(' ')) return warn('Write your first name and surname.'); if(!v('jy')) return warn('Pick your Year.');
+      if(!v('jn').includes(' ')) return warn('Write your first name and surname.'); if(!v('jy')) return warn('Pick your Year.'); if(!SUBS.size) return warn('Pick your subjects.');
       if(v('jpp').replace(/\D/g, '').length < 9) return warn('Add your parent’s or guardian’s phone number.'); if(!$('jc').checked) return warn('Tick that your parent or guardian knows.');
       if($('jw1').value !== $('jw2').value) return warn('The two passwords are different.');
       $('jgo').disabled = true;
-      try{ const j = await api('', {c: code, name: v('jn'), year: v('jy'), school: v('js'), phone: v('jp'), pname: v('jpn'), pphone: v('jpp'), consent: $('jc').checked, password: $('jw1').value});
+      try{ const j = await api('', {c: code, name: v('jn'), year: v('jy'), prog: $('jg').value, subs: [...SUBS], school: v('js'), phone: v('jp'), pname: v('jpn'), pphone: v('jpp'), consent: $('jc').checked, password: $('jw1').value});
         try{ localStorage.setItem('lhq_session', JSON.stringify({token: j.token, me: j.me, keep: true, expires: j.expires || null})); }catch(e){}
         $('app').innerHTML = `<div class="ok"><b>You’re in</b>Your username is <b style="display:inline;font-size:inherit">${esc(j.username)}</b>. Sign in with it, or your email once you add one, and your password.</div><a class="btn full" href="index.html#me/own" style="display:block;text-align:center;margin-top:12px;text-decoration:none">Open my tracker</a>`; }
       catch(e){ $('jgo').disabled = false; warn(e.message); } }; }

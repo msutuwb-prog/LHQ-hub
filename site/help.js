@@ -73,6 +73,7 @@
     install: {t: 'Add LHQ Hub to your home screen', go: '#set/appearance'},
     cards: {t: 'Choose your Home cards', go: 'cards', see: /^#edithome/},
     tlog: {t: 'Log your first session'}, tmark: {t: 'Mark your first SRA'},
+    how: {t: 'Learn how it works', go: '#me/how', see: /^#me\/how/}, slog: {t: 'Log your first topic', go: '#me/own'},   // Study Tracker users (Mockup 49)
     ssra: {t: 'Do your first ARS and SRA'}, splan: {t: 'Plan this week', see: /^#me\/(focus|plan)/},
     prep: {t: 'Open the latest report', see: /^#me\/report/}, ppay: {t: 'Check your payment dates', see: /^#me\/payments/},
     aquote: {t: 'Make your first quote'}, arcpt: {t: 'Record a payment'}, amoney: {t: 'Open Money in', see: /^#biz\/(in|moneyin)/},

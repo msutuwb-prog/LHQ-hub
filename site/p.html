@@ -29,11 +29,26 @@ input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--ln);bo
   const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], day = d => { const [y, m, x] = String(d || '').split('-').map(Number); return x ? x + ' ' + MON[m - 1] : ''; };
   const code = location.hash.slice(1).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-  const api = async (q, body) => { const r = await fetch('/api/hub/preqpub' + q, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {}); const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || 'Something went wrong. Please call LHQ on +265 992 525 250.'); return j; };
+  let EP = 'preqpub'; const api = async (q, body) => { const r = await fetch('/api/hub/' + EP + q, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {}); const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || 'Something went wrong. Please call LHQ on +265 992 525 250.'); return j; };
   const first = n => String(n || '').trim().split(/\s+/)[0];
   const tag = g => g.left == null ? '' : g.left <= 0 ? '<span class="tag rd">Full</span>' : `<span class="tag ${g.left <= 2 ? 'rd' : g.left <= 5 ? 'am' : 'ok'}">${g.left} of ${g.cap} left</span>`;
   let D = null;
-  function draw(){ const N = first(D.student);
+  /* a resource request (Mockup 49 frame 5): the list, and the address for delivery */
+  function drawRes(){ const N = first(D.student);
+    if(D.sent){ $('app').innerHTML = `<div class="ok"><b>Already sent to LHQ</b>LHQ will send you a quote on WhatsApp.</div>`; return; }
+    $('app').innerHTML = `<h1>Resources for ${esc(N)}</h1><p class="sub">${esc(D.student)} · ${esc(D.prog)}</p><div class="card pad">${D.items.map(i => `<div class="it"><span class="t"><b>${esc(i.name)} · ${esc(i.sub)}</b>${i.inside ? `<small>${esc(i.inside)}</small>` : ''}</span></div>`).join('')}
+      <div class="cap" style="margin-top:12px">${esc(D.getL)}</div>${D.get === 'collect' ? '<p class="note" style="margin:0">At LHQ, Area 47, Sector 4, Lilongwe. Mon to Sat 8–5.</p>' : `${D.get === 'out' ? '<label class="f"><span>Town</span><input id="pw2" maxlength="60"></label>' : ''}<label class="f"><span>Address</span><input id="pa" maxlength="200"></label><label class="f"><span>Who receives it</span><input id="pt" maxlength="80"></label>`}
+      <label class="f"><span>Your name</span><input id="pn" autocomplete="name" maxlength="80"></label><label class="f"><span>Your phone (WhatsApp)</span><input id="pp" inputmode="tel" autocomplete="tel" maxlength="40"></label>
+      <p class="note">LHQ sends you a quote on WhatsApp with the prices${D.get === 'collect' ? '' : ' and the delivery fee'}. LHQ prepares it once it’s paid. This link works for 7 days.</p>
+      <div class="acts"><button class="btn g" id="call">Call me first</button><button class="btn" id="send">Request</button></div></div><p class="note" style="text-align:center">Questions? Call LHQ on <a href="tel:+${esc(String(D.phone).replace(/\D/g, ''))}">+${esc(String(D.phone).replace(/^\+/, ''))}</a></p>`;
+    const go = async action => { const v = id => ($(id) || {value: ''}).value.trim(), name = v('pn'), phone = v('pp');
+      const warn = m => { const w = document.getElementById('pw') || Object.assign(document.createElement('div'), {id: 'pw', className: 'warn'}); w.textContent = m; $('send').closest('.card').prepend(w); };
+      if(!name || phone.replace(/\D/g, '').length < 9) return warn('Add your name and WhatsApp number.'); if(D.get !== 'collect' && !v('pa')) return warn('Add the address.'); if(D.get === 'out' && !v('pw2')) return warn('Which town?');
+      ['call', 'send'].forEach(i => $(i).disabled = true);
+      try{ const j = await api('', {c: code, action, name, phone, addr: v('pa'), to: v('pt'), where: v('pw2')}); $('app').innerHTML = `<div class="ok"><b>Sent to LHQ</b>${esc(j.text || 'LHQ will be in touch.')}</div>`; }
+      catch(e){ ['call', 'send'].forEach(i => $(i).disabled = false); warn(e.message); } };
+    $('call').onclick = () => go('call'); $('send').onclick = () => go('send'); }
+  function draw(){ if(D.kind === 'res') return drawRes(); const N = first(D.student);
     if(D.sent){ $('app').innerHTML = `<div class="ok"><b>Already sent to LHQ</b>LHQ will send you a quote on WhatsApp. ${esc(N)}’s place is booked once it’s paid.</div>`; return; }
     $('app').innerHTML = `<h1>${esc(D.prog)}</h1><p class="sub">For ${esc(D.student)}${D.year ? ' · ' + esc(D.year) : ''}</p>
       <div class="card pad"><p style="margin:0 0 10px;line-height:1.5">${esc(D.line ? D.line + '. ' : '')}${esc(day(D.from))} to ${esc(day(D.to))}${D.coh ? ', ' + esc(D.coh.toLowerCase()) + (D.time ? ' ' + esc(D.time) : '') : ''}${D.mode === 'onl' ? ', online' : D.mode === 'inp' ? ', in person at LHQ' : ''}. ${esc(D.what)}</p>
@@ -49,6 +64,6 @@ input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--ln);bo
       catch(e){ ['call', 'send'].forEach(i => $(i).disabled = false); $('app').insertAdjacentHTML('afterbegin', `<div class="warn">${esc(e.message)}</div>`); } };
     $('call').onclick = () => go('call'); $('send').onclick = () => go('send'); }
   if(!code){ $('app').innerHTML = '<p class="empty">This link isn’t complete. Ask for a new one.</p>'; return; }
-  api('?c=' + encodeURIComponent(code)).then(j => { D = j; draw(); }).catch(e => { $('app').innerHTML = `<p class="empty">${esc(e.message)}</p>`; });
+  api('?c=' + encodeURIComponent(code)).catch(e => { if(!/isn.t valid/.test(e.message)) throw e; EP = 'rreqpub'; return api('?c=' + encodeURIComponent(code)); }).then(j => { D = j; draw(); }).catch(e => { $('app').innerHTML = `<p class="empty">${esc(e.message)}</p>`; });
 })();
 </script></body></html>

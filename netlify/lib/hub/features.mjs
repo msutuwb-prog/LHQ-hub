@@ -409,7 +409,7 @@ export async function boardAuto() {
 /* My own tracker (Mockup 47): a student's spaced reviews for topics learnt at school. One tracker per subject (src "own"),
    self-marked, never a result. LHQ's reviews come first: they count towards the daily limit before any own review is placed.
    An extra the student switches on; it works whether or not LHQ's printed trackers are switched on. */
-const OWN_REV = { lhq: [0, 1, 3, 7, 14, 30, 60, 90], short: [0, 1, 2, 4, 7, 14, 30] };
+const OWN_REV = { lhq: [0, 1, 3, 7, 14, 30, 60], short: [0, 1, 2, 4, 7, 14, 30] };   // LHQ's: the day it was finished (Review 1), then +1, +3, +7, +14, +30, +60 (11 Dec)
 async function lhqLoad(stName, t) {   // LHQ reviews per day for this student, from today
   await import("../../../site/schedule.js"); await import("../../../site/sra.js"); const { sraSetup } = await import("./tutors.mjs"); const SR = await sraSetup(globalThis.SRA), S = globalThis.SCHED;
   const cards = (await readAll("doc/")).filter(d => d && !d.del && d.type === "card"), logs = (await store().get("kv/lhq_logs", { type: "json" })) || {};
@@ -426,7 +426,7 @@ export async function ownTrkPost(req, me) {
      to the next day with room (x.mv), never earlier than its date */
   const spread = async (Ts, cap) => { const load = Object.assign({}, await lhqLoad(me.name, t)), add1 = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
     Object.entries(TR.loadOf(Object.values(A).filter(x => x && !x.del && x.key === key && x.src !== "own"), t)).forEach(([d, n]) => load[d] = (load[d] || 0) + n);
-    const R = []; Ts.forEach(T => T.topics.forEach(x => { x.mv = {}; TR.topicDates(x.d, x.done, T.late, T.rev).forEach((d, n) => { if (!(x.done || {})[n] && d >= t) R.push({ x, n, d }); }); }));
+    const R = []; Ts.forEach(T => T.topics.forEach(x => { x.mv = Object.assign({}, x.rep || {}); TR.topicDates(x.d, x.done, T.late, T.rev).forEach((d0, n) => { const d = (x.rep || {})[n] && x.rep[n] > d0 ? x.rep[n] : d0; if (!(x.done || {})[n] && d >= t) R.push({ x, n, d }); }); }));   // rep: Hard brings a review back tomorrow; logged late, Review 1 is due today
     R.sort((p, q) => p.d.localeCompare(q.d)).forEach(r => { let d = r.d; while ((load[d] || 0) >= cap) d = add1(d, 1); if (d !== r.d) r.x.mv[r.n] = d; load[d] = (load[d] || 0) + 1; });
     Ts.forEach(T => { T.cap = cap; }); return Ts; };
   if (b.action === "add") {
@@ -436,11 +436,25 @@ export async function ownTrkPost(req, me) {
     let T = mine.find(x => nk(x.sub) === nk(sub)); const cap = Math.max(1, Math.min(8, +b.cap || (T && T.cap) || 4));
     if (T && T.topics.some(x => nk(x.t) === nk(tp))) return fail("That topic is already in your tracker.");
     T = T ? JSON.parse(JSON.stringify(T)) : { id: "tk" + crypto.randomBytes(4).toString("hex"), st: me.name, key, acct: 1, src: "own", self: 1, sub, rev, cap, capMode: "custom", late: 3, by: me.name, at: now, topics: [] };
-    if (!T.topics.length) T.rev = rev; T.topics.push({ t: tp, s, d: s, done: { 0: { on: s, at: now } }, mv: {} });   // the day it was learnt at school is the Learning Day: done
+    /* the day it was finished is Review 1, due that day (11 Dec: not ticked for them); logged late, it's due today and the rest still count from that day */
+    if (!T.topics.length) T.rev = rev; T.topics.push({ t: tp, s, d: s, done: {}, mv: {}, rep: s < t ? { 0: t } : {} });
     /* a topic learnt at school keeps its day; only reviews from today on are spread under the limit */
     T.at = now; const all = await spread(mine.filter(x => x.id !== T.id).map(x => JSON.parse(JSON.stringify(x))).concat([T]), cap);
     await writeKv("lhq_trk", o => Object.assign({}, o, Object.fromEntries(all.map(x => [x.id, x])))); return json({ ok: true, trk: T });
   }
+  /* a Recall review (Mockup 49): Easy, OK or Hard, and questions right if they want. Hard keeps the review and brings it back tomorrow */
+  if (b.action === "recall") { const T0 = A[txt(b.id, 40)]; if (!T0 || T0.src !== "own" || T0.key !== key) return fail("Not your tracker.", 403);
+    const T = JSON.parse(JSON.stringify(T0)), x = T.topics[Number(b.i)], n = Number(b.n); if (!x || !(n >= 0 && n < (T.rev || []).length)) return fail("Which review?");
+    const rate = ["easy", "ok", "hard"].includes(b.rate) ? b.rate : ""; if (!rate) return fail("Say how it went.");
+    const q = b.q === "" || b.q == null ? null : Number(b.q), qOf = b.qOf === "" || b.qOf == null ? null : Number(b.qOf);
+    if ((q != null || qOf != null) && !(q >= 0 && qOf > 0 && q <= qOf)) return fail("Check the questions right.");
+    const tmr = (() => { const d = new Date(t + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); })();
+    x.rl = (x.rl || []).concat([{ n, on: t, rate, q, qOf, at: now }]).slice(-40); x.rep = x.rep || {}; x.done = x.done || {};
+    if (rate === "hard") { x.hard = Object.assign({}, x.hard, { [n]: ((x.hard || {})[n] || 0) + 1 }); x.rep[n] = tmr; }
+    else { x.done[n] = { on: t, at: now, rate, q, qOf, rc: 1 }; delete x.rep[n]; if (x.hard) delete x.hard[n]; }
+    const all = await spread(mine.filter(y => y.id !== T.id).map(y => JSON.parse(JSON.stringify(y))).concat([T]), T.cap || 4);
+    await writeKv("lhq_trk", o => Object.assign({}, o, Object.fromEntries(all.map(y => [y.id, y]))));
+    return json({ ok: true, again: rate === "hard" ? tmr : "", twice: rate === "hard" && x.hard[n] >= 2 }); }
   if (b.action === "cap") { const cap = Math.max(1, Math.min(8, +b.cap || 4)), all = await spread(mine.map(x => JSON.parse(JSON.stringify(x))), cap); await writeKv("lhq_trk", o => Object.assign({}, o, Object.fromEntries(all.map(x => [x.id, x])))); return json({ ok: true, cap }); }
   if (b.action === "remove") { const T0 = A[txt(b.id, 40)]; if (!T0 || T0.src !== "own" || T0.key !== key) return fail("Not your tracker.", 403);
     const i = Number(b.i); const T = JSON.parse(JSON.stringify(T0)); if (i >= 0 && T.topics[i]) T.topics.splice(i, 1); if (!T.topics.length) T.del = now;

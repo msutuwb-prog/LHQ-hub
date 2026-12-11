@@ -27,6 +27,7 @@
 <script src="balances.js"></script>
 <script src="schedule.js"></script>
 <script src="pgm.js"></script>
+<script src="lss.js"></script>
 <script src="nav.js"></script>
 <script src="topics.js"></script>
 <script src="card.js"></script>
@@ -1239,7 +1240,7 @@ function renderDoc(){
     h += `<div class="lg-sec"><span class="cap">${Q ? 'Choose how to pay' : 'How to accept'}</span><div class="lg-ch${Q ? '' : ' one'}">
       <div class="rec"><span class="tag">ONE PAYMENT</span><b>Pay in full</b>MWK ${m0(t.total)}${start ? ` before ${esc(niceDate(start))}` : ''}</div>
       ${Q ? `<div><span class="tag bl">50 / 50</span><b>Two instalments</b>MWK ${m0(Q.rows[0].amt)} before ${esc(niceDate(Q.rows[0].due))}<br>MWK ${m0(Q.rows[1].amt)} by ${esc(niceDate(Q.rows[1].due))}</div>` : ''}</div>
-      <p class="lg-note">${doc.dueDate ? `This quote is valid until ${esc(niceDate(doc.dueDate))}. ` : ''}To accept, make the payment and send proof of payment to ${esc(S.popphone)} or ${esc(S.email)}. A receipt and the tuition card follow.${doc.pgLine ? ' ' + esc(doc.pgLine) : ''}</p></div>`;
+      <p class="lg-note">${doc.dueDate ? `This quote is valid until ${esc(niceDate(doc.dueDate))}. ` : ''}To accept, make the payment and send proof of payment to ${esc(S.popphone)} or ${esc(S.email)}. ${doc.rreq ? 'A receipt follows.' : 'A receipt and the tuition card follow.'}${doc.pgLine ? ' ' + esc(doc.pgLine) : ''}</p></div>`;
   } else if(T==='invoice'){
     if(P) h += `<div class="lg-sec"><span class="cap">Payment plan · 50% at the start, 50% half-way through the tuition period</span><table class="lg-plan">${P.rows.map(r => `<tr><td>${r.short} · ${esc(wkDate(r.due))}</td><td class="r">${m0(r.amt)}</td><td class="r ${r.paid ? 'ok' : P.next === r ? 'due' : ''}">${r.paid ? 'Paid' : P.next === r ? 'Next due' : 'Due'}</td></tr>`).join('')}</table></div>`;
     const notes = [];
@@ -2397,7 +2398,15 @@ function route(){
         const P0 = window.PGM ? PGM.list(store.get('lhq_settings', {}) || {}).find(x => x.id === r.prog) : null, fee = P0 && +P0.fee ? String(P0.fee) : '';
         Object.assign(doc, {preq: r.id, student: r.student, name: (r.par && r.par.name) || doc.name || '', phone: (r.par && r.par.phone) || doc.phone || '', level: r.year || doc.level, forWhat: r.progName, periodStart: r.from, periodEnd: r.to, noInstLine: true, pgLine: (P0 && P0.quote) || ''});
         doc.items = r.subs.map(x => ({desc: `${r.progName} · ${x} · ${r.cohName} group`, days: '', sessions: '1', cost: fee})); } }
-    msg = `New ${WORD[type].toLowerCase()} ${doc.number}` + (doc.student ? ` for ${doc.student}` : '') + (doc.tcIn ? ' · from the approved plan: add the prices' : doc.preq ? ' · from the programme request: check the prices' : '');
+    /* a resource request (Mockup 49 frame 6): each item at the price for the student's level, and the delivery fee */
+    if(get('rreq') && window.LSS){ const r = (store.get('lhq_rreq', {}) || {})[get('rreq')];
+      if(r){ const S1 = store.get('lhq_settings', {}) || {}, R = LSS.res(S1), dv = LSS.deliv(S1), key = studentKey(r.student); if(HD.studentRecords()[key]) fillFromStudent(doc, key);
+        const fee = r.get === 'll' ? dv.ll : r.get === 'out' ? ((dv.places.find(p => LSS.nk(p.n) === LSS.nk(r.addr && r.addr.where)) || {}).f || '') : 0;
+        Object.assign(doc, {rreq: r.id, student: r.student, name: (r.par && r.par.name) || doc.name || '', phone: (r.par && r.par.phone) || doc.phone || '', level: r.year || doc.level, forWhat: 'Resources', noInstLine: true,
+          pgLine: r.get === 'collect' ? 'Collect at LHQ, Area 47, once paid.' : `Delivery to ${[r.addr && r.addr.where, r.addr && r.addr.addr].filter(Boolean).join(', ') || 'the address you give us'}, once paid.`});
+        doc.items = r.items.map(i => { const x = R.find(y => y.id === i.res) || {price: {}}; return {desc: `${i.name} · ${i.sub} · ${LSS.prog(r.prog).l}`, days: '', sessions: '1', cost: +x.price[r.lv] ? String(x.price[r.lv]) : ''}; });
+        if(r.get !== 'collect') doc.items.push({desc: r.get === 'll' ? 'Delivery in Lilongwe' : `Delivery · ${(r.addr && r.addr.where) || 'outside Lilongwe'}`, days: '', sessions: '1', cost: fee ? String(fee) : ''}); } }
+    msg = `New ${WORD[type].toLowerCase()} ${doc.number}` + (doc.student ? ` for ${doc.student}` : '') + (doc.tcIn ? ' · from the approved plan: add the prices' : doc.preq ? ' · from the programme request: check the prices' : doc.rreq ? ' · from the resource request: check the prices and delivery' : '');
   } else if(get('conv') || get('dup')){
     const [type, id] = get('dup') ? [null, get('dup')] : get('conv').split(':'), s = saved.find(x=>x.id===id);
     if(!s && !route.tried && window.hub && hub.pull){ route.tried = true; hub.pull().then(route, route); return; }

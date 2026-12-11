@@ -71,6 +71,7 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script>LHQ_S('pgmui')</script>
 <script>LHQ_S('pgmadm')</script>
 <script>LHQ_S('strkui')</script>
+<script>LHQ_S('resui')</script>
 <script>LHQ_S('sylui')</script>
 <script>LHQ_S('move')</script>
 <script src="push.js"></script>
@@ -81,6 +82,8 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script src="review.js"></script>
 <script src="sounds.js"></script>
 <script src="prog.js"></script>
+<script src="lss.js"></script>
+<script src="famlss.js"></script>
 <script src="fampgm.js"></script>
 <script src="family.js"></script>
 <script src="profiles.js"></script>
@@ -846,7 +849,7 @@ function attention(list){
       const end = c.inv.periodEnd;
       if(c.st.over) out.push({w:0, g:'over', s, href:openLink(c.inv), ico:'alert', col:'--rd', sub:`${c.inv.number} · ${c.st.text}`, tag:['Overdue','rd']});
       else if(c.st.grace) out.push({w:1, g:'grace', s, href:openLink(c.inv), ico:'clock', col:'--am', sub:`${c.inv.number} · ${c.st.text}`, tag:['Grace','am']});
-      if((c.st.paidUp || c.st.firstPaid) && !c.card && !(end && end < t) && can('cards')) out.push({w:2, g:'nocard', s, href:openLink(c.inv), ico:'card', col:'--am', sub:`${c.inv.number} ${c.st.paidUp ? 'paid' : '1st instalment paid'} · no tuition card yet`, btn:['Make card', cardLink(s)]});
+      if((c.st.paidUp || c.st.firstPaid) && !c.card && !(end && end < t) && !c.inv.rreq && can('cards')) out.push({w:2, g:'nocard', s, href:openLink(c.inv), ico:'card', col:'--am', sub:`${c.inv.number} ${c.st.paidUp ? 'paid' : '1st instalment paid'} · no tuition card yet`, btn:['Make card', cardLink(s)]});
       if(c.card && (c.card.subjects||[]).some(x => !x.tutor)) out.push({w:2, g:'notutor', s, href:openLink(c.card), ico:'user', col:'--am', sub:`${c.card.number} · a subject has no tutor`, tag:['No tutor','am']});
       if(c.card && end && end >= t && dayDiff(t, end) <= 7 && !s.openQuote && can('quotes')) out.push({w:3, g:'end', s, href:stuLink(s.key), ico:'clock', col:'--am', sub:`Tuition period ends ${nice(end)}`, btn:['Renew', D('renew=' + c.inv.id)]});
     }
@@ -877,6 +880,7 @@ function attention(list){
     TF.forEach(m => { const sp = HD.students().find(x => SCHED.nk(x.name) === SCHED.nk(m.st)), msg = tellMsg(m);
       out.push({w:-1, g:'tell', s:{name:`Tell the family: ${m.st}`}, href:'#clashes', ico:'msg', col:'--am', sub:`${m.sub} moves from ${SCHED.DAYN[m.from.day]} ${m.from.s} to ${SCHED.DAYN[m.to.day]} ${m.to.s} · moved by ${m.by}`, btn:['WhatsApp', `https://wa.me/${sp && sp.phone ? waNum(sp.phone) : ''}?text=${encodeURIComponent(msg)}`]}); });
     if(window.PGMADM) PGMADM.attention().forEach(x => out.push(x));
+    if(window.RESUI) RESUI.attention().forEach(x => out.push(x));
     if(window.KPIUI) KPIUI.attention().forEach(x => out.push({w:-1, s:{name:x.t}, href:x.href, ico:'rep', col: x.col === 'var(--rd)' ? '--rd' : x.col === 'var(--am)' ? '--am' : '--muted', sub:x.s}));
     { const L7 = Object.values((store.get('lhq_logs', {e:{}}) || {}).e || {}).filter(e => e && !e.x && e.ty === 's' && e.a === 'late' && e.d >= addDays(t, -6)), byS = {};
       L7.forEach(e => { (byS[e.k.split('|')[0]] = byS[e.k.split('|')[0]] || []).push(e); });
@@ -1489,6 +1493,7 @@ P.content = (a, b) => CONTENTUI.route(a, b);
 P.team = (id) => TEAM.page(id);
 P.tc = (a, b) => TC.route(a, b);
 /* Payments to check (Mockup 48): parents' “Paid”, matched to the invoice; Record receipt opens the receipt filled in; Not found tells the parent */
+P.res = (id) => window.RESUI ? RESUI.reqPage(id) : '<p class="empty">Loading…</p>';
 P.strk = () => window.STRKUI ? STRKUI.page() : '<p class="empty">Loading…</p>';
 P.pgm = (id, tb) => window.PGMADM ? PGMADM.page(id, tb) : '<p class="empty">Loading…</p>';
 P.paid = () => { if(!(isDir() || can('acct') || can('receipts'))) return '<p class="empty">For the accountant.</p>';
@@ -1926,7 +1931,7 @@ P.rep = (kind, arg) => PERF.page(kind, arg);
 /* ================= settings ================= */
 const SETS = [
   ['Account', [['account','user','My account'],['appearance','layout','Appearance'],['notifications','bell','Notifications'],['bdays','user','Birthdays', () => staffRole()],['help','help','Help'],['problem','alert','Report a problem']]],
-  ['LHQ', [['people','users','People & access', () => isDir() || can('tutors')],['gsprog','users','Getting started', () => isDir() || can('tutors') || can('lsc') || can('tcoord')],['helped','help','Help content', () => isDir() || can('lsc') || can('tcoord')],['company','bank','Company & bank details', isDir],['payments','cash','Payments & due dates', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['kpi','users','Tutor KPIs', isDir],['teachset','list','Teaching', isDir],['syl','list','Syllabuses', () => isDir() || can('content')],['wsum','list','Weekly summary', isDir],['progs','list','Programmes', isDir],['years','list','Years we teach', isDir],['referrals','users','Referrals', isDir],['tsees','user','What tutors see', isDir],['tpay','cash','Tutor pay', isDir],['timetables','clock','Timetables', isDir],['features','key','Features', isDir],['losses','clock','Sessions and losses', isDir],['content','list','Content', () => isDir() || can('content')],['teamduties','users','Team duties', isDir],['who','users','Who does what', isDir],['obscrit','list','Observations', isDir],['maraset','list','Marathon', isDir],['advset','rep','Advisor', isDir],['lsset','list','Learn & Study', () => isDir() || can('lsc') || can('tcoord')],['trkset','list','Trackers', isDir],['sraset','list','SRAs and ARS', isDir],['exams','list','Exams', isDir],['tutorinfo','users','Tutors\' contacts', () => isDir() || can('tutors') || can('msgs')]]],
+  ['LHQ', [['people','users','People & access', () => isDir() || can('tutors')],['gsprog','users','Getting started', () => isDir() || can('tutors') || can('lsc') || can('tcoord')],['helped','help','Help content', () => isDir() || can('lsc') || can('tcoord')],['company','bank','Company & bank details', isDir],['payments','cash','Payments & due dates', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['kpi','users','Tutor KPIs', isDir],['teachset','list','Teaching', isDir],['syl','list','Syllabuses', () => isDir() || can('content')],['wsum','list','Weekly summary', isDir],['progs','list','Programmes', isDir],['res','list','Resources', isDir],['lessons','help','How it works', isDir],['years','list','Years we teach', isDir],['referrals','users','Referrals', isDir],['tsees','user','What tutors see', isDir],['tpay','cash','Tutor pay', isDir],['timetables','clock','Timetables', isDir],['features','key','Features', isDir],['losses','clock','Sessions and losses', isDir],['content','list','Content', () => isDir() || can('content')],['teamduties','users','Team duties', isDir],['who','users','Who does what', isDir],['obscrit','list','Observations', isDir],['maraset','list','Marathon', isDir],['advset','rep','Advisor', isDir],['lsset','list','Learn & Study', () => isDir() || can('lsc') || can('tcoord')],['trkset','list','Trackers', isDir],['sraset','list','SRAs and ARS', isDir],['exams','list','Exams', isDir],['tutorinfo','users','Tutors\' contacts', () => isDir() || can('tutors') || can('msgs')]]],
   ['Documents', [['numbering','hash','Numbering', () => can('numbering')],['messages','msg','Messages', () => can('msgs')],['lists','list','Lists', () => can('msgs')]]],
   ['Enrolment & sending', [['enrol','link','Student checklist', () => staffRole()],['sending','wa','Email & WhatsApp', () => staffRole()]]],
   ['Data', [['sandbox','box','Sandbox', () => isDir() || (window.lhqSandbox && lhqSandbox())],['records.html','layout','Shared records', () => isDir()],['backup','box','Backup & restore', () => can('backup')],['move','box','Move pilot data', () => isDir()],['deleted','bin','Recently deleted', () => can('restore')],['demo','restore','Demo data (preview)', () => isDir() && PREVIEW]]],
@@ -2058,6 +2063,8 @@ window.PROGS = () => window.PGM ? PGM.list(settingsKV()) : PROG_DEF;
 window.progsFor = level => { const y = yearIx(level); return PROGS().filter(p => y < 0 || (yearIx(p.from) <= y && y <= yearIx(p.to))); };
 const PTYPE = {weekly:'Weekly', short:'Short course', exam:'Exam prep', activity:'Activity'}, PPER = {month:'per month', course:'per course', place:'per place', session:'per session'}, PMODE = {inp:'in-person', onl:'online', both:'in-person and online'};
 const MOS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+S.res = () => window.RESUI ? RESUI.resPage(route.args[1]) : '<p class="sec-p">Loading…</p>';
+S.lessons = () => window.RESUI ? RESUI.lessonsPage(route.args[1]) : '<p class="sec-p">Loading…</p>';
 S.progs = () => window.PGMUI ? PGMUI.page(route.args[1]) : '<p class="sec-p">Loading…</p>';
 /* Years we teach: switches that keep the "Year and level" list in Lists in step; custom lines there stay */
 S.sandbox = () => window.SBX ? SBX.page() : '';
