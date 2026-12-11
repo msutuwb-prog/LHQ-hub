@@ -567,6 +567,7 @@ body[data-mode=view] .dp-aside{grid-area:aside}
     <div class="dp-row">
       <div class="dp-tt"><h1 id="dpTitle"></h1><p id="dpSub"></p></div>
       <div class="dp-acts" id="dpViewActs">
+        <button class="dp-b" id="btnHist" title="Every change to this document, by whom"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>History</button>
         <button class="dp-b n" id="btnEdit"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>Edit</button>
         <button class="dp-b" id="btnSendTop"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 17-3-7-7-2z"/></svg><span>Send</span></button>
         <button class="dp-b" id="btnPdfTop"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>PDF</button>
@@ -2468,6 +2469,7 @@ function saveAndView(){
   setMode('view');
   if(isNew) window.scrollTo(0,0);
 }
+F('btnHist').onclick = ()=>{ if(doc && doc.id) location.href = 'index.html#activity/doc/' + encodeURIComponent(doc.id); };
 F('btnEdit').onclick = ()=>{ history.pushState(null, '', location.pathname + '#d=' + doc.id + '&edit=1'); setMode('edit'); window.scrollTo(0,0); };
 F('btnCancel').onclick = ()=>{
   if(!doc.id){ store.set('lhq_draft', null); if(history.length > 1) history.back(); else location.href = 'index.html#home'; return; }

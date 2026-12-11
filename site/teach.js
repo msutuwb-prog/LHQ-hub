@@ -613,6 +613,9 @@ window.TUT = (function(){
     if(!rep) H.push({key:'rep', t:'Send your daily report', sub:'after your last session', href:'#teach/report'});
     return TODAY.block({hub:H, ready: !!(data && data.cards)});
   }
+  /* D3: your sessions this month (planned rises as soon as LHQ adds a student to your cards) */
+  function monthBlock(){ if(!window.MONTH || !data || !(data.cards || []).length) return ''; const t = today(), M = MONTH.calc(data.cards, live(), t, {tutor: me().name}).all, st = MONTH.status(M); if(!M.planned && !M.covered) return '';
+    return `<div class="card"><div class="it"><span class="t"><b>Your month · ${M.covered} of ${M.planned} covered</b><small>${M.left} left${st[2] ? ' · ' + esc(st[2]) : ''}</small></span><span class="tag ${st[1]}">${st[0]}</span></div></div>`; }
   function home(){
     const t = today(), rep = todayRep(), G = gaps(), L = dayLogs(t), ed = editing === 'teach', q = read(QK, []).length;
     const acts = ed ? `<div class="acts"><button class="btn n" type="button" data-tedit="">Done</button></div>` : `<div class="acts"><button class="btn" type="button" data-tedit="teach" title="Edit cards" aria-label="Edit cards">${PEN()}</button>${logBtn()}</div>`;
@@ -620,7 +623,7 @@ window.TUT = (function(){
       (ed ? ''
         : rep ? `<a class="t-banner ok" href="#teach/report"><span><b>Today's report is in</b>Sent at ${hm(rep.sent)}. You can still log; changes show as edited.</span></a>`
         : `<a class="t-banner" href="#teach/report"><span><b>Daily report due before you leave</b>Reminder between 16:00 and 17:00${G.length ? ` · ${G.length} thing${G.length > 1 ? 's' : ''} still to log` : ''}</span></a>`) +
-      (ed ? '' : todayBlock() + (window.TC ? TC.tutorBlock() : '') + (window.PROF ? PROF.tutorTodo(data.prof) : '') + answersBlock() + toldBlock() + slipBlock() + noticesBlock() + clashesBlock() + comingBlock()) + cardsBlock() + (ed ? '' : saysBlock() + reqsBlock() + `
+      (ed ? '' : todayBlock() + monthBlock() + (window.TC ? TC.tutorBlock() : '') + (window.PROF ? PROF.tutorTodo(data.prof) : '') + answersBlock() + toldBlock() + slipBlock() + noticesBlock() + clashesBlock() + comingBlock()) + cardsBlock() + (ed ? '' : saysBlock() + reqsBlock() + `
       <div class="h2">Logged today <em>${L.length}</em></div>${timeline(L)}
       ${G.length ? `<div class="h2">Still to log <em>${G.length}</em></div>${gapCard(G)}` : ''}
       <div class="card">${[['#teach/cal','clock','Calendar','Your week from your tuition cards · clashes · times you can\'t teach'],['#teach/students','users','My students','Sessions had and remaining, make-ups'],['#teach/sra','restore','SRA tracker','Give, collect and print · next 7 days · by student'],['#exams','list','Exam timetable','Every Cambridge paper and its date'],...(data && data.kpiOn ? [['#teach/perf','rep','My performance','Your KPIs · Week and Month']] : []),['#teach/pay','cash','My pay','Payslips to check and sign'],['#teach/content','list','My content','Guides, SRAs and more to write · reviews'],['#teach/profile','user','My profile','Details, availability, qualifications'],['#teach/classes','users','Classes',`${(data.classes || []).length} official class${(data.classes || []).length === 1 ? '' : 'es'}`]].concat(tutorRole() ? [] : [['#teach/report','list','Daily report', rep ? 'Sent today' : 'Due before you leave']]).map(([h, i, b, s]) => `<a class="it" href="${h}"><span class="ico">${ic(i,18)}</span><span class="t"><b>${b}</b><small>${s}</small></span><span class="chev">${ic('chev',16,2)}</span></a>`).join('')}</div>`);

@@ -26,8 +26,8 @@ window.KPIUI = (function(){
         ${f.v != null ? `<div class="kp-bar"><i style="width:${f.v}%"></i><em style="left:${t}%"></em>${L[id] != null ? `<u style="left:${L[id]}%"></u>` : ''}</div>` : ''}
         <small>${f.n ? `<span>${f.k} of ${f.n}</span>` : '<span>nothing yet</span>'}${f.n && f.n < 5 ? '<span class="kp-few">few</span>' : ''}<span>LHQ ${L[id] != null ? L[id] + '%' : '–'}</span><span>Target ${t}%</span>${run && run[id] >= 2 ? `<span class="kp-run">${run[id]} weeks running</span>` : ''}</small></button>`; }).join('');
   }
-  function watched(F, L, who){
-    return K().WATCH.map(([id, name]) => { const f = F[id] || {}, fb = K().FEEDBACK.includes(id), open = !(who === 'tutor' && fb) && (f.rows || []).length;
+  function watched(F, L, who, ids){
+    return K().WATCH.filter(([id]) => ids.includes(id)).map(([id, name]) => { const f = F[id] || {}, fb = K().FEEDBACK.includes(id), open = !(who === 'tutor' && fb) && (f.rows || []).length;
       const cnt = id === 'otr' ? 'students with a target' : id === 'agr' ? `${f.n || 0} students` : id === 'ren' ? 'periods ended' : id === 'ars' ? 'SRAs marked' : id === 'obs' ? f.note : `${f.n || 0} answers`;
       return `<button class="kp-f" ${open ? `data-kd="${id}"` : 'disabled'}><b>${esc(name)}</b><span class="v">${esc(f.few ? '–' : f.val || '–')}</span><span class="chev">${open ? '›' : ''}</span><small>${f.few ? '<span>Not enough answers yet</span>' : `<span>${esc(cnt)}</span>`}<span>LHQ ${esc(L[id] != null ? L[id] : '–')}</span></small></button>`; }).join('');
   }
@@ -39,7 +39,8 @@ window.KPIUI = (function(){
       <div class="seg" style="margin-bottom:10px">${pers.map(([k, l]) => `<button class="${P === k ? 'on' : ''}" data-${rk}="${k}">${l}</button>`).join('')}</div>
       <div class="kp-nav"><button class="ib" data-koff="1">${ic('back', 16, 2.2)}</button><b>${esc(M.label)}</b><button class="ib" data-koff="-1" ${off ? '' : 'disabled'}>${ic('chev', 16, 2.2)}</button></div>
       <div class="h2">Core KPIs <em>${K().active(settingsKV()).filter(a => M.F[a.id] && M.F[a.id].v != null && M.F[a.id].v >= a.tg).length} of ${K().active(settingsKV()).filter(a => M.F[a.id] && M.F[a.id].v != null).length}</em></div><div class="card">${core(M.F, M.L, c, s.run, who)}</div>
-      <div class="h2">Watched <em>no targets</em></div><div class="card">${watched(M.F, M.L, who)}</div>
+      ${(() => { const on = K().shown(settingsKV()), rest = K().WATCH.map(w => w[0]).filter(id => !on.includes(id));
+        return `<div class="h2">Watched <em>no targets</em></div><div class="card">${watched(M.F, M.L, who, on)}</div>${rest.length ? `<details class="card" style="padding:0"><summary class="it" style="cursor:pointer"><span class="t"><b>More lines · ${rest.length}</b><small>${esc(rest.slice(0, 3).map(id => K().NAMES[id]).join(', '))}…</small></span></summary>${watched(M.F, M.L, who, rest)}</details>` : ''}`; })()}
       ${who === 'dir' && isDir() ? '<button class="btn" data-kobs style="margin-bottom:6px">+ Observation</button>' : ''}
       ${review(M, who)}`;
   }

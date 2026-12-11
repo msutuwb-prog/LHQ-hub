@@ -38,11 +38,17 @@ export async function activityList(req, me) {
   if (!staff(me)) return fail("Only LHQ admin can see activity.", 403);
   if (!dbMode()) return json({ rows: [], off: true });
   const u = new URL(req.url).searchParams, from = u.get("from") || "1970-01-01", area = u.get("area") || "", who = u.get("who") || "", before = u.get("before") || "";
+  /* D3: History. ent = one record's own changes (a document, a payment, a student: with name, every line that names them); s = search */
+  const ent = String(u.get("ent") || "").slice(0, 80), nm = String(u.get("name") || "").trim().slice(0, 80), srch = String(u.get("s") || "").trim().slice(0, 80);
+  if (!ent && !isDirector(me) && u.get("page") === "history") return fail("History is the Director's. Each record has its own History.", 403);
+  const like = v => "%" + v.replace(/[\\%_]/g, m => "\\" + m) + "%";
   const areas = Object.keys(AREA_SEE).filter(a => AREA_SEE[a](me) && (!area || area.split(",").includes(a)));
   const rows = await q(`SELECT a.id, a.action, a.area, a.entity, a.entity_id, a.summary, a.created_at, a.data, coalesce(p.name, a.data->>'who', 'LHQ Hub') AS who, p.role
     FROM activity a LEFT JOIN people p ON p.id = a.actor_id
     WHERE NOT a.del AND a.area = ANY($1) AND a.created_at >= $2::timestamptz AND ($3 = '' OR coalesce(p.name, a.data->>'who') = $3) AND ($4 = '' OR a.created_at < $4::timestamptz)
-    ORDER BY a.created_at DESC, a.id LIMIT 300`, [areas, from, who, before]);
+      AND ($5 = '' OR a.entity_id = $5 OR ($6 <> '' AND a.summary ILIKE $6)) AND ($7 = '' OR a.summary ILIKE $7 OR coalesce(p.name, a.data->>'who', '') ILIKE $7)
+    ORDER BY a.created_at DESC, a.id LIMIT 300`, [areas, from, who, before, ent, ent && nm ? like(nm) : "", srch ? like(srch) : ""]);
+  if (ent) return json({ rows });
   const people = (await q(`SELECT DISTINCT coalesce(p.name, a.data->>'who') AS n FROM activity a LEFT JOIN people p ON p.id = a.actor_id WHERE a.area = ANY($1) AND NOT a.del ORDER BY 1`, [areas])).map(r => r.n).filter(Boolean);
   // who did how much in the period (all of them, not only the rows sent), for Who was active
   const counts = (await q(`SELECT coalesce(p.name, a.data->>'who') AS who, p.role, count(*)::int AS n FROM activity a LEFT JOIN people p ON p.id = a.actor_id

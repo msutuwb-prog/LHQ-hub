@@ -16,7 +16,7 @@
   const RN = {director: 'Director', admin: 'Admin', acct: 'Accountant', tc: 'Tuition Coordinator', lsc: 'L&S Coordinator', bdo: 'BDO', content: 'Content Coordinator', tutor: 'Tutor'};
   /* the defaults agreed in Mockup 50: the bar after Home, and what's under More */
   const DEF = {
-    admin: {bar: ['students', 'docs', 'calendar'], more: ['business', 'reports', 'tutors', 'pgm', 'res', 'trk', 'activity']},
+    admin: {bar: ['students', 'docs', 'calendar'], more: ['business', 'reports', 'tutors', 'pgm', 'res', 'trk']},
     acct: {bar: ['business', 'docs', 'paid'], more: ['pay', 'reqs', 'students', 'reports', 'calendar']},
     tc: {bar: ['tc', 'students', 'calendar'], more: ['tutors', 'trk', 'reports']},
     lsc: {bar: ['lsc', 'trk', 'students'], more: ['calendar', 'tutors', 'reports']},

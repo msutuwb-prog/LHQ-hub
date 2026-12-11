@@ -40,7 +40,7 @@
     L.push(['students','Students','index.html#students'], ['docs','Documents','index.html#docs']);
     if(bizOK()) L.push(['business','Business','index.html#biz']);
     L.push(['reports','Reports','index.html#reports'], ['calendar','Calendar','index.html#calendar'], ['tutors','Tutors','index.html#tutors']);
-    if(m.role === 'director' || m.role === 'admin') L.push(['activity','Activity','index.html#activity']);
+    if(m.role === 'director') L.push(['activity','History','index.html#activity']);
     if(m.role === 'director') L.push(['team','Team','index.html#team']);
     if(m.role === 'director' || (m.perms || []).includes('acct')) L.push(['adv','Advisor','index.html#adv']);
     if(m.role === 'director' || (m.perms || []).includes('lsc')) L.push(['lsc','Learn & Study','index.html#lsc']);

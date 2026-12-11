@@ -438,13 +438,13 @@ window.PERF = (function(){
   function page(kind, arg){
     if(!kind) return hub();
     if(!KINDS[kind]) kind = 'business';
-    if(!okK(kind)) return `${crumb('#reports', 'Reports', 'rep/')}<p class="empty">You don't have access to the ${esc(KINDS[kind].t.toLowerCase())}.</p>`;
+    if(!okK(kind)) return `${crumb('#reports/downloads', 'Reports', 'rep/')}<p class="empty">You don't have access to the ${esc(KINDS[kind].t.toLowerCase())}.</p>`;
     rk = kind; const K = KINDS[kind];
     if(kind === 'student' && arg){ const c0 = cfg(); if(c0.stu !== arg){ c0.stu = arg; c0.kind = 'period'; saveCfg(c0); } }
     const c = cfg();
     if(kind === 'student' && !c.stu){ const s0 = HD.students().find(s => s.cur) || HD.students()[0]; if(s0){ c.stu = s0.key; saveCfg(c); } }
     const {html, R} = build(c);
-    return `${crumb('#reports', 'Reports', 'rep/' + kind)}<div class="ph"><div class="tt"><h1>${esc(K.t)}</h1><p>${esc(R.label)} · ${esc(K.AUD[c.aud] ? K.AUD[c.aud].n : 'Custom')}</p></div>
+    return `${crumb('#reports/downloads', 'Reports', 'rep/' + kind)}<div class="ph"><div class="tt"><h1>${esc(K.t)}</h1><p>${esc(R.label)} · ${esc(K.AUD[c.aud] ? K.AUD[c.aud].n : 'Custom')}</p></div>
       <div class="acts"><button class="btn" id="pfChange">${ic('edit',16)} Change</button><button class="btn n" id="pfPdf">${ic('down',16,2.2)} Download PDF</button></div></div>
       <div class="pf-wrap">${html}</div><div id="pfStage" style="position:fixed;left:-10000px;top:0;width:794px"></div>`;
   }

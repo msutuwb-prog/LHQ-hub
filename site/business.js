@@ -202,33 +202,49 @@ window.BIZ = (function(){
   }
 
   /* ---------- the page: your cards, then each section on its own page ---------- */
+  /* D3 (Mockup 52, approved 11 Dec 2026): Business in 6 tabs. Overview takes in Home, Highlights, Charts and Profit & loss,
+     with Marketing return on it; Payments takes a category's page; Allocations sit under Balances. Pipeline opens from
+     Enquiries and Sessions from Reports (their pages stay, with the way back to where they now live). */
   const SEC = () => (window.PC ? PC.BIZ_SECTIONS : [['spending','Payments','spend|pl']]).filter(([, , need]) => need.split('|').some(k => can(k)));
-  const SEC_NAME = {cat: 'Payments'};
+  const TABS = [['overview', 'Overview'], ['money', 'Money in'], ['spending', 'Payments'], ['owed', 'Owed'], ['budgets', 'Budgets'], ['balances', 'Balances']];
+  const SUB = {pl: ['overview', 'Profit & loss'], charts: ['overview', 'Charts'], marketing: ['overview', 'Marketing return'], cat: ['spending', 'Payments'], pipeline: ['#enq', 'Pipeline'], sessions: ['#reports/teaching', 'Sessions']};
+  const tabsOf = () => { const T = SEC(); return TABS.filter(([k]) => T.some(x => x[0] === k)); };
+  const tabBar = (on, period) => `<div class="tabs">${tabsOf().map(([k, l]) => `<a class="${on === k ? 'on' : ''}" href="#biz/${k}/${k === 'owed' || k === 'balances' ? '' : period}">${l}</a>`).join('')}</div>`;
   function page(tab, period, cat){
-    const T = SEC();
+    const T = SEC(), TT = tabsOf();
     if(!T.length) return `<div class="ph"><div class="tt"><h1>Business</h1></div></div><p class="empty">The Director hasn't given you access to Business.</p>`;
+    if(tab === 'allocations'){ setTimeout(() => location.replace('#biz/balances'), 0); return ''; }
+    if(!tab || tab === 'home') tab = (TT[0] || [])[0] || T[0][0];
     const miK = tab === 'money' && window.MIN && MIN.ok(period) ? period : '';   // Money in also takes a day, week, term or half-year
     if(miK) period = MIN.std(miK);
     if(!period || !(isM(period) || isQ(period) || isY(period))){ if(tab === 'charts' && period) cat = period; period = thisMonth(); }
     const fy = isY(period) ? +period.slice(2) : fyOf(isQ(period) ? qMonths(period)[0] : period);
     const acts = `<div class="acts">${can('spend') ? `<button class="btn" data-bzin>${ic('plus',16,2.4)} Money in</button><button class="btn n" data-bznew>${ic('plus',16,2.4)} Payment</button>` : ''}</div>`;
-    if(!tab || tab === 'home'){
-      return `<div class="ph"><div class="tt"><h1>Business</h1><p>Financial year ${fyLabel(fy)}${isDir() ? '' : ' · shared with you by the Director'}</p></div>${acts}</div>
-        ${periodBar('home', period)}
-        ${window.PC ? PC.block('biz', {period}, 'Your cards') : ''}
-        <div class="h2">All sections</div><div class="bz-secs">${isDir() || (window.PLAN && (PLAN.data() || {}).vis && Object.values(PLAN.data().vis).some(Boolean)) ? '<a href="#plan">Business plan<span>›</span></a>' : ''}${isDir() ? '<a href="#board">Board reports<span>›</span></a>' : ''}${window.BANK && BANK.may() && (!window.GATEUI || GATEUI.okHref('#bank')) ? '<a href="#bank">Bank statements<span>›</span></a>' : ''}${T.map(([k, l]) => `<a href="#biz/${k}/${k === 'owed' ? '' : period}">${esc(l)}<span>›</span></a>`).join('')}</div>
-        ${can('pl') ? `<p class="note" style="margin-top:14px">Reports to download or send are under <a href="#reports">Reports</a>.</p>` : ''}`;
-    }
-    if(tab === 'cat' && T.some(x => x[0] === 'spending')){ /* a payment category's own page */ }
-    else if(!T.some(x => x[0] === tab)) return page('home', period);
+    if(tab === 'cat'){ if(!T.some(x => x[0] === 'spending')) return page('', period); }
+    else if(!T.some(x => x[0] === tab)) return page('', period);
     if(tab === 'charts' && /^p\d+$/.test(cat || '') && window.PC){ const it = PC.chosen('biz')[+cat.slice(1)]; if(it && it.c) INS.setChart(it.c); }
-    const name = SEC_NAME[tab] || (T.find(x => x[0] === tab) || [])[1] || 'Business';
-    if(tab === 'balances' && window.BAL) return `${crumb('#biz/home/' + period, 'Business', 'biz/balances')}<div class="ph"><div class="tt"><h1>Balances</h1><p>Banks, mobile money and cash</p></div></div>${BAL.page()}`;
-    const body = tab === 'pl' ? plView(period) : tab === 'budgets' ? budgetView(period) : tab === 'allocations' ? (window.INS ? INS.pots(period) : '') : tab === 'spending' ? (window.INS ? INS.spendTop(period) : '') + spendingView(period, cat)
-      : tab === 'money' && window.MIN ? MIN.view(miK || period) : window.INS ? INS.view(tab, period, cat) : '';
-    return `${crumb('#biz/home/' + period, 'Business', 'biz/' + (tab === 'cat' ? 'cat' : tab))}
-      <div class="ph"><div class="tt"><h1>${esc(name)}</h1><p>${tab === 'owed' ? 'As of today' : tab === 'charts' ? 'Build a chart from any of the figures' : tab === 'money' && window.MIN ? esc(MIN.label(miK || period)) : periodLabel(period)}</p></div>${['spending','cat','money'].includes(tab) ? (tab === 'money' && window.PC && window.MIN ? acts.replace('<div class="acts">', '<div class="acts">' + PC.pencil('money')) : acts) : ''}</div>
-      ${['charts','owed','allocations'].includes(tab) ? '' : tab === 'money' && window.MIN ? MIN.bar(miK || period) : periodBar(tab, period, tab === 'cat' ? cat : '')}
+    const head = (sub) => `<div class="ph"><div class="tt"><h1>Business</h1><p>${sub}</p></div>${acts}</div>${tabBar(tab, period)}`;
+    if(TT.some(([k]) => k === tab)){
+      if(tab === 'overview'){
+        const links = [['#biz/pl/' + period, 'Profit & loss'], ['#biz/charts', 'Make a chart'], isDir() || (window.PLAN && (PLAN.data() || {}).vis && Object.values(PLAN.data().vis).some(Boolean)) ? ['#plan', 'Business plan'] : null, isDir() ? ['#board', 'Board reports'] : null, window.BANK && BANK.may() && (!window.GATEUI || GATEUI.okHref('#bank')) ? ['#bank', 'Bank statements'] : null].filter(Boolean);
+        return head(`Financial year ${fyLabel(fy)}${isDir() ? '' : ' · shared with you by the Director'}`) + periodBar('overview', period)
+          + (window.INS ? INS.view('overview', period) : '') + (window.PC ? PC.block('biz', {period}, 'Your cards') : '')
+          + `<div class="h2" id="mkt">Marketing return</div>${window.INS ? INS.view('marketing', period) : ''}`
+          + `<div class="h2">More</div><div class="bz-secs">${links.map(([h, l]) => `<a href="${h}">${l}<span>›</span></a>`).join('')}</div>`
+          + `<p class="note" style="margin-top:14px">Reports to download or send are under <a href="#reports/downloads">Reports</a>.</p>`;
+      }
+      if(tab === 'balances') return head('Banks, mobile money and cash') + (window.BAL ? BAL.page() : '') + (T.some(x => x[0] === 'allocations') && window.INS ? `<div class="h2">Allocations</div>${INS.pots(period)}` : '');
+      const body = tab === 'budgets' ? budgetView(period) : tab === 'spending' ? (window.INS ? INS.spendTop(period) : '') + spendingView(period, cat)
+        : tab === 'money' && window.MIN ? MIN.view(miK || period) : window.INS ? INS.view(tab, period, cat) : '';
+      return head(tab === 'owed' ? 'As of today' : tab === 'money' && window.MIN ? esc(MIN.label(miK || period)) : periodLabel(period)).replace('<div class="acts">', tab === 'money' && window.PC && window.MIN ? '<div class="acts">' + PC.pencil('money') : '<div class="acts">')
+        + (tab === 'owed' ? '' : tab === 'money' && window.MIN ? MIN.bar(miK || period) : periodBar(tab, period)) + body;
+    }
+    /* the pages that open from a tab (or from Enquiries and Reports) */
+    const [up, name] = SUB[tab] || ['overview', 'Business'], upH = up.startsWith('#') ? up : '#biz/' + up + '/' + (up === 'owed' ? '' : period), upL = up.startsWith('#') ? (up === '#enq' ? 'Enquiries' : 'Reports') : (TABS.find(x => x[0] === up) || [])[1];
+    const body = tab === 'pl' ? plView(period) : tab === 'cat' ? (window.INS ? INS.view('cat', period, cat) : '') : window.INS ? INS.view(tab, period, cat) : '';
+    return `${crumb(upH, upL, 'biz/' + tab)}
+      <div class="ph"><div class="tt"><h1>${esc(tab === 'cat' ? cat || name : name)}</h1><p>${tab === 'charts' ? 'Build a chart from any of the figures' : periodLabel(period)}</p></div>${tab === 'cat' ? acts : ''}</div>
+      ${tab === 'charts' ? '' : periodBar(tab, period, tab === 'cat' ? cat : '')}
       ${body}`;
   }
 
@@ -244,7 +260,7 @@ window.BIZ = (function(){
       <label class="f lm"><span>Note (optional)</span><input class="in" id="inWhat" value="${esc(e.what || '')}" placeholder="e.g. Shop rent for November" autocomplete="off"></label>
       <div class="r2 lm"><label class="f"><span>Paid by</span><select class="in" id="inMethod"><option value="">Choose</option>${methods().map(m => `<option ${e.method === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
         <label class="f"><span>Repeats</span><select class="in" id="inRep"><option value="">Once</option><option value="m" ${e.rep === 'm' ? 'selected' : ''}>Every month</option></select></label></div>
-      <button class="lean-more" type="button" data-leanmore>+ More</button><button class="btn n full" id="inSave">Save</button>${isNew ? '' : `<button class="btn rd full" id="inDel">${ic('bin',16)} Delete</button>`}`);
+      <button class="lean-more" type="button" data-leanmore>+ More</button><button class="btn n full" id="inSave">Save</button>${isNew ? '' : `<a class="btn full" href="#activity/pay/${esc(e.id)}" data-close>History</a><button class="btn rd full" id="inDel">${ic('bin',16)} Delete</button>`}`);
     const note = c => { $('inNote').textContent = c === 'Loan received' ? 'Not revenue or profit. Record repayments under Loan repayment.' : c === 'Owner investment' ? 'Money put in by the owner: not revenue or profit.' : ''; $('inFromL').textContent = c === 'Loan received' ? 'Lender' : 'From'; };
     document.querySelectorAll('#inTypes .chip').forEach(b => b.onclick = () => { document.querySelectorAll('#inTypes .chip').forEach(x => x.classList.toggle('on', x === b)); note(b.dataset.c); });
     note(e.cat);
@@ -291,7 +307,7 @@ window.BIZ = (function(){
         <label class="f"><span>Reference (optional)</span><input class="in" id="bzRef" value="${esc(e.ref || '')}" placeholder="e.g. 88231" autocomplete="off"></label></div>` : ''}
       <div id="bzWho" ${/^(tutor pay|salary|salaries)$/i.test(e.cat || '') ? '' : 'hidden'}><div class="r2"><label class="f"><span>Who</span><select class="in" id="bzPerson"><option value="">Choose</option>${HD.people().filter(p => ['tutor','admin','director','bdo'].includes(p.role) || p.tutor).map(p => `<option ${e.person === p.name ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
         <label class="f"><span>For the month</span><input class="in" type="month" id="bzMonth" value="${esc(e.month || (e.date || today()).slice(0, 7))}"></label></div><p class="note" style="margin:-4px 0 10px">Links the payment to their payslip for that month.</p></div>
-      <button class="lean-more" type="button" data-leanmore>+ More</button><button class="btn n full" id="bzSave">Save</button>${isNew ? '' : `<button class="btn rd full" id="bzDel">${ic('bin',16)} Delete</button>`}`);
+      <button class="lean-more" type="button" data-leanmore>+ More</button><button class="btn n full" id="bzSave">Save</button>${isNew ? '' : `<a class="btn full" href="#activity/pay/${esc(e.id)}" data-close>History</a><button class="btn rd full" id="bzDel">${ic('bin',16)} Delete</button>`}`);
     const pickCat = b => { document.querySelectorAll('#bzCats .chip[data-c]').forEach(x => x.classList.toggle('on', x === b)); $('bzChanF').hidden = !b || b.dataset.c !== 'Marketing'; if(b && b.dataset.c === 'Marketing' && !$('bzChan').value) $('bzChan').value = guessChannel($('bzWhat').value); };
     document.querySelectorAll('#bzCats .chip[data-c]').forEach(b => b.onclick = () => pickCat(b));
     const whoT = () => { const c = document.querySelector('#bzCats .chip.on'); if($('bzWho')) $('bzWho').hidden = !(c && /^(tutor pay|salary|salaries)$/i.test(c.dataset.c)); };

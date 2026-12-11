@@ -15,6 +15,9 @@
   const CORE = [['ses','Sessions taught as planned',95],['ont','Started and finished on time',95],['log','Logged on the day',95],['rep','Daily report sent',100],['sra','SRAs on their day, marked in 2 days',90],['mku','Make-ups booked within 7 days',90]];
   const WATCH = [['ivf','Flagged scores with an intervention'],['ivt','Interventions closed on time'],['ivi','Improved at the next result'],['otr','Students on track'],['agr','Assessments since they started'],['ars','ARS with SRAs'],['ren','Renewals'],['obs','Observation'],['rat','Session rating'],['pre','Came prepared'],['gui','Guide before the session']];
   const FEEDBACK = ['rat','pre','gui'];
+  /* D3 (Mockup 52): the watched lines on the page; the rest sit under More lines. The Director picks 4 in Settings › Tutor KPIs */
+  const SHOW4 = ['otr','rat','obs','ivf'];
+  const shown = set => { const L = (((set || {}).kpi || {}).show || SHOW4).filter(id => WATCH.some(w => w[0] === id)); return L.length ? L.slice(0, 4) : SHOW4; };
   const CRIT = ['Prepared and on time','Explanations','Checks understanding','Student engagement','Uses SRAs and assessments','Time used well'];
   const conf = set => { const k = (set || {}).kpi || {}; return {tg: Object.assign({}, Object.fromEntries(CORE.map(c => [c[0], c[2]])), k.tg || {}), run: +k.run || 2, many: +k.many || 3, admin: !!k.admin, tutors: !!k.tutors,
     defs: k.defs || {}, extra: Array.isArray(k.extra) ? k.extra : [], bonus: Object.assign({on: false, every: 'month', min: 0, cap: 0, rules: []}, k.bonus || {})}; };
@@ -204,5 +207,5 @@
     const ses = (f.ses || {}).k || 0, ok = ses >= (+B.min || 0); let total = ok ? lines.reduce((s, l) => s + l.amt, 0) : 0; if(+B.cap > 0) total = Math.min(total, +B.cap);
     return {lines, total, ok, ses, min: +B.min || 0, cap: +B.cap || 0, on: !!B.on};
   }
-  G.KPI = {SRC, active, nameOf, bonus, CORE, WATCH, FEEDBACK, CRIT, NAMES, conf, range, shift, rangeL, tutors, figures, lhq, status, statusL, why, dl, add, dayOf, nk};
+  G.KPI = {SRC, shown, SHOW4, active, nameOf, bonus, CORE, WATCH, FEEDBACK, CRIT, NAMES, conf, range, shift, rangeL, tutors, figures, lhq, status, statusL, why, dl, add, dayOf, nk};
 })(typeof window !== 'undefined' ? window : globalThis);

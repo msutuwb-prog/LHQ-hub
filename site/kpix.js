@@ -27,6 +27,9 @@ window.KPIX = (function(){
       <div class="card pad">${core.filter(x => !x.d.del).map(row).join('')}${extra.filter(x => !x.d.del).map(row).join('')}
         <button type="button" class="btn sm" data-kxadd style="margin-top:8px">+ Add a KPI</button>${removed.length ? `<p class="note" style="margin:8px 0 0">Removed: ${removed.map(x => `<button type="button" class="lnk" data-kxback="${x.id}">${e(x.n)} (put back)</button>`).join(' · ')}</p>` : ''}</div>
       
+      <div class="h2">Watched lines on the page <em>${K().shown(SET()).length} of 4</em></div><div class="card">${K().WATCH.map(([id, n]) => { const on = K().shown(SET()).includes(id), full = K().shown(SET()).length >= 4;
+        return `<label class="it" style="cursor:pointer${!on && full ? ';opacity:.55' : ''}"><input type="checkbox" data-kxshow="${id}"${on ? ' checked' : ''}${!on && full ? ' disabled' : ''}> <span class="t"><b>${e(n)}</b></span></label>`; }).join('')}</div>
+      <p class="note" style="margin:-6px 2px 14px">Untick one to choose another. The rest stay under More lines, for you and the tutors.</p>
       <div class="h2">Falling short</div><div class="card pad"><div class="it" style="padding:6px 0"><span class="t">A KPI below target</span><input class="in" style="width:70px;text-align:right" inputmode="numeric" id="kRun" value="${D.run}"> weeks running</div><div class="it" style="padding:6px 0"><span class="t">Or below target at once</span><input class="in" style="width:70px;text-align:right" inputmode="numeric" id="kMany" value="${D.many}"> KPIs</div></div>
       ${bonusEditor()}
       <div class="acts"><button class="btn n" id="kxSave">Save</button><a class="btn" href="#kpi">KPIs</a>${D.bonus.on ? '<a class="btn" href="#kpib">Bonuses to approve</a>' : ''}</div>`;
@@ -106,7 +109,9 @@ window.KPIX = (function(){
     return `<a class="crumb" href="#kpib">‹ KPI bonuses</a><div class="ph"><div class="tt"><h1>Scores to enter</h1><p>KPIs that are a score the Director enters · ${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}</p></div></div>
       ${A.length ? A.map(a => `<div class="h2">${e(a.name)} <em>target ${a.tg}%</em></div><div class="card">${tutors().map(tu => `<div class="it"><span class="t"><b>${e(tu)}</b></span><input class="in" style="width:80px;text-align:right" inputmode="numeric" data-kms="${a.id}|${e(nk(tu))}|${m}" value="${e(((man[a.id] || {})[nk(tu) + '|' + m]) ?? '')}"> %</div>`).join('')}</div>`).join('') + '<button class="btn n" id="kmsGo">Save scores</button>'
         : '<p class="empty">No KPIs are entered by hand. Add one in Settings › Tutor KPIs (Comes from: a score the Director enters).</p>'}`; }
-  document.addEventListener('change', ev => { if(ev.target.id === 'kbM'){ BM = ev.target.value; re(); } });
+  document.addEventListener('change', ev => { if(ev.target.id === 'kbM'){ BM = ev.target.value; re(); }
+    const sh = ev.target.dataset && ev.target.dataset.kxshow; if(sh){ const L = K().shown(SET()).filter(x => x !== sh); if(ev.target.checked) L.push(sh);
+      if(!L.length) return re(); saveSettings({kpi: Object.assign({}, SET().kpi || {}, {show: L.slice(0, 4)})}); re(); } });
   document.addEventListener('click', async ev => { const t = ev.target.closest('[data-kbok],#kmsGo'); if(!t) return;
     if(t.id === 'kmsGo'){ const sc = []; document.querySelectorAll('[data-kms]').forEach(el => { const [id, tk, m] = el.dataset.kms.split('|'); sc.push({id, tk, m, v: el.value === '' ? null : +el.value}); });
       try{ await hub.api('kpi', {method: 'POST', body: JSON.stringify({action: 'man', sc})}); await hub.pull(); toast('Saved'); re(); }catch(err){ toast(err.message); } return; }

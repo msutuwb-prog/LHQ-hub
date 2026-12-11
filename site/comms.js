@@ -75,7 +75,7 @@
     loadFb(); if(!isDir()) return '<p class="empty">This page is for the Director.</p>';
     const L = FB || [], n = k => L.filter(x => x.st === k).length, F = FBT === 'all' ? L : L.filter(x => FBT === 'look' ? x.st === 'look' : FBT === 'fixed' ? ['fixed','wont'].includes(x.st) : x.st === 'new');
     const row = x => `<button class="it cm-fb" data-fbo="${esc(x.id)}"><span class="cm-ty ${x.ty}">${TYS[x.ty]}</span><span class="t"><b>${esc(x.note.slice(0, 90))}</b><small>${esc(first(x.byN))} · ${esc(x.role)} · ${esc(x.where || x.page)} · ${esc(x.dev || '')}${x.way === 'cant' ? ' · <b style="color:var(--rd);display:inline">can\'t use it</b>' : x.way === 'lot' ? ' · a lot' : ''} · ${ago(x.at)}</small></span>${x.st !== 'new' ? `<span class="tag ${x.st === 'fixed' ? 'ok' : x.st === 'look' ? 'am' : ''}">${STL[x.st]}</span>` : ''}</button>`;
-    return `<a class="crumb" href="#reports">‹ Reports</a><div class="ph"><div class="tt"><h1>App feedback</h1><p>From reports and "Report a problem"</p></div></div>
+    return `<a class="crumb" href="#reports/staff">‹ Reports</a><div class="ph"><div class="tt"><h1>App feedback</h1><p>From reports and "Report a problem"</p></div></div>
       <div class="seg" style="margin-bottom:12px">${[['new','New ' + n('new')],['look','Looking at it ' + n('look')],['fixed','Done ' + (n('fixed') + n('wont'))],['all','All']].map(([k, l]) => `<a href="#" class="${FBT === k ? 'on' : ''}" data-fbt="${k}">${l}</a>`).join('')}</div>
       <div class="card one">${F.map(row).join('') || `<p class="empty">${FB ? 'Nothing here. ✓' : 'Loading…'}</p>`}</div><p class="note">The sender only sees "Received ✓". Notes here stay with LHQ.</p>`;
   }
@@ -159,7 +159,7 @@
         ${a.body ? `<div class="card pad" style="white-space:pre-wrap">${esc(a.body)}</div>` : ''}
         <div class="kv3"><div><span>Seen</span><b>${a.seenN}</b><small>of ${a.n}</small></div><div><span>Got it</span><b>${a.gotN}</b><small>tapped</small></div><div><span>Emailed</span><b>${a.email ? a.email.n : '–'}</b><small>${a.email ? 'of ' + a.email.reach + ' with email' : 'not emailed'}</small></div></div>
         <div class="h2">Not seen yet <em>${a.notSeen.length}</em></div><div class="card one">${a.notSeen.map(p => `<div class="it"><span class="t"><b>${esc(p.name)}</b><small>${esc(p.role)}</small></span></div>`).join('') || '<p class="empty">Everyone has seen it. ✓</p>'}</div>`; }
-    return `<a class="crumb" href="#reports">‹ Reports</a><div class="ph"><div class="tt"><h1>Announcements</h1><p>${L.length} sent</p></div><div class="acts"><button class="btn n" data-annnew>+ New</button></div></div>
+    return `<a class="crumb" href="#reports/staff">‹ Reports</a><div class="ph"><div class="tt"><h1>Announcements</h1><p>${L.length} sent</p></div><div class="acts"><button class="btn n" data-annnew>+ New</button></div></div>
       <div class="card one">${L.map(a => `<a class="it" href="#ann/${esc(a.id)}"><span class="t"><b>${a.imp ? '📣 ' : ''}${esc(a.t)}</b><small>${AUD[a.aud]} · seen ${a.seenN} of ${a.n}${a.imp ? ` · got it ${a.gotN}` : ''} · ${ago(a.at)}${a.until && a.until < tday() ? ' · ended' : ''}</small></span></a>`).join('') || `<p class="empty">${ANALL ? 'None yet.' : 'Loading…'}</p>`}</div>`;
   }
   const annMine = () => `<div class="ph"><div class="tt"><h1>Announcements</h1></div></div><div class="card one">${(AN || []).map(a => `<button class="it" data-annopen="${esc(a.id)}" style="width:100%;text-align:left"><span class="t"><b>${a.imp ? '📣 ' : ''}${esc(a.t)}</b><small>${esc(a.byN)} · ${ago(a.at)}${a.got ? ' · ✓' : ''}</small></span></button>`).join('') || '<p class="empty">None.</p>'}</div>`;
@@ -189,11 +189,11 @@
   function adminReport(){
     loadReps(); if(!isStaff()) return '';
     const t = tday(), F = dayFacts(t), sent = myArep(t);
-    if(sent && !adminReport.edit) return `<a class="crumb" href="#reports">‹ Reports</a><div class="ph"><div class="tt"><h1>Today's report</h1><p>${nice(t)} · sent ${hm(sent.upd || sent.at)}</p></div><div class="acts"><button class="btn" data-arepedit>Change</button></div></div>
+    if(sent && !adminReport.edit) return `<a class="crumb" href="#reports/staff">‹ Reports</a><div class="ph"><div class="tt"><h1>Today's report</h1><p>${nice(t)} · sent ${hm(sent.upd || sent.at)}</p></div><div class="acts"><button class="btn" data-arepedit>Change</button></div></div>
       <div class="card pad" style="background:var(--ok-bg);border-color:transparent"><b style="color:var(--ok)">Sent ✓</b></div>${arepView(sent)}`;
     if(sent && !AF._from){ Object.assign(AF, {enq: sent.enq || '', visits: sent.visits || '', issues: sent.issues, supplies: sent.supplies, needs: sent.needs, _from: 1}); }
     const J = window.TODAY && TODAY._jobsToday ? TODAY._jobsToday() : null;
-    return `<a class="crumb" href="#reports">‹ Reports</a><div class="ph"><div class="tt"><h1>Today's report</h1><p>${nice(t)} · about 2 minutes</p></div></div>
+    return `<a class="crumb" href="#reports/staff">‹ Reports</a><div class="ph"><div class="tt"><h1>Today's report</h1><p>${nice(t)} · about 2 minutes</p></div></div>
       <div class="h2">From the Hub <em>filled in</em></div><div class="card one">${factRows(F)}${J ? `<div class="it"><span class="t"><b>Your Today list</b><small>${J.done} of ${J.total} done${J.moved ? ` · ${J.moved} moved` : ''}</small></span></div>` : ''}</div>
       <div class="h2">You add</div><div class="card pad">
         <div class="r2"><label class="f"><span>Enquiries handled</span><input class="in" id="arE" inputmode="numeric" value="${esc(AF.enq)}"></label><label class="f"><span>Of those, booked a visit</span><input class="in" id="arV" inputmode="numeric" value="${esc(AF.visits)}"></label></div>
@@ -233,7 +233,7 @@
     if(RP && DF.wk !== w){ Object.assign(DF, {plan:'', dec:'', rel:'', qual:'', risks:'', up:{}, wk:w}, saved ? {plan: saved.plan, dec: saved.dec, rel: saved.rel, qual: saved.qual, risks: saved.risks, up: Object.assign({}, saved.up)} : {}); }
     const W = weekFacts(), up = ((RP && RP.areps) || []).filter(r => r.d >= w && r.needs).map(r => ({k: r.id, r}));
     const fs = fbStats(), ta = (id, l, ph) => `<label class="f"><span>${l}</span><textarea class="in" id="dr_${id}" rows="2" placeholder="${ph || ''}">${esc(DF[id])}</textarea></label>`;
-    return `<a class="crumb" href="#reports">‹ Reports</a><div class="ph"><div class="tt"><h1>This week's report</h1><p>${nice(w)} – ${nice(addD(w, 6))} · internal · the board never sees this</p></div></div>
+    return `<a class="crumb" href="#reports/week">‹ Reports</a><div class="ph"><div class="tt"><h1>This week's report</h1><p>${nice(w)} – ${nice(addD(w, 6))} · internal · the board never sees this</p></div></div>
       <div class="h2">From the Hub <em>filled in</em></div><div class="card one">
         <a class="it" href="#students"><span class="t"><b>Students</b><small>${W.active} active · ${W.newS} new this week</small></span><span class="chev">›</span></a>
         <a class="it" href="#docs/receipt"><span class="t"><b>Money in</b><small>${W.pays} payments</small></span><b>MWK ${mkS(W.money)}</b><span class="chev">›</span></a>
@@ -250,7 +250,7 @@
     loadReps(); if(!isStaff()) return '';
     d = /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : tday();
     const L = ((RP && RP.areps) || []).filter(r => r.d === d || (r.bdo && r.wk && r.wk <= d && d <= addD(r.wk, 6))), fs = fbStats();
-    return `<a class="crumb" href="#reports">‹ Reports</a><div class="ph"><div class="tt"><h1>Staff reports</h1><p>${nice(d)}</p></div></div>
+    return `<a class="crumb" href="#reports/staff">‹ Reports</a><div class="ph"><div class="tt"><h1>Staff reports</h1><p>${nice(d)}</p></div></div>
       <div class="cal-nav"><a class="btn sm" href="#sreps/${addD(d, -1)}">‹</a><b>${nice(d)}</b><a class="btn sm" href="#sreps/${addD(d, 1)}">›</a></div>
       ${isDir() ? `<div class="h2">The app <a class="btn sm" href="#feedback">Open</a></div><div class="kv3"><div><span>New today</span><b>${fs.today.length}</b><small>${fs.today.filter(x => x.way === 'cant').length} can't use it</small></div><div><span>Open</span><b>${fs.open.length}</b><small>${fs.open.length ? 'oldest ' + ago(Math.min(...fs.open.map(x => x.at))) : '–'}</small></div><div><span>Fixed</span><b>${fs.fixedM.length}</b><small>this month</small></div></div>` : ''}
       ${L.map(r => `<div class="h2">${esc(r.byN)} <em>sent ${hm(r.at)}</em></div>${arepView(r)}`).join('') || `<p class="empty">${RP ? 'No staff reports this day.' : 'Loading…'}</p>`}`;

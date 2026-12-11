@@ -50,7 +50,7 @@
       : k === 'pays' ? F.pays.map(x => ({t: `${x.number || ''} · ${x.student || ''}`, s: `${x.date} · MWK ${amt(x.received).toLocaleString('en-GB')}`, h: 'doc.html#d=' + encodeURIComponent(x.id)}))
       : (k === 'enrol' ? F.E : F.n(k)).map(e => ({t: `${e.s.name} · ${(P.find(p => p.id === e.prog) || {}).name || 'Other'}`, s: `${{new:'New', ret:'Returning', add:'Added'}[e.kind]} · ${e.inv.number || ''} · ${e.d}`, h: 'doc.html#d=' + encodeURIComponent(e.inv.id)}));
     const L = SHOW ? listFor(SHOW) : null;
-    return `<a class="crumb" href="#reports">‹ Reports</a><div class="ph"><div class="tt"><h1>People and enrolments</h1><p>Each child counted once; each sign-up counted as a sale</p></div></div>
+    return `<a class="crumb" href="#reports/downloads">‹ Reports</a><div class="ph"><div class="tt"><h1>People and enrolments</h1><p>Each child counted once; each sign-up counted as a sale</p></div></div>
       <select class="in" id="enR" style="margin-bottom:12px">${RG.map(x => `<option value="${x[0]}" ${x[0] === R ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select>
       <div class="en-g">${box('people', 'Tuition students', F.people.size, 'people, each once')}${box('kids', 'Children in activities', F.kidsIn.length, F.kidsIn.filter(k => k.moved).length + ' also in tuition')}${box('people', 'Everyone reached', F.reach, 'no one counted twice')}
         ${box('enrol', 'Enrolments', F.E.length, 'the sales')}${box('new', 'New', NEW.length, 'first time with LHQ')}${box('ret', 'Returning', RET.length, 'same programme again')}${box('add', 'Added', ADD.length, 'another programme')}
