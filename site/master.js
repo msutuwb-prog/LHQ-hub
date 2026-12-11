@@ -98,7 +98,7 @@ window.MASTER = (function(){
     const wks = [['this', 'This week'], ['next', 'Next week'], ['n2', 'In 2 weeks'], ['n3', 'In 3 weeks']].map(([k, l], i) => { const m = S().addDays(P.from > today() ? monOf(P.from) : monOf(today()), 7 * i); return m <= P.to ? `<option value="${k}"${ST.week === k ? ' selected' : ''}>${l} · ${ds(m)}</option>` : ''; }).join('');
     const nSt = new Set(L.flatMap(x => x.st.map(nk))).size, nT = new Set(L.map(x => nk(x.tutor))).size;
     return `${typeof crumb === 'function' ? crumb('#tutors', 'Tutors') : ''}<div class="ph"><div class="tt"><h1>Master timetable</h1><p>${P.kind === 'holiday' ? 'Holiday' : 'Term to term'} · ${nSt} students · ${nT} tutors · week of ${ds(mon)}</p></div>
-      <div class="acts"><a class="btn sm" href="#groups">Groups</a><a class="btn sm" href="#schoolcal">Schools' calendars</a><button class="btn sm" data-mtdl>Download</button>${may() ? `<button class="btn sm ${ST.edit ? '' : 'n'}" data-mtedit>${ST.edit ? 'Done' : 'Edit'}</button>` : ''}</div></div>
+      <div class="acts"><button class="btn sm" data-mtdl>Download</button>${may() ? `<button class="btn sm ${ST.edit ? '' : 'n'}" data-mtedit>${ST.edit ? 'Done' : 'Edit'}</button>` : ''}</div></div>
       ${P.kind === 'holiday' ? `<div class="mt-ban hol"><b>${e(P.name)} · ${ds(P.from)} – ${ds(P.to)}</b>Term-to-term sessions pause; Fast Track and holiday students carry on. Changes here default to "for the holiday" and go back by themselves after.</div>` : ''}
       ${hol && P.kind !== 'holiday' ? holPrep(hol) : ''}
       ${comingCard(4)}
@@ -246,7 +246,7 @@ window.MASTER = (function(){
 
   /* ---------- groups: students who share a timetable ---------- */
   function groupsPage(){ const G = groups();
-    return `${typeof crumb === 'function' ? crumb('#master', 'Master timetable') : ''}<div class="ph"><div class="tt"><h1>Groups</h1><p>Students who share a timetable</p></div>${may() ? '<div class="acts"><button class="btn n sm" data-grnew>+ New group</button></div>' : ''}</div>
+    return `${typeof crumb === 'function' ? crumb('#calendar/master', 'Calendar') : ''}<div class="ph"><div class="tt"><h1>Groups</h1><p>Students who share a timetable</p></div>${may() ? '<div class="acts"><button class="btn n sm" data-grnew>+ New group</button></div>' : ''}</div>
       <div class="card one">${G.map(g => `<button type="button" class="it" data-grop="${g.id}"><span class="t"><b>${e(g.name)}</b><small>${(g.st || []).length} students · ${e(PROGN[g.prog] || 'Any programme')}</small></span><span class="chev">›</span></button>`).join('') || '<p class="empty">No groups yet. A group is, say, a Fast Track intake: change its session once and choose all of them or only some.</p>'}</div>
       `; }
   function openGroup(id){
@@ -279,11 +279,11 @@ window.MASTER = (function(){
       out.push({d: x.from, text: `${sc.name} · ${(KINDS.find(k => k[0] === x.kind) || ['', 'Date'])[1].toLowerCase()} ${ds(x.from)}${x.to && x.to !== x.from ? ' – ' + ds(x.to) : ''} · ${n} student${n === 1 ? '' : 's'}`, job, k: sc.k}); }));
     return out.sort((a, b) => a.d.localeCompare(b.d)); }
   function comingCard(max){ const L = coming(); if(!L.length) return '';
-    return `<div class="h2">Coming up from the schools <em>${L.length}</em></div><div class="card one">${L.slice(0, max || 8).map(x => `<a class="it" href="#schoolcal"><span class="t"><b>${e(x.text)}</b><small>${e(x.job)}</small></span><span class="tt-stamp">${Math.max(0, Math.round((S().parse(x.d) - S().parse(today())) / 864e5))} days</span></a>`).join('')}</div>`; }
+    return `<div class="h2">Coming up from the schools <em>${L.length}</em></div><div class="card one">${L.slice(0, max || 8).map(x => `<a class="it" href="#calendar/master/school"><span class="t"><b>${e(x.text)}</b><small>${e(x.job)}</small></span><span class="tt-stamp">${Math.max(0, Math.round((S().parse(x.d) - S().parse(today())) / 864e5))} days</span></a>`).join('')}</div>`; }
   function schoolPage(){ const L = schoolList(), H = S().cal().cal.filter(p => p.kind === 'holiday' && p.to >= today()).slice(0, 2);
     const offs = L.map(sc => calOfSchool(sc.k).find(x => (x.kind === 'end' || x.kind === 'hol') && x.from >= today())).filter(Boolean), nxt = H[0];
     const sugg = nxt && offs.length ? (() => { const before = offs.filter(x => x.from < nxt.from).length; return `<div class="tt-amb"><b>LHQ's next holiday: ${ds(nxt.from)} – ${ds(nxt.to)}</b>${before} of ${offs.length} schools with dates close before it. Change LHQ's dates in Settings › School terms; students whose school closes earlier can be added to holiday sessions from the Holiday master.</div>`; })() : '';
-    return `${typeof crumb === 'function' ? crumb('#master', 'Master timetable') : ''}<div class="ph"><div class="tt"><h1>Schools' calendars</h1><p>Each school our students attend, with its terms, holidays and exams</p></div></div>
+    return `${typeof crumb === 'function' ? crumb('#calendar/master', 'Calendar') : ''}<div class="ph"><div class="tt"><h1>Schools' calendars</h1><p>Each school our students attend, with its terms, holidays and exams</p></div></div>
       ${sugg}${comingCard(12)}<div class="h2">Schools <em>${L.length}</em></div><div class="card one">${L.map(sc => { const c = calOfSchool(sc.k), nx = c.find(x => x.from >= today());
         return `<button type="button" class="it" data-sco="${e(sc.k)}"><span class="t"><b>${e(sc.name)}</b><small>${sc.cur} current student${sc.cur === 1 ? '' : 's'} · ${c.length ? `${c.length} dates${nx ? ' · next: ' + (KINDS.find(k => k[0] === nx.kind) || ['', ''])[1].toLowerCase() + ' ' + ds(nx.from) : ''}` : 'no dates yet'}</small></span><span class="chev">›</span></button>`; }).join('') || '<p class="empty">Add each student\'s school on their details page first.</p>'}</div>
       `; }
@@ -331,7 +331,7 @@ window.MASTER = (function(){
     if(D.mthol){ const [f, u] = D.mthol.split('|'); openHolCards(f, u); return; }
     if(D.mtper){ ST.per = D.mtper; ST.week = 'this'; rerender(); return; }
     if(t.hasAttribute('data-grnew')) return openGroup('');
-    if(D.grop){ if(may()) openGroup(D.grop); else { ST.view = 'g:' + D.grop; location.hash = '#master'; } return; }
+    if(D.grop){ if(may()) openGroup(D.grop); else { ST.view = 'g:' + D.grop; location.hash = '#calendar/master'; } return; }
     if(D.sco){ if(may() || (window.HD && (HD.can('bdo') || HD.can('students')))) openSchool(D.sco); return; }
   });
   document.addEventListener('change', ev => { const id = ev.target.id;

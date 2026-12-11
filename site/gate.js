@@ -12,13 +12,13 @@
   const ORDER = ['off', 'dir', 'pilot', 'on'], SN = {off: 'Off', dir: 'Director', pilot: 'Pilot', on: 'On'};
   /* key, name, area, what it is, needs, default stage, the routes it owns, Settings pages, Home cards */
   const F = [
-    {k: 'logging', n: 'Session logging', a: 'Teaching', d: 'Tutors log; families confirm', def: 'on', r: [/^#teach\/log/, /^#confirm/, /^#sessions/]},
+    {k: 'logging', n: 'Session logging', a: 'Teaching', d: 'Tutors log; families confirm', def: 'on', r: [/^#teach\/log/, /^#confirm/, /^#sessions/, /^#owed(?!\/money)/]},
     {k: 'tt', n: 'Timetables', a: 'Teaching', d: 'Student timetables, changes, publish', def: 'dir', r: [/^#student\/[^/]+\/tt/, /^#me\/tt/], set: ['timetables']},
-    {k: 'master', n: 'Master timetable', a: 'Teaching', d: "Groups, schools' calendars, holiday cards", needs: ['tt'], def: 'dir', r: [/^#master/, /^#groups/, /^#schoolcal/, /^#teach\/master/], cards: ['schcal']},
+    {k: 'master', n: 'Master timetable', a: 'Teaching', d: "Groups, schools' calendars, holiday cards", needs: ['tt'], def: 'dir', r: [/^#master/, /^#groups/, /^#schoolcal/, /^#calendar\/master/, /^#teach\/master/], cards: ['schcal']},
     {k: 'sra', n: 'SRA tracker', a: 'Teaching', d: 'Give, collect, print', def: 'on', r: [/^#teach\/sra/, /^#teach\/fu/, /^#srafig/, /^#fu/]},
     {k: 'dreport', n: 'Daily reports', a: 'Teaching', d: "Tutors' and admin's end-of-day report", def: 'on', r: [/^#teach\/report/, /^#areport/]},
     {k: 'prep', n: 'Reports to parents', a: 'Teaching', d: 'Progress reports families see', def: 'on', r: [/^#me\/report/]},
-    {k: 'counts', n: 'Session counts and losses', a: 'Pay and performance', d: 'Behind pace, missed-session reasons', needs: ['logging'], def: 'dir', r: [/^#losses/, /^#tmoney/], set: ['losses']},
+    {k: 'counts', n: 'Session counts and losses', a: 'Pay and performance', d: 'Behind pace, missed-session reasons', needs: ['logging'], def: 'dir', r: [/^#losses/, /^#tmoney/, /^#owed\/money/], set: ['losses']},
     {k: 'kpi', n: 'Tutor KPIs', a: 'Pay and performance', d: 'Scores, weeks and months', needs: ['logging'], def: 'on', r: [/^#kpi/, /^#teach\/perf/], set: ['kpi']},
     {k: 'pay', n: 'Payslips', a: 'Pay and performance', d: 'Tutor and staff pay, check and sign', def: 'on', r: [/^#pay\b/, /^#teach\/pay/, /^#mypay/, /^#spay/], set: ['tpay'], cards: ['tpay']},
     {k: 'kpipay', n: 'KPI bonuses in pay', a: 'Pay and performance', d: 'KPI money on payslips', needs: ['kpi', 'pay'], def: 'off', r: [/^#kpib/]},

@@ -89,6 +89,22 @@ export async function syncActivity(me, writes, kvIn, kvOld, merged) {
 export async function decideMakeup(req, me) {
   if (!can(me, "tutors")) return fail("You don't have permission to confirm make-ups.", 403);
   const b = await req.json().catch(() => ({})), id = String(b.id || ""), cur = ((await store().get("kv/lhq_makeups", { type: "json" })) || {})[id];
+  if (b.action === "book") {   // D2: LHQ books a make-up itself (Calendar › By tutor, Sessions owed): confirmed at once, the tutor is told
+    const hm = t => /^\d{2}:\d{2}$/.test(String(t || "")), k = String(b.k || "").toLowerCase(), [st, sub] = k.split("|"), tutor = String(b.tutor || "").trim().slice(0, 80);
+    if (!st || !sub) return fail("Choose the student and subject.");
+    if (!tutor) return fail("That subject has no tutor on its card.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.d || "")) || b.d < new Date(Date.now() + 7200000 - 864e5).toISOString().slice(0, 10)) return fail("Choose a day from today on.");
+    if (!hm(b.s) || !hm(b.e) || b.s >= b.e) return fail("Check the start and end times.");
+    const all = Object.values((await store().get("kv/lhq_makeups", { type: "json" })) || {}).filter(m => m && m.status !== "no" && m.d === b.d && m.s < b.e && b.s < m.e);
+    const hit = all.find(m => nk(m.st) === st) || all.find(m => nk(m.tutor) === nk(tutor));
+    if (hit) return fail(`That clashes with ${nk(hit.st) === st ? "another make-up for " + hit.st : hit.tutor + "'s make-up with " + hit.st} at ${hit.s}.`, 409);
+    const nid = "mu" + crypto.randomBytes(5).toString("hex"), now = Date.now();
+    const v = { id: nid, k, st: String(b.st || st).trim().slice(0, 80), sub: String(b.sub || sub).trim().slice(0, 80), tutor, d: b.d, s: b.s, e: b.e, why: String(b.why || "").trim().slice(0, 200), status: "ok", at: now, by: me.name, lhq: true, decidedBy: me.name, decidedAt: now };
+    await writeKv("lhq_makeups", old => Object.assign({}, old || {}, { [nid]: v }));
+    await pushSafe(await idsOfTutor(tutor), "decided", { title: "Make-up booked", body: `${v.st} · ${v.sub} · ${dayL(v.d)} ${v.s}${v.why ? " · " + v.why.slice(0, 60) : ""}`, url: "/#teach/makeups", actions: [{ title: "Calendar", url: "/#teach/cal" }] });
+    await act(me, "teaching", "makeup.book", `Booked a make-up · ${v.st} · ${v.sub} with ${tutor} · ${dayL(v.d)} ${v.s}–${v.e}${v.why ? " · " + v.why : ""}`, "makeups", nid);
+    return json({ ok: true, makeup: v });
+  }
   if (!cur) return fail("That make-up isn't booked.", 404);
   if (!["ok", "no"].includes(b.decision)) return fail("Confirm or decline.");
   if (b.decision === "no" && !String(b.note || "").trim()) return fail("Say why, so the tutor can book another time.");
@@ -747,7 +763,7 @@ export async function familyPost(req, me) {
   const next = await writeKv("lhq_logs", old => { const o = old || { e: {} }, e = Object.assign({}, o.e); e[e0.id] = Object.assign({}, e[e0.id], { cf, at: now }); return Object.assign({}, o, { e }); });
   await act(me, "sessions", "session." + b.action, line, "logs", e0.id);
   if (b.action === "dispute") await pushSafe(await idsOfTutor(e0.tutor), "dispute", { title: `Not right · ${e0.st}`, body: `${e0.sub} · ${dayL(e0.d)}`, url: "/#teach" });
-  if (b.action === "reply" && !b.ok) await pushSafe(await idsOfStaff("tutors"), "settle", { title: `To settle · ${e0.st}`, body: `${e0.sub} · ${dayL(e0.d)} · ${e0.tutor || ""}`, url: "/#sessions" });
+  if (b.action === "reply" && !b.ok) await pushSafe(await idsOfStaff("tutors"), "settle", { title: `To settle · ${e0.st}`, body: `${e0.sub} · ${dayL(e0.d)} · ${e0.tutor || ""}`, url: "/#calendar/decide" });
   return json({ ok: true, entry: lite(next.e[e0.id]) });
 }
 /* LHQ chooses who confirms a child's sessions: the student (default) or the parent */

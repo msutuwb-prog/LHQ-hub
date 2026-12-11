@@ -226,6 +226,10 @@ table.says td.lo{color:var(--am);font-weight:800}table.says tr.all td{color:var(
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 0 16px;overflow-x:auto}
 .tabs a{text-decoration:none;padding:10px 14px;font-weight:700;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .tabs a.on{color:var(--brand);border-bottom-color:var(--gold)}
+.cal-strip{display:flex;gap:4px;margin:0 0 12px}.cal-strip a{flex:1;min-width:0;text-align:center;text-decoration:none;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:6px 0;font-size:11px;color:var(--muted);font-weight:700}.cal-strip a b{display:block;font-size:16px;color:var(--ink)}
+.cal-strip a:first-child,.cal-strip a:last-child{flex:.6;display:grid;place-items:center;font-size:16px}.cal-strip a.now{border-color:var(--gold)}.cal-strip a.on{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}.cal-strip a.on b{color:var(--onaccent)}
+.cal-sum{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.cal-sum>*{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:800;color:var(--ink);text-decoration:none}.cal-sum .am{color:var(--am);background:var(--am-bg);border-color:transparent}.cal-sum .rd{color:var(--rd);background:var(--rd-bg);border-color:transparent}
+.cal-h2{font-size:18px;margin:0}
 .chain{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:2px 0 10px}
 .chain a,.chain span.s{font-size:11.5px;font-weight:800;border-radius:7px;padding:4px 8px;text-decoration:none}
 .chain .ar{color:var(--muted);opacity:.6}
@@ -776,7 +780,7 @@ function render(){
    A section is a heading (.h2) and the cards under it. Page headers, tabs, filters and wide grids keep the full width. */
 function deskCols(m){
   if(m.classList.contains('narrow') || m.clientWidth < 1000 || m.querySelector(':scope > .dcol')) return;
-  const FULL = el => el.matches('.ph,.crumb,.seg,.tabs,.actf,.filters,.cal-nav,.cal-m,.h3c,.hero,.mcs,.rp-grid,.sw,.tt-top,.tt-edbar,.tt-card,.tt-pub,.tt-key,.mt-f,.mt-ban,.gt-bar,.tm-g,.tm-view,.sec-h,.sec-p,.bz-per,[data-full],script,style') || !!el.querySelector('.tt-g,.cal-m,.h3c,.tt-card');
+  const FULL = el => el.matches('.ph,.crumb,.seg,.tabs,.cal-strip,.cal-sum,.actf,.filters,.cal-nav,.cal-m,.h3c,.hero,.mcs,.rp-grid,.sw,.tt-top,.tt-edbar,.tt-card,.tt-pub,.tt-key,.mt-f,.mt-ban,.gt-bar,.tm-g,.tm-view,.sec-h,.sec-p,.bz-per,[data-full],script,style') || !!el.querySelector('.tt-g,.cal-m,.h3c,.tt-card');
   /* items: a heading with what follows it, or a card on its own; notes stay with the item above */
   const runs = []; let run = null, item = null;
   [...m.children].forEach(el => {
@@ -881,10 +885,10 @@ function attention(list){
       }));
     }
     const CR = store.get('lhq_clashes', {}) || {}, OC = openClashes(), sentC = OC.filter(c => CR[c.key] && CR[c.key].s === 'admin');
-    if(sentC.length) out.push({w:-2, s:{name:`${sentC.length} clash${sentC.length === 1 ? '' : 'es'} sent to LHQ`}, href:'#clashes', ico:'alert', col:'--rd', sub:sentC.slice(0, 2).map(c => SCHED.clashText(c)).join(' · '), btn:['Sort', '#clashes']});
+    if(sentC.length) out.push({w:-2, g:'clsent', s:{name:`${sentC.length} clash${sentC.length === 1 ? '' : 'es'} sent to LHQ`}, href:'#calendar/decide', ico:'alert', col:'--rd', sub:sentC.slice(0, 2).map(c => SCHED.clashText(c)).join(' · '), btn:['Sort', '#calendar/decide']});
     const TF = Object.values(store.get('lhq_moves', {}) || {}).filter(m => m && !m.told);
     TF.forEach(m => { const sp = HD.students().find(x => SCHED.nk(x.name) === SCHED.nk(m.st)), msg = tellMsg(m);
-      out.push({w:-1, g:'tell', s:{name:`Tell the family: ${m.st}`}, href:'#clashes', ico:'msg', col:'--am', sub:`${m.sub} moves from ${SCHED.DAYN[m.from.day]} ${m.from.s} to ${SCHED.DAYN[m.to.day]} ${m.to.s} · moved by ${m.by}`, btn:['WhatsApp', `https://wa.me/${sp && sp.phone ? waNum(sp.phone) : ''}?text=${encodeURIComponent(msg)}`]}); });
+      out.push({w:-1, g:'tell', s:{name:`Tell the family: ${m.st}`}, href:'#calendar/decide', ico:'msg', col:'--am', sub:`${m.sub} moves from ${SCHED.DAYN[m.from.day]} ${m.from.s} to ${SCHED.DAYN[m.to.day]} ${m.to.s} · moved by ${m.by}`, btn:['WhatsApp', `https://wa.me/${sp && sp.phone ? waNum(sp.phone) : ''}?text=${encodeURIComponent(msg)}`]}); });
     if(window.PGMADM) PGMADM.attention().forEach(x => out.push(x));
     if(window.RESUI) RESUI.attention().forEach(x => out.push(x));
     if(window.KPIUI) KPIUI.attention().forEach(x => out.push({w:-1, s:{name:x.t}, href:x.href, ico:'rep', col: x.col === 'var(--rd)' ? '--rd' : x.col === 'var(--am)' ? '--am' : '--muted', sub:x.s}));
@@ -894,11 +898,11 @@ function attention(list){
     if(window.FX && FX.may()){ const T = FX.table(); if(T.length > 1){ const [d1, r1] = T[T.length - 1], wk = T.filter(([d]) => d <= addDays(d1, -7)), base = (wk.length ? wk[wk.length - 1] : T[0]), pc = Math.round((r1 - base[1]) / base[1] * 1000) / 10;
       if(Math.abs(pc) >= 5 && d1 >= addDays(today(), -14)) out.push({w:-1, s:{name:`The kwacha ${pc > 0 ? 'fell' : 'rose'} ${Math.abs(pc)}% against the dollar`}, href:'#set/payments', ico:'alert', col:'--am', sub:`Bank rate ${base[1].toFixed(2)} on ${nice(base[0])} → ${r1.toFixed(2)} on ${nice(d1)} · check fees`}); } }
     if(window.FUP && (isDir() || can('tutors'))){ const O = FUP.overdue(); if(O.length) out.push({w:0, s:{name:`${O.length} follow-up${O.length === 1 ? '' : 's'} overdue`}, href:'#fu', ico:'clock', col:'--am', sub:O.slice(0, 3).map(f => `${f.st} · ${f.tk} · ${f.tutor}`).join(' · ')}); }
-    { const A = Object.values(store.get('lhq_asks', {}) || {}).filter(a => a && !a.done); if(A.length) out.push({w:-1, s:{name: A.length === 1 ? `${A[0].st}: move ${A[0].sub} on ${nice(A[0].d)}?` : `${A.length} sessions tutors asked to move`}, href:'#asks', ico:'clock', col:'--am', sub: A.slice(0, 2).map(a => `${a.st} · ${a.why || a.sub} · ${a.tutor}`).join(' · ')}); }
+    { const A = Object.values(store.get('lhq_asks', {}) || {}).filter(a => a && !a.done); if(A.length) out.push({w:-1, g:'ask', s:{name: A.length === 1 ? `${A[0].st}: move ${A[0].sub} on ${nice(A[0].d)}?` : `${A.length} sessions tutors asked to move`}, href:'#calendar/decide', ico:'clock', col:'--am', sub: A.slice(0, 2).map(a => `${a.st} · ${a.why || a.sub} · ${a.tutor}`).join(' · ')}); }
     const behind = sessionRows().filter(r => r.T.behind >= 2);
-    if(behind.length) out.push({w:-1, s:{name:`${behind.length} student${behind.length === 1 ? '' : 's'} behind on sessions`}, href:'#sessions/behind', ico:'clock', col:'--am', sub:behind.slice(0, 3).map(r => `${r.it.st} · ${r.it.sub} ${r.T.behind} behind`).join(' · '), btn:['See', '#sessions/behind']});
+    if(behind.length) out.push({w:-1, s:{name:`${behind.length} student${behind.length === 1 ? '' : 's'} behind on sessions`}, href:'#owed/behind', ico:'clock', col:'--am', sub:behind.slice(0, 3).map(r => `${r.it.st} · ${r.it.sub} ${r.T.behind} behind`).join(' · '), btn:['See', '#sessions/behind']});
     const MU = Object.values(store.get('lhq_makeups', {}) || {}).filter(m => m && m.status === 'asked');
-    if(MU.length) out.push({w:-1, job:'mu', s:{name:`${MU.length} make-up${MU.length === 1 ? '' : 's'} to confirm`}, href:'#bookings', ico:'clock', col:'--am', sub:MU.slice(0, 3).map(m => `${m.st} · ${m.sub} · ${nice(m.d)} ${m.s}`).join(' · '), btn:['Review', '#bookings']});
+    if(MU.length) out.push({w:-1, job:'mu', s:{name:`${MU.length} make-up${MU.length === 1 ? '' : 's'} to confirm`}, href:'#calendar/decide', ico:'clock', col:'--am', sub:MU.slice(0, 3).map(m => `${m.st} · ${m.sub} · ${nice(m.d)} ${m.s}`).join(' · '), btn:['Review', '#bookings']});
     /* profiles still to finish (Director, and admins who look after tutors or students) */
     if(window.PROF && PROF.unfinished && (isDir() || can('tutors') || can('students'))){ const U = PROF.unfinished();
       if(U.T.length && (isDir() || can('tutors'))) out.push({w:1, g:'tprof', s:{name:`${U.T.length} tutor profile${U.T.length === 1 ? '' : 's'} to finish`}, href:'#tutors', ico:'user', col:'--am', sub:U.T.slice(0, 3).map(x => `${first(x.name)} · ${x.lhq.length ? 'LHQ\'s part' : 'their part'}`).join(' · ')});
@@ -952,7 +956,7 @@ function attention(list){
       W.q.forEach(x => out.push({w:-1, g:'payq', s:{name:`${x.tutor} asked about their payslip`}, href:`#pay/${encodeURIComponent(x.tutor)}/${x.m}`, ico:'msg', col:'--am', sub:`“${x.note}”`, btn:['Answer', `#pay/${encodeURIComponent(x.tutor)}/${x.m}`]})); }
   }
   if(window.BDO){ if(isDir()) BDO.loadSp(); BDO.bdoAttention().concat(BDO.probAttention()).forEach(x => out.push({w:-1, s:{name:x.t}, href:x.href, ico:'clock', col:'--am', sub:x.sub})); }
-  if(window.TODAY) TODAY.leaveWaiting().forEach(x => out.push({w:-2, job:'leave' + x.id, s:{name:`Leave to approve · ${x.byN}`}, href:'#everyone/' + x.d, ico:'clock', col:'--am', sub:`${nice(x.d)}${x.d2 && x.d2 !== x.d ? ' – ' + nice(x.d2) : ''}${x.t && x.t !== 'Away' ? ' · ' + x.t : ''}`, btn:['Decide', '#everyone/' + x.d]}));
+  if(window.TODAY) TODAY.leaveWaiting().forEach(x => out.push({w:-2, job:'leave' + x.id, s:{name:`Leave to approve · ${x.byN}`}, href:'#calendar/day/' + x.d, ico:'clock', col:'--am', sub:`${nice(x.d)}${x.d2 && x.d2 !== x.d ? ' – ' + nice(x.d2) : ''}${x.t && x.t !== 'Away' ? ' · ' + x.t : ''}`, btn:['Decide', '#everyone/' + x.d]}));
   if(window.TEAM && isDir() && (!window.GATE || GATE.on('team', me()))) TEAM.needs().forEach(({p, d}) => out.push({w:-2, s:{name:`${d.n} · ${first(p.name)}`}, href:'#team/' + p.id, ico:'clock', col:'--rd', sub:d.sub, btn: p.away && p.give.length ? ['Reassign', '#team'] : ['Open', '#team/' + p.id]}));
   if(window.MARA2) MARA2.needs().forEach(x => out.push(x));
   if(window.ADV) ADV.needs().forEach(x => out.push(x));
@@ -1004,8 +1008,8 @@ const CARDS = {
     html:m => `${L('#students/ending', `${m.ending}`, 'v')}${L('#students/ending', `period${m.ending === 1 ? '' : 's'} end in the next 7 days`)}<div class="s">${m.renewed} renewed already</div>${m.endingNext ? `<div class="tr fl">Next: ${esc(m.endingNext.name)}, ${nice(m.endingNext.cur.inv.periodEnd)}</div>` : ''}`},
   tutors:{s:'Tutors', t:'Tutors', ic:'user', d:'Tutors teaching now, and subjects with no tutor', href:'#tutors',
     html:m => `${L('#tutors', `${m.tutors} <small>teaching</small>`, 'v')}<div class="s">${m.perTutor ? `About ${m.perTutor} students each` : 'From the current tuition cards'}</div>${m.noTutor ? L('#tutors/none', `${m.noTutor} subject${m.noTutor === 1 ? ' has' : 's have'} no tutor yet`, 's warn') : '<div class="s">Every subject has a tutor</div>'}`},
-  schcal:{s:'School dates', t:'Coming up from the schools', ic:'clock', need:'tutors', d:"Schools' holidays, term starts and exams in the next 10 weeks, with what to do", href:'#schoolcal',
-    html:() => { const C = window.MASTER ? MASTER.coming() : [], x = C[0]; return `${L('#schoolcal', `${C.length} <small>coming up</small>`, 'v')}${x ? L('#schoolcal', esc(x.text)) + `<div class="s">${esc(x.job)}</div>` : `<div class="s">Add each school's dates to see what's coming</div>`}`; }},
+  schcal:{s:'School dates', t:'Coming up from the schools', ic:'clock', need:'tutors', d:"Schools' holidays, term starts and exams in the next 10 weeks, with what to do", href:'#calendar/master/school',
+    html:() => { const C = window.MASTER ? MASTER.coming() : [], x = C[0]; return `${L('#calendar/master/school', `${C.length} <small>coming up</small>`, 'v')}${x ? L('#calendar/master/school', esc(x.text)) + `<div class="s">${esc(x.job)}</div>` : `<div class="s">Add each school's dates to see what's coming</div>`}`; }},
   sessions:{s:'Sessions', t:'Sessions this week', ic:'clock', d:'Sessions this week from the tuition cards: done and still to come', href:'#calendar',
     html:() => { const w = weekSess(); return `${L('#calendar', `${w.all} <small>this week</small>`, 'v')}${L('#calendar', `${w.done} done · ${w.left} to come`)}${w.today ? `<div class="s">${w.today} today</div>` : ''}`; }},
   /* the BDO's cards (25 Nov): were a fixed block on Home; now cards like the rest, added and removed in Edit Home */
@@ -1123,7 +1127,6 @@ P.feedback = () => window.COMMS ? COMMS.inbox() : '';
 P.areport = () => window.COMMS ? COMMS.adminReport() : '';
 P.wreport = () => window.COMMS ? COMMS.weeklyReport() : '';
 P.sreps = d => window.COMMS ? COMMS.staffReports(d) : '';
-P.everyone = d => window.TODAY ? TODAY.everyonePage(d) : '';
 P.edithome = () => {
   const cards = myCards(), MAX = 6, m = metrics(HD.students());
   const lib = Object.entries(CARDS).filter(([k, c]) => !c.need || can(c.need));
@@ -1466,34 +1469,17 @@ const sBar = T => `<span class="t-pbar"><i style="width:${T.planned ? Math.min(1
 const sLine = T => `${T.had} of ${T.planned || '?'} had · ${T.remaining} left${T.owed ? ` · ${T.owed} make-up${T.owed > 1 ? 's' : ''} owed` : ''}${T.waiting ? ` · ${T.waiting} waiting` : ''}${T.disputed ? ` · <b style="color:var(--rd)">${T.disputed} disputed</b>` : ''}`;
 const sTag = T => T.behind ? `<span class="tag am">${T.behind} behind</span>` : '<span class="tag ok">On track</span>';
 const stuHref = name => { const s0 = HD.students().find(x => SCHED.nk(x.name) === SCHED.nk(name)); return s0 ? stuLink(s0.key) + '/sessions' : '#students'; };
-P.sessions = (only = '') => {
-  if(!can('tutors')) return `${crumb('#home', 'Home')}<p class="empty">You don't have permission to see sessions.</p>`;
-  const R = sessionRows(), qq = SF.q.trim().toLowerCase();
-  const rows = R.filter(r => (!SF.tutor || r.it.tutor === SF.tutor) && (!qq || [r.it.st, r.it.sub, r.it.tutor].some(x => String(x).toLowerCase().includes(qq))) && (only !== 'behind' || r.T.behind));
-  const tutors = [...new Set(R.map(r => r.it.tutor).filter(Boolean))].sort();
-  const C = HD.sessionsToConfirm(), dispAll = C.filter(e => HD.cfState(e) === 'disputed'), disp = dispAll.filter(e => !e.cf.step || e.cf.step === 'lhq'), between = dispAll.filter(e => e.cf.step === 'tutor' || e.cf.step === 'student'), wait = C.filter(e => HD.cfState(e) === 'waiting');
-  const row = e => { const st = HD.cfState(e); return `<button class="it" data-cf="${esc(e.id)}">${cfMark(st)}<span class="t"><b>${esc(e.st)} · ${esc(e.sub)}</b><small>${nice(e.d)}${e.t1 ? ' ' + esc(e.t1) + '–' + esc(e.t2 || '') : ''} · ${esc(e.tutor || '')} · ${CFL[st]} · ${esc(cfLine(e))}</small></span><span class="chev">›</span></button>`; };
-  return `${crumb('#tutors', 'Tutors', 'sessions')}
-  <div class="ph"><div class="tt"><h1>Sessions</h1><p>Confirms itself 48 h after it's logged</p></div></div>
-  ${disp.length ? `<div class="h2">Disputed · to settle <em>${disp.length}</em></div><div class="card">${disp.map(row).join('')}</div>` : ''}
-  ${between.length ? `<div class="h2">Being sorted out <em>${between.length}</em></div><div class="card">${between.map(e => `<button class="it" data-cf="${esc(e.id)}">${cfMark('waiting')}<span class="t"><b>${esc(e.st)} · ${esc(e.sub)}</b><small>${nice(e.d)} · ${e.cf.step === 'tutor' ? 'with ' + esc(e.tutor || 'the tutor') : 'back with ' + esc(first(e.cf.from || e.st))}</small></span><span class="chev">›</span></button>`).join('')}</div>` : ''}
-  <div class="actf"><label class="f" style="margin:0;flex:2;min-width:200px"><input class="in" id="sfQ" type="search" placeholder="Find a student, subject or tutor" value="${esc(SF.q)}" autocomplete="off"></label>
-    <label class="f" style="margin:0;flex:1;min-width:170px"><select class="in" id="sfT" aria-label="Tutor"><option value="">All tutors</option>${tutors.map(n => `<option ${SF.tutor === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
-  <div class="seg"><a class="${only !== 'behind' ? 'on' : ''}" href="#sessions">Everyone</a><a class="${only === 'behind' ? 'on' : ''}" href="#sessions/behind">Behind</a></div>
-  <div class="h2">${only === 'behind' ? 'Behind' : 'This period'} <em>${rows.length}</em></div>
-  <div class="card">${rows.map(r => `<a class="it" href="${stuHref(r.it.st)}" style="align-items:flex-start"><span class="t"><b>${esc(r.it.st)} · ${esc(r.it.sub)}</b><small>${esc(r.it.tutor || 'No tutor')} · ${sLine(r.T)}</small>${sBar(r.T)}</span>${sTag(r.T)}</a>`).join('') || `<p class="empty">${qq || SF.tutor ? 'Nothing matches.' : only === 'behind' ? 'Nobody is behind. ✓' : 'No current tuition cards.'}</p>`}</div>
-  <p class="note">Dark mark: where they should be today.</p>
-  ${wait.length ? `<details class="card" style="padding:0"><summary class="it" style="cursor:pointer"><span class="t"><b>Waiting to confirm themselves · ${wait.length}</b><small>Within 48 hours of being logged</small></span></summary>${wait.slice().reverse().map(row).join('')}</details>` : ''}`;
-};
-P.confirm = (id = '') => { if(id) setTimeout(() => confirmSheet(decodeURIComponent(id)), 0); return P.sessions(); };
+P.sessions = (only = '') => goTo(only === 'behind' ? '#owed/behind' : '#owed');
+P.confirm = (id = '') => { if(id) setTimeout(() => confirmSheet(decodeURIComponent(id)), 50); return goTo('#calendar/decide'); };
 
 /* ---------- clashes on the cards: the tutor has the final say; LHQ can do the same ---------- */
 function openClashes(){ const R = store.get('lhq_clashes', {}) || {}; return SCHED.weekClashes(saved.filter(x => typeOf(x) === 'card'), today()).filter(c => !(R[c.key] && R[c.key].s === 'together')); }
 const KINDL = {group:'Together?', tutor:'Double-booked', student:'Double-booked'};
 const tellMsg = m => `Hello, a small change to ${first(m.st)}'s timetable: ${m.sub} moves from ${SCHED.DAYN[m.from.day]}s ${m.from.s}–${m.from.e} to ${SCHED.DAYN[m.to.day]}s ${m.to.s}–${m.to.e}, from this week. The number of sessions stays the same. Thank you, LHQ`;
-P.losses = () => LOSSUI.page();
-P.settle = () => LOSSUI.settlePage();
-P.tmoney = () => LOSSUI.moneyPage();
+P.losses = () => goTo('#owed');
+P.settle = () => goTo('#owed');
+P.tmoney = () => goTo('#owed/money');
+P.owed = (tab) => LOSSUI.owedPage(tab);
 P.kpib = (sub) => KPIX.bonusPage(sub);
 P.content = (a, b) => CONTENTUI.route(a, b);
 P.team = (id) => TEAM.page(id);
@@ -1515,26 +1501,10 @@ document.addEventListener('click', async ev => { const b = ev.target.closest('[d
   const note = prompt('What should the parent know? e.g. “Not on the statement yet, we’ll check again tomorrow.”'); if(note === null) return;
   try{ await hub.api('paid', {method: 'POST', body: JSON.stringify({action: 'notfound', id: b.dataset.pdno, note})}); toast('The parent is told'); await hub.pull(); render(); }catch(e){ toast(e.message); } });
 P.mara = (id, sub) => MARAUI.route(id, sub);
-P.master = () => MASTER.page();
-P.groups = () => MASTER.groupsPage();
-P.schoolcal = () => MASTER.schoolPage();
-P.clashes = () => {
-  if(!can('tutors')) return `${crumb('#home', 'Home')}<p class="empty">You don't have permission to sort clashes.</p>`;
-  const R = store.get('lhq_clashes', {}) || {}, W = SCHED.weekClashes(saved.filter(x => typeOf(x) === 'card'), today());
-  const sent = W.filter(c => R[c.key] && R[c.key].s === 'admin'), wait = W.filter(c => !R[c.key]), tog = W.filter(c => R[c.key] && R[c.key].s === 'together');
-  const moves = Object.values(store.get('lhq_moves', {}) || {}).filter(Boolean).sort((a, b) => b.at - a.at), tell = moves.filter(m => !m.told), done = moves.filter(m => m.told).slice(0, 10);
-  const row = c => { const r = R[c.key]; return `<div class="it" style="align-items:flex-start;flex-wrap:wrap"><span class="t" style="min-width:220px"><b style="white-space:normal">${SCHED.DAYN[c.day]} ${c.members[0].s} · ${esc(c.kind === 'student' ? c.st : c.tutor)}</b><small>${KINDL[c.kind]} · ${c.members.map(m => esc(c.kind === 'student' ? m.sub : c.kind === 'group' ? m.st : `${m.st} (${m.sub})`)).join(', ')}${r ? ` · ${r.s === 'together' ? 'taught together' : 'sent to LHQ'} by ${esc(r.by)}${r.note ? ': ' + esc(r.note) : ''}` : ''}</small></span>
-    <span class="acts">${r && r.s === 'together' ? `<button class="btn sm" data-clx="reopen:${esc(c.key)}">Reopen</button>` : `${c.kind === 'group' ? `<button class="btn sm n" data-clx="together:${esc(c.key)}">Together</button>` : ''}<button class="btn sm${c.kind === 'group' ? '' : ' n'}" data-clmove="${esc(c.key)}">Move</button>`}</span></div>`; };
-  const mvRow = m => { const sp = HD.students().find(x => SCHED.nk(x.name) === SCHED.nk(m.st));
-    return `<div class="it" style="align-items:flex-start;flex-wrap:wrap"><span class="t" style="min-width:220px"><b>${esc(m.st)} · ${esc(m.sub)}</b><small>${SCHED.DAYN[m.from.day]} ${m.from.s}–${m.from.e} → ${SCHED.DAYN[m.to.day]} ${m.to.s}–${m.to.e} · ${m.n1} session${m.n1 === 1 ? '' : 's'}${m.n1 !== m.n0 ? ` (was ${m.n0})` : ''} · moved by ${esc(m.by)}${m.told ? ' · family told by ' + esc(m.told.by) : ''}</small></span>
-    ${m.told ? '' : `<span class="acts"><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${sp && sp.phone ? waNum(sp.phone) : ''}?text=${encodeURIComponent(tellMsg(m))}">${ic('wa',14)} WhatsApp</a><button class="btn sm n" data-cltold="${esc(m.id)}">Told them</button></span>`}</div>`; };
-  return `${crumb('#calendar', 'Calendar', 'clashes')}<div class="ph"><div class="tt"><h1>Clashes</h1><p>The tutor decides first</p></div></div>
-  ${sent.length ? `<div class="h2">Sent to you <em>${sent.length}</em></div><div class="card">${sent.map(row).join('')}</div>` : ''}
-  ${tell.length ? `<div class="h2">Tell the family <em>${tell.length}</em></div><div class="card">${tell.map(mvRow).join('')}</div>` : ''}
-  <div class="h2">Waiting for the tutor <em>${wait.length}</em></div><div class="card">${wait.map(row).join('') || '<p class="empty">No clashes. ✓</p>'}</div>
-  ${tog.length ? `<div class="h2">Taught together <em>${tog.length}</em></div><div class="card">${tog.map(row).join('')}</div>` : ''}
-  ${done.length ? `<div class="h2">Moved recently</div><div class="card">${done.map(mvRow).join('')}</div>` : ''}`;
-};
+P.master = () => goTo('#calendar/master');
+P.groups = () => goTo('#calendar/master/groups');
+P.schoolcal = () => goTo('#calendar/master/school');
+P.clashes = () => goTo('#calendar/decide');
 /* move one session of a clash to a free time: shared by LHQ and the tutor's own page */
 async function clashMove(c, o = {}){
   const mine = m => !o.me || SCHED.nk(m.tutor) === SCHED.nk(o.me), M = c.members.filter(mine);
@@ -1727,55 +1697,151 @@ P.activity = () => {
   <div class="hcols ac-cols"><div>${feed}${ACT.more ? '<button class="btn" data-actmore>Show earlier</button>' : ''}</div>${side}</div>`;
 };
 
-/* ---------- the all-tutors calendar (Director and Admin): every session on the current cards, clashes in red ---------- */
+/* ---------- D2 (Mockup 51, approved 11 Dec 2026): one Calendar with three tabs.
+   Day (Everyone, By tutor, Week) · To decide (disputes, make-ups to confirm, clashes, move requests: only the jobs that are
+   yours in Who does what) · Master (the master timetable, groups, schools' calendars). Old addresses open the new places. ---------- */
+const goTo = h => { setTimeout(() => location.replace(h), 0); return '<p class="empty">Opening…</p>'; };
+const jobMine = j => !window.TC || !TC.mine ? true : TC.mine(j);
+const mayDecide = () => can('tutors') || !!(window.TC && TC.isTC && TC.isTC());
+const CALWD = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const CF = {tutor:'', student:''};
-P.calendar = (view = 'week', d = '') => {
-  const t = today(), date = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : t, go = (v, x) => `#calendar/${v}/${x}`, WD = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function decideData(){
+  const t = today(), cards = saved.filter(x => typeOf(x) === 'card'), logOn = !window.GATE || GATE.on('logging', HD.me());
+  const C = jobMine('disp') && logOn ? HD.sessionsToConfirm() : [], disp = C.filter(e => HD.cfState(e) === 'disputed');
+  const dLHQ = disp.filter(e => !e.cf.step || e.cf.step === 'lhq'), dBetween = disp.filter(e => e.cf.step === 'tutor' || e.cf.step === 'student'), wait = C.filter(e => HD.cfState(e) === 'waiting');
+  const mu = jobMine('mu') ? Object.values(store.get('lhq_makeups', {}) || {}).filter(m => m && m.status === 'asked').sort((a, b) => (a.d + a.s).localeCompare(b.d + b.s)) : [];
+  const tt = jobMine('tt'), R = store.get('lhq_clashes', {}) || {}, W = tt ? SCHED.weekClashes(cards, t) : [];
+  const moves = tt ? Object.values(store.get('lhq_moves', {}) || {}).filter(Boolean).sort((a, b) => b.at - a.at) : [];
+  const AS = tt ? Object.values(store.get('lhq_asks', {}) || {}).filter(Boolean) : [];
+  const X = {dLHQ, dBetween, wait, mu, sent: W.filter(c => R[c.key] && R[c.key].s === 'admin'), clWait: W.filter(c => !R[c.key]), tog: W.filter(c => R[c.key] && R[c.key].s === 'together'),
+    tell: moves.filter(m => !m.told), moved: moves.filter(m => m.told).slice(0, 10), asks: AS.filter(a => !a.done).sort((a, b) => a.d.localeCompare(b.d)), asksDone: AS.filter(a => a.done).sort((a, b) => b.done - a.done).slice(0, 10)};
+  X.n = X.dLHQ.length + X.mu.length + X.sent.length + X.tell.length + X.asks.length; return X;
+}
+function calHead(tab, sub, acts = ''){
+  const n = mayDecide() ? decideData().n : 0, mOn = can('tutors') && (!window.GATE || GATE.on('master', HD.me()));
+  return `${crumb('#home', 'Home', 'calendar')}<div class="ph"><div class="tt"><h1>Calendar</h1><p>${sub}</p></div>${acts ? `<div class="acts">${acts}</div>` : ''}</div>
+  <div class="tabs"><a class="${tab === 'day' ? 'on' : ''}" href="#calendar">Day</a>${mayDecide() ? `<a class="${tab === 'decide' ? 'on' : ''}" href="#calendar/decide">To decide${n ? ' · ' + n : ''}</a>` : ''}${mOn ? `<a class="${tab === 'master' ? 'on' : ''}" href="#calendar/master">Master</a>` : ''}</div>`;
+}
+/* the rows To decide is made of */
+const cfRow = e => { const st = HD.cfState(e); return `<button class="it" data-cf="${esc(e.id)}">${cfMark(st)}<span class="t"><b>${esc(e.st)} · ${esc(e.sub)} · ${nice(e.d)}</b><small>${e.t1 ? esc(e.t1) + ' · ' : ''}${esc(e.tutor || '')} · ${CFL[st]} · ${esc(cfLine(e))}</small></span>${st === 'disputed' && (!e.cf.step || e.cf.step === 'lhq') ? '<span class="btn sm n">Settle</span>' : '<span class="chev">›</span>'}</button>`; };
+function muClash(m){ const a = SCHED.mins(m.s), b = SCHED.mins(m.e), L = SCHED.sessions(saved.filter(x => typeOf(x) === 'card'), m.d, m.d).filter(e => SCHED.overlap(a, b, e.a, e.b) && (SCHED.nk(e.tutor) === SCHED.nk(m.tutor) || SCHED.nk(e.student) === SCHED.nk(m.st)));
+  return L.map(e => SCHED.nk(e.tutor) === SCHED.nk(m.tutor) ? `${m.tutor} teaches ${e.student} then` : `${m.st} has ${e.sub} then`); }
+const muRow = m => { const c = m.status === 'asked' ? muClash(m) : []; return `<div class="it" style="align-items:flex-start;flex-wrap:wrap"><span class="cal-t">${m.s}<small>${m.e}</small></span><span class="t" style="min-width:200px"><b>${esc(m.st)} · ${esc(m.sub)}</b><small>${nice(m.d)} · ${m.lhq ? 'booked by ' + esc(m.by || 'LHQ') + ' · ' : m.status === 'asked' ? 'asked by ' : 'with '}${esc(m.tutor)}${m.status === 'asked' && !c.length ? ' · no clash' : ''}${m.why ? ' · ' + esc(m.why) : ''}${m.note ? ' · ' + esc(m.note) : ''}</small>${c.map(x => `<small style="color:var(--rd);font-weight:700">! ${esc(x)}</small>`).join('')}</span>
+    ${m.status === 'asked' ? `<span class="acts"><button class="btn sm n" data-mu="ok:${esc(m.id)}">Confirm</button><button class="btn sm" data-mu="no:${esc(m.id)}">Decline</button></span>` : ''}</div>`; };
+const clRow = c => { const r = (store.get('lhq_clashes', {}) || {})[c.key]; return `<div class="it" style="align-items:flex-start;flex-wrap:wrap"><span class="t" style="min-width:220px"><b style="white-space:normal">${SCHED.DAYN[c.day]} ${c.members[0].s} · ${esc(c.kind === 'student' ? c.st : c.tutor)}</b><small>${KINDL[c.kind]} · ${c.members.map(m => esc(c.kind === 'student' ? m.sub : c.kind === 'group' ? m.st : `${m.st} (${m.sub})`)).join(', ')}${r ? ` · ${r.s === 'together' ? 'taught together' : 'sent to LHQ'} by ${esc(r.by)}${r.note ? ': ' + esc(r.note) : ''}` : ''}</small></span>
+    <span class="acts">${r && r.s === 'together' ? `<button class="btn sm" data-clx="reopen:${esc(c.key)}">Reopen</button>` : `${c.kind === 'group' ? `<button class="btn sm n" data-clx="together:${esc(c.key)}">Together</button>` : ''}<button class="btn sm${c.kind === 'group' ? '' : ' n'}" data-clmove="${esc(c.key)}">Move</button>`}</span></div>`; };
+const mvRow = m => { const sp = HD.students().find(x => SCHED.nk(x.name) === SCHED.nk(m.st));
+  return `<div class="it" style="align-items:flex-start;flex-wrap:wrap"><span class="t" style="min-width:220px"><b>${esc(m.st)} · ${esc(m.sub)}</b><small>${SCHED.DAYN[m.from.day]} ${m.from.s}–${m.from.e} → ${SCHED.DAYN[m.to.day]} ${m.to.s}–${m.to.e} · ${m.n1} session${m.n1 === 1 ? '' : 's'}${m.n1 !== m.n0 ? ` (was ${m.n0})` : ''} · moved by ${esc(m.by)}${m.told ? ' · family told by ' + esc(m.told.by) : ''}</small></span>
+  ${m.told ? '' : `<span class="acts"><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${sp && sp.phone ? waNum(sp.phone) : ''}?text=${encodeURIComponent(tellMsg(m))}">${ic('wa',14)} WhatsApp</a><button class="btn sm n" data-cltold="${esc(m.id)}">Told them</button></span>`}</div>`; };
+const askRow = a => `<div class="it" style="flex-wrap:wrap"><span class="t" style="min-width:200px"><b>${esc(a.st)} · ${esc(a.sub)} · ${nice(a.d)}${a.s ? ' ' + esc(a.s) : ''}</b><small>${a.to ? `${esc(first(a.tutor))} suggests ${nice(a.to.d)} ${esc(a.to.s)} · ${a.scope === 'from' ? 'from now on' : 'this week only'} · ` : ''}${esc(a.why || '')} · ${esc(a.tutor)}</small></span>
+  ${a.to && window.TT ? `<button class="btn sm n" data-askok="${a.id}">Approve</button><button class="btn sm" data-askch="${a.id}">Change</button>` : `<button class="btn sm n" data-askd="${a.id}|moved">Moved</button>`}<button class="btn sm" data-askd="${a.id}|kept">${a.to ? 'Decline' : 'Keep'}</button></div>`;
+const askDoneRow = a => `<div class="it"><span class="f-mk ok">✓</span><span class="t"><b>${esc(a.st)} · ${esc(a.sub)} · ${nice(a.d)}</b><small>${a.how === 'moved' ? 'Moved' : 'Kept'} · ${esc(a.by || '')}</small></span></div>`;
+const calDet = (t, L, f) => L.length ? `<details class="card" style="padding:0"><summary class="it" style="cursor:pointer"><span class="t"><b>${t} · ${L.length}</b></span></summary>${L.map(f).join('')}</details>` : '';
+function calDecide(){
+  if(!mayDecide()) return calHead('decide', '') + '<p class="empty">You don\'t have permission to decide these.</p>';
+  const X = decideData(), sec = (t, L, f, note = '') => L.length ? `<div class="h2">${t} <em>${L.length}</em></div><div class="card">${L.map(f).join('')}</div>${note}` : '';
+  const body = sec('Disputed sessions', X.dLHQ, cfRow) + sec('Make-ups to confirm', X.mu, muRow) + sec('Clashes sent to you', X.sent, clRow) + sec('Tell the family', X.tell, mvRow)
+    + sec('Move requests', X.asks, askRow, `<p class="note">Approve puts the tutor's suggestion on the student's timetable (they, the parents and the tutor are told). Change opens the timetable to pick another time.</p>`);
+  const later = calDet('Disputes being sorted out', X.dBetween, e => `<button class="it" data-cf="${esc(e.id)}">${cfMark('waiting')}<span class="t"><b>${esc(e.st)} · ${esc(e.sub)}</b><small>${nice(e.d)} · ${e.cf.step === 'tutor' ? 'with ' + esc(e.tutor || 'the tutor') : 'back with ' + esc(first(e.cf.from || e.st))}</small></span><span class="chev">›</span></button>`)
+    + calDet('Clashes waiting for the tutor', X.clWait, clRow) + calDet('Taught together', X.tog, clRow) + calDet('Waiting to confirm themselves', X.wait.slice().reverse(), cfRow) + calDet('Moved recently', X.moved, mvRow) + calDet('Move requests done', X.asksDone, askDoneRow);
+  return calHead('decide', 'Things only you can decide') + (body || `<div class="card pad" style="text-align:center"><b>Nothing to decide ✓</b><p class="note" style="margin:4px 0 0">Disputes, make-ups to confirm, clashes and move requests appear here.</p></div>`)
+    + (later ? `<div class="h2">Nothing to do yet</div>${later}` : '') + (body ? '<p class="note">The same lines are in Needs attention.</p>' : '');
+}
+function calMaster(sub){
+  if(!can('tutors') || (window.GATE && !GATE.on('master', HD.me())) || !window.MASTER) return goTo('#calendar');
+  const T = [['', 'Timetable'], ['groups', 'Groups'], ['school', 'School calendar']], k = T.some(x => x[0] === sub) ? sub : '';
+  let inner = k === 'groups' ? MASTER.groupsPage() : k === 'school' ? MASTER.schoolPage() : MASTER.page();
+  inner = inner.replace(/^\s*<a class="crumb"[^>]*>[\s\S]*?<\/a>/, '').replace('<h1>', '<h2 class="cal-h2">').replace('</h1>', '</h2>');
+  return calHead('master', 'Every session, one place') + `<div class="seg">${T.map(([x, l]) => `<a class="${k === x ? 'on' : ''}" href="#calendar/master${x ? '/' + x : ''}">${l}</a>`).join('')}</div>` + inner;
+}
+P.calendar = (a = '', b = '') => {
+  if(a === 'decide') return calDecide();
+  if(a === 'master') return calMaster(b);
+  const t = today(), view = ['day', 'tutor', 'week', 'month'].includes(a) ? a : 'day', date = /^\d{4}-\d{2}-\d{2}$/.test(b) ? b : t, go = (v, x) => `#calendar/${v}/${x}`;
   const wk = x => { const y = HD.parseISO(x); y.setDate(y.getDate() - (y.getDay() + 6) % 7); return HD.isoOf(y); };
-  let from, to, title, prev, next;
-  if(view === 'day'){ from = to = date; title = `${WD[HD.parseISO(date).getDay()]} ${nice(date)}`; prev = HD.addDays(date, -1); next = HD.addDays(date, 1); }
-  else if(view === 'month'){ const x = HD.parseISO(date); from = HD.isoOf(new Date(x.getFullYear(), x.getMonth(), 1)); to = HD.isoOf(new Date(x.getFullYear(), x.getMonth() + 1, 0)); title = MONTHL[x.getMonth()] + ' ' + x.getFullYear(); prev = HD.isoOf(new Date(x.getFullYear(), x.getMonth() - 1, 1)); next = HD.isoOf(new Date(x.getFullYear(), x.getMonth() + 1, 1)); }
-  else { view = 'week'; from = wk(date); to = HD.addDays(from, 6); title = `Week of ${nice(from)}`; prev = HD.addDays(from, -7); next = HD.addDays(from, 7); }
-  const cards = saved.filter(x => typeOf(x) === 'card'), all = SCHED.sessions(cards, from, to), avail = store.get('lhq_avail', {}) || {};
-  Object.values(store.get('lhq_makeups', {}) || {}).filter(m => m && m.status !== 'no' && m.d >= from && m.d <= to).forEach(m => all.push({date:m.d, day:SCHED.dayCode(m.d), s:m.s, e:m.e, a:SCHED.mins(m.s), b:SCHED.mins(m.e), tutor:m.tutor, student:m.st, sub:m.sub, k:m.k, where:m.status === 'asked' ? 'Make-up · to confirm' : 'Make-up', card:'', mu:m}));
-  all.sort((p, q) => p.date.localeCompare(q.date) || (p.a ?? 9999) - (q.a ?? 9999));
-  const tutors = [...new Set(SCHED.sessions(cards, t, HD.addDays(t, 30)).map(e => e.tutor).filter(Boolean))].sort(), studs = [...new Set(all.map(e => e.student))].sort();
-  const cl = new Map(); SCHED.clashes(all, store.get('lhq_clashes', {}) || {}).forEach(c => { cl.set(c.a, c.kind); cl.set(c.b, c.kind); });
-  const L = all.filter(e => (!CF.tutor || e.tutor === CF.tutor) && (!CF.student || e.student === CF.student)).map(e => Object.assign(e, {clash: cl.get(e) || (e.tutor && (SCHED.unavailable(avail, e.tutor, e.day, e.a, e.b).length || (window.TODAY && TODAY.naHit(e.tutor, e.date, e.a, e.b))) ? 'unavailable' : '')}));
+  const cards = saved.filter(x => typeOf(x) === 'card'), avail = store.get('lhq_avail', {}) || {}, MU = Object.values(store.get('lhq_makeups', {}) || {}).filter(m => m && m.status !== 'no');
+  const naOf = (tu, d, x, y) => SCHED.unavailable(avail, tu, SCHED.dayCode(d), x, y).length || (window.TODAY && TODAY.naHit(tu, d, x, y));
+  const sess = (from, to) => { const all = SCHED.sessions(cards, from, to);
+    MU.filter(m => m.d >= from && m.d <= to).forEach(m => all.push({date:m.d, day:SCHED.dayCode(m.d), s:m.s, e:m.e, a:SCHED.mins(m.s), b:SCHED.mins(m.e), tutor:m.tutor, student:m.st, sub:m.sub, k:m.k, where:m.status === 'asked' ? 'Make-up · to confirm' : 'Make-up', card:'', mu:m}));
+    all.sort((p, q) => p.date.localeCompare(q.date) || (p.a ?? 9999) - (q.a ?? 9999));
+    const cl = new Map(); SCHED.clashes(all, store.get('lhq_clashes', {}) || {}).forEach(c => { cl.set(c.a, c.kind); cl.set(c.b, c.kind); });
+    return all.map(e => Object.assign(e, {clash: cl.get(e) || (e.tutor && naOf(e.tutor, e.date, e.a, e.b) ? 'unavailable' : '')})); };
+  const tutors = [...new Set(SCHED.sessions(cards, t, HD.addDays(t, 30)).map(e => e.tutor).filter(Boolean))].sort();
   const logs = Object.values((store.get('lhq_logs', {e:{}}) || {}).e || {}).filter(x => x && !x.x && x.ty === 's');
-  const byD = {}; L.forEach(e => (byD[e.date] = byD[e.date] || []).push(e));
-  const nCl = L.filter(e => e.clash && e.clash !== 'group').length, nGr = L.filter(e => e.clash === 'group').length, CW = {tutor:'tutor double-booked', student:'student double-booked', unavailable:'tutor unavailable', group:'same subject: together?'}, CC = k => k === 'group' ? 'var(--am)' : 'var(--rd)';
-  const row = e => { const lg = logs.find(x => x.k === e.k && x.d === e.date), st = lg ? (lg.a === 'absent' ? ' · student absent' : lg.a === 'cancelled' ? ' · cancelled' : ' · ✓ logged') : '';
-    return `<a class="it" href="${e.mu ? '#bookings' : D('d=' + e.card)}" style="${e.clash ? 'border-left:3px solid ' + CC(e.clash) : e.mu && e.mu.status === 'asked' ? 'border-left:3px dashed var(--am)' : ''}"><span class="cal-t">${e.s || '?'}<small>${e.e || ''}</small></span><span class="t"><b>${esc(e.student)} · ${esc(e.sub)}</b><small>${esc(e.tutor || 'No tutor yet')}${e.where ? ' · ' + esc(e.where) : ''}${st}${e.clash ? ` · <span style="color:${CC(e.clash)};font-weight:700">${CW[e.clash]}</span>` : ''}</small></span><span class="chev">›</span></a>`; };
+  const CW = {tutor:'tutor double-booked', student:'student double-booked', unavailable:'tutor not available', group:'same subject: together?'}, CC = k => k === 'group' ? 'var(--am)' : 'var(--rd)';
+  const row = e => { const lg = logs.find(x => x.k === e.k && x.d === e.date), st = lg ? (lg.a === 'absent' ? 'Absent' : lg.a === 'cancelled' ? 'Cancelled' : 'Logged') : '';
+    const tag = e.clash === 'unavailable' ? ['No tutor', 'rd'] : e.mu ? [e.mu.status === 'asked' ? 'To confirm' : 'Make-up', 'am'] : st ? [st, st === 'Logged' ? 'ok' : 'gr'] : null;
+    return `<a class="it" href="${e.mu ? (e.mu.status === 'asked' ? '#calendar/decide' : '#owed/booked') : D('d=' + e.card)}" style="${e.clash ? 'border-left:3px solid ' + CC(e.clash) : e.mu && e.mu.status === 'asked' ? 'border-left:3px dashed var(--am)' : ''}"><span class="cal-t">${e.s || '?'}<small>${e.e || ''}</small></span><span class="t"><b>${esc(e.student)} · ${esc(e.sub)}${e.mu ? ' · make-up' : ''}</b><small>${esc(e.tutor || 'No tutor yet')}${e.where && !e.mu ? ' · ' + esc(e.where) : ''}${e.clash ? ` · <span style="color:${CC(e.clash)};font-weight:700">${CW[e.clash]}</span>` : ''}</small></span>${tag ? `<span class="tag ${tag[1]}">${tag[0]}</span>` : ''}</a>`; };
+  const pills = `<div class="seg">${[['day', 'Everyone'], ['tutor', 'By tutor'], ['week', 'Week']].map(([k, l]) => `<a class="${view === k || (k === 'week' && view === 'month') ? 'on' : ''}" href="${go(k, date)}">${l}</a>`).join('')}</div>`;
+  const strip = v => { const m = wk(date); return `<div class="cal-strip"><a href="${go(v, HD.addDays(date, -7))}" aria-label="Week before">‹</a>${[0, 1, 2, 3, 4, 5, 6].map(i => { const x = HD.addDays(m, i), D0 = HD.parseISO(x); return `<a class="${x === date ? 'on' : ''}${x === t ? ' now' : ''}" href="${go(v, x)}">${CALWD[D0.getDay()].slice(0, 3)}<b>${D0.getDate()}</b></a>`; }).join('')}<a href="${go(v, HD.addDays(date, 7))}" aria-label="Week after">›</a></div>`; };
+  const fil = (withAll = true) => `<div class="actf"><label class="f" style="margin:0;flex:1;min-width:170px"><select class="in" id="calT" aria-label="Tutor">${withAll ? '<option value="">All tutors</option>' : ''}${tutors.map(n => `<option ${CF.tutor === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${withAll ? `<label class="f" style="margin:0;flex:1;min-width:170px"><select class="in" id="calS" aria-label="Student"><option value="">All students</option>${[...new Set(sess(date, date).map(e => e.student))].sort().map(n => `<option ${CF.student === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}</div>`;
+  const keep = e => (!CF.tutor || e.tutor === CF.tutor) && (!CF.student || e.student === CF.student);
+  const acts = `<button class="btn n" data-cnew="${view === 'day' || view === 'tutor' ? date : ''}">+ Entry</button>${(view === 'week' || view === 'month') ? '' : date !== t ? `<a class="btn" href="${go(view, t)}">Today</a>` : ''}`;
+  const dayT = `${CALWD[HD.parseISO(date).getDay()]} ${nice(date)}`;
+  if(view === 'day'){
+    const all = sess(date, date), L = all.filter(keep), DR = window.TODAY && TODAY.dayRows ? TODAY.dayRows(date) : {html: '', n: 0, leave: []};
+    const nMu = all.filter(e => e.mu).length, nS = all.length - nMu, nCl = all.filter(e => e.clash && e.clash !== 'group').length, pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    const sum = `<div class="cal-sum"><span>${pl(nS, 'session')}</span>${nMu ? `<span>${pl(nMu, 'make-up')}</span>` : ''}${DR.n ? `<span>${pl(DR.n, 'calendar entry').replace('entrys', 'entries')}</span>` : ''}${DR.leave.length ? `<span class="am">On leave: ${esc(DR.leave.join(', '))}</span>` : ''}${nCl ? `<span class="rd">${nCl} in a clash</span>` : ''}</div>`;
+    return calHead('day', dayT, acts) + strip('day') + pills + sum + fil() + `<div class="card">${CF.tutor || CF.student ? '' : DR.html}${L.map(row).join('') || (DR.html && !CF.tutor && !CF.student ? '' : '<p class="empty">Nothing on this day.</p>')}</div><p class="note">Private entries show as "Busy".</p>`;
+  }
+  if(view === 'tutor'){
+    const tu = CF.tutor && tutors.includes(CF.tutor) ? CF.tutor : tutors[0] || '', H = (SCHED.OPEN || {})[SCHED.dayCode(date)];
+    if(!tu) return calHead('day', dayT, acts) + strip('tutor') + pills + '<p class="empty">No tutors on the current cards.</p>';
+    const E = sess(date, date).filter(e => SCHED.nk(e.tutor) === SCHED.nk(tu) && e.a != null).sort((p, q) => p.a - q.a), out = [], hm = SCHED.hhmm, canBk = date >= t && can('tutors');
+    const free = (x, y) => out.push(`<div class="it"><span class="cal-t">${hm(x)}<small>${hm(y)}</small></span><span class="t"><b>Free</b><small>${canBk ? 'Book a make-up here' : ''}</small></span>${canBk ? `<button class="btn sm n" data-calbk="${esc(tu)}|${date}|${hm(x)}">Book</button>` : ''}</div>`);
+    const na = (x, y) => out.push(`<div class="it" style="opacity:.75"><span class="cal-t">${hm(x)}<small>${hm(y)}</small></span><span class="t"><b>Not available</b><small>Leave or blocked by the tutor</small></span></div>`);
+    const gap = (x, y) => { let naFrom = null; for(let c = x; c + 30 <= y;){ const z = Math.min(y, c + 60); if(naOf(tu, date, c, z)){ if(naFrom == null) naFrom = c; } else { if(naFrom != null){ na(naFrom, c); naFrom = null; } if(z - c >= 60) free(c, z); } c = z; } if(naFrom != null) na(naFrom, y); };
+    if(H && H[0]){ let cur = SCHED.mins(H[0]); const end = SCHED.mins(H[1]);
+      E.forEach(e => { if(e.a > cur) gap(cur, Math.min(e.a, end)); out.push(row(e)); cur = Math.max(cur, e.b || e.a); });
+      if(cur < end) gap(cur, end); }
+    else E.forEach(e => out.push(row(e)));
+    return calHead('day', dayT, acts) + strip('tutor') + pills + fil(false) + `<div class="card">${out.join('') || '<p class="empty">LHQ is closed this day.</p>'}</div><p class="note">Free hours inside LHQ's opening times. Booking here confirms the make-up and tells the tutor.</p>`;
+  }
+  /* Week: a count per day; Month: the grid */
+  let from, to, title, prev, next;
+  if(view === 'month'){ const x = HD.parseISO(date); from = HD.isoOf(new Date(x.getFullYear(), x.getMonth(), 1)); to = HD.isoOf(new Date(x.getFullYear(), x.getMonth() + 1, 0)); title = MONTHL[x.getMonth()] + ' ' + x.getFullYear(); prev = HD.isoOf(new Date(x.getFullYear(), x.getMonth() - 1, 1)); next = HD.isoOf(new Date(x.getFullYear(), x.getMonth() + 1, 1)); }
+  else { from = wk(date); to = HD.addDays(from, 6); title = `Week of ${nice(from)}`; prev = HD.addDays(from, -7); next = HD.addDays(from, 7); }
+  const L = sess(from, to).filter(keep), byD = {}; L.forEach(e => (byD[e.date] = byD[e.date] || []).push(e));
   let body;
   if(view === 'month'){ const cells = []; for(let x = wk(from); x <= to || cells.length % 7; x = HD.addDays(x, 1)) cells.push(x);
-    body = `<div class="cal-m">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(k => `<span class="h">${k}</span>`).join('')}${cells.map(x => { const D0 = byD[x] || [];
-      const nE = window.TODAY ? TODAY.calCount(x) : 0; return `<a class="cal-d${x < from || x > to ? ' out' : ''}${x === t ? ' now' : ''}" href="${go('day', x)}"><b>${+x.slice(8)}</b>${nE ? '<i class="cal-e"></i>' : ''}${D0.length ? `<small${D0.some(e => e.clash && e.clash !== 'group') ? ' class="cl"' : D0.some(e => e.clash) ? ' class="cg"' : ''}>${D0.length}</small>` : ''}</a>`; }).join('')}</div>`; }
+    body = `<div class="cal-m">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(k => `<span class="h">${k}</span>`).join('')}${cells.map(x => { const D0 = byD[x] || [], nE = window.TODAY ? TODAY.calCount(x, {all: true}) : 0;
+      return `<a class="cal-d${x < from || x > to ? ' out' : ''}${x === t ? ' now' : ''}" href="${go('day', x)}"><b>${+x.slice(8)}</b>${nE ? '<i class="cal-e"></i>' : ''}${D0.length ? `<small${D0.some(e => e.clash && e.clash !== 'group') ? ' class="cl"' : D0.some(e => e.clash) ? ' class="cg"' : ''}>${D0.length}</small>` : ''}</a>`; }).join('')}</div>`; }
   else { const days = []; for(let x = from; x <= to; x = HD.addDays(x, 1)) days.push(x);
-    body = days.map(x => { const D0 = byD[x] || [], ER = window.TODAY ? TODAY.calRows(x) : ''; if(view === 'week' && !D0.length && !ER) return ''; return `<div class="h2">${x === t ? 'Today · ' : ''}${WD[HD.parseISO(x).getDay()]} ${nice(x)} <em>${D0.length}</em></div><div class="card">${ER}${D0.map(row).join('') || (ER ? '' : '<p class="empty">No sessions.</p>')}</div>`; }).join('') || '<p class="empty">No sessions.</p>'; }
-  return `${crumb('#tutors', 'Tutors', 'calendar')}
-  <div class="ph"><div class="tt"><h1>Calendar</h1><p>Every tutor's sessions from the tuition cards${nCl ? ` · <b style="color:var(--rd)">${nCl} in a clash</b>` : ''}${nGr ? ` · <b style="color:var(--am)">${nGr} for tutors to confirm</b>` : ''}</p></div><div class="acts"><button class="btn n" data-cnew="${view === 'day' ? date : ''}">+ Entry</button><a class="btn" href="#everyone/${view === 'day' ? date : t}">Everyone</a><a class="btn" href="#clashes">Clashes${(n => n ? ' · ' + n : '')(openClashes().length)}</a></div></div>
-  <div class="seg">${[['day','Day'],['week','Week'],['month','Month']].map(([k, l]) => `<a class="${view === k ? 'on' : ''}" href="${go(k, date)}">${l}</a>`).join('')}</div>
-  <div class="actf"><label class="f" style="margin:0;flex:1;min-width:170px"><select class="in" id="calT" aria-label="Tutor"><option value="">All tutors</option>${tutors.map(n => `<option ${CF.tutor === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-    <label class="f" style="margin:0;flex:1;min-width:170px"><select class="in" id="calS" aria-label="Student"><option value="">All students</option>${studs.map(n => `<option ${CF.student === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
-  <div class="cal-nav"><a class="btn sm" href="${go(view, prev)}" aria-label="Earlier">‹</a><b>${title}</b><a class="btn sm" href="${go(view, next)}" aria-label="Later">›</a>${from <= t && t <= to ? '' : `<a class="btn sm" href="${go(view, t)}">Today</a>`}</div>
-  ${body}`;
+    body = `<div class="card">${days.map(x => { const D0 = byD[x] || [], mu = D0.filter(e => e.mu).length, cl = D0.filter(e => e.clash && e.clash !== 'group').length, nE = window.TODAY ? TODAY.calCount(x, {all: true}) : 0;
+      return `<a class="it" href="${go('day', x)}"><span class="t"><b>${x === t ? 'Today · ' : ''}${CALWD[HD.parseISO(x).getDay()].slice(0, 3)} ${nice(x)}</b><small>${D0.length - mu} session${D0.length - mu === 1 ? '' : 's'}${mu ? ` · ${mu} make-up${mu === 1 ? '' : 's'}` : ''}${nE ? ` · ${nE} in calendars` : ''}</small></span>${cl ? `<span class="tag rd">${cl} in a clash</span>` : '<span class="chev">›</span>'}</a>`; }).join('')}</div>`; }
+  return calHead('day', title, acts) + pills + fil() + `<div class="cal-nav"><a class="btn sm" href="${go(view, prev)}" aria-label="Earlier">‹</a><b>${title}</b><a class="btn sm" href="${go(view, next)}" aria-label="Later">›</a>${from <= t && t <= to ? '' : `<a class="btn sm" href="${go(view, t)}">Today</a>`}<a class="btn sm" href="${go(view === 'week' ? 'month' : 'week', date)}">${view === 'week' ? 'Month' : 'Week'}</a></div>` + body;
 };
-
-/* ---------- make-ups tutors booked: LHQ confirms or declines ---------- */
-P.bookings = () => {
-  if(!can('tutors')) return `${crumb('#home', 'Home')}<p class="empty">You don't have permission to confirm make-ups.</p>`;
-  const M = Object.values(store.get('lhq_makeups', {}) || {}).filter(Boolean).sort((a, b) => (a.d + a.s).localeCompare(b.d + b.s)), t = today();
-  const ask = M.filter(m => m.status === 'asked'), up = M.filter(m => m.status === 'ok' && m.d >= t), no = M.filter(m => m.status === 'no').slice(-10).reverse();
-  const clashOf = m => { const a = SCHED.mins(m.s), b = SCHED.mins(m.e), L = SCHED.sessions(saved.filter(x => typeOf(x) === 'card'), m.d, m.d).filter(e => SCHED.overlap(a, b, e.a, e.b) && (SCHED.nk(e.tutor) === SCHED.nk(m.tutor) || SCHED.nk(e.student) === SCHED.nk(m.st)));
-    return L.map(e => SCHED.nk(e.tutor) === SCHED.nk(m.tutor) ? `${m.tutor} teaches ${e.student} then` : `${m.st} has ${e.sub} then`); };
-  const row = m => { const c = m.status === 'asked' ? clashOf(m) : []; return `<div class="it" style="align-items:flex-start;flex-wrap:wrap"><span class="cal-t">${m.s}<small>${m.e}</small></span><span class="t" style="min-width:200px"><b>${esc(m.st)} · ${esc(m.sub)}</b><small>${nice(m.d)} · with ${esc(m.tutor)}${m.why ? ' · ' + esc(m.why) : ''}${m.note ? ' · ' + esc(m.note) : ''}${m.decidedBy ? ' · ' + esc(m.decidedBy) : ''}</small>${c.map(x => `<small style="color:var(--rd);font-weight:700">! ${esc(x)}</small>`).join('')}</span>
-    ${m.status === 'asked' ? `<span class="acts"><button class="btn sm n" data-mu="ok:${esc(m.id)}">Confirm</button><button class="btn sm" data-mu="no:${esc(m.id)}">Decline</button></span>` : ''}</div>`; };
-  return `${crumb('#tutors', 'Tutors', 'bookings')}<div class="ph"><div class="tt"><h1>Make-ups</h1></div></div>
-  <div class="h2">To confirm <em>${ask.length}</em></div><div class="card">${ask.map(row).join('') || '<p class="empty">Nothing waiting. ✓</p>'}</div>
-  ${up.length ? `<div class="h2">Confirmed, coming up <em>${up.length}</em></div><div class="card">${up.map(row).join('')}</div>` : ''}
-  ${no.length ? `<div class="h2">Declined</div><div class="card">${no.map(row).join('')}</div>` : ''}`;
-};
+/* book a make-up from LHQ's side (Calendar › By tutor, or a line in Sessions owed): confirmed at once, the tutor is told */
+function muBookSheet(o = {}){
+  const t = today(), cards = saved.filter(x => typeOf(x) === 'card'), avail = store.get('lhq_avail', {}) || {}, MU = Object.values(store.get('lhq_makeups', {}) || {}).filter(m => m && m.status !== 'no');
+  const R = sessionRows().filter(r => r.it.tutor && (o.k ? r.it.k === o.k : SCHED.nk(r.it.tutor) === SCHED.nk(o.tutor))).sort((p, q) => q.T.owed - p.T.owed || p.it.st.localeCompare(q.it.st));
+  if(!R.length) return toast(o.k ? 'That subject has no tutor on its card.' : 'This tutor has no students on the current cards.');
+  let k = (R[0] || {}).it.k, d = o.d || HD.addDays(t, 1), s = o.s || '';
+  const cur = () => R.find(r => r.it.k === k) || R[0];
+  const lenOf = it => { const x = it.x || {}, n = SCHED.mins(x.end) - SCHED.mins(x.start); return n > 0 ? n : 60; };
+  const times = () => { const r = cur(), it = r.it, card = cards.find(c => c.id === it.card); if(!card) return []; const len = lenOf(it);
+    const F = SCHED.freeTimes(card, it.sub, cards, avail, {len}).find(x => x.day === SCHED.dayCode(d)), L = F ? F.slots : [];
+    return L.filter(x => { const a = SCHED.mins(x), b = a + len; return !MU.some(m => m.d === d && SCHED.overlap(a, b, SCHED.mins(m.s), SCHED.mins(m.e)) && (SCHED.nk(m.tutor) === SCHED.nk(it.tutor) || SCHED.nk(m.st) === SCHED.nk(it.st))) && !(window.TODAY && TODAY.naHit(it.tutor, d, a, b)); }); };
+  const draw = () => { const r = cur(), T0 = times(); if(!T0.includes(s)) s = T0[0] || '';
+    openSheet(`<div class="hx"><h3>Book a make-up</h3><button class="ib" data-close>✕</button></div><p class="sp">With ${esc(r.it.tutor)}. LHQ booking it confirms it; the tutor is told.</p>
+      ${R.length > 1 ? `<label class="f"><span>Student and subject</span><select class="in" id="mbK">${R.map(x => `<option value="${esc(x.it.k)}"${x.it.k === k ? ' selected' : ''}>${esc(x.it.st)} · ${esc(x.it.sub)}${x.T.owed ? ` · ${x.T.owed} owed` : ''}</option>`).join('')}</select></label>` : `<div class="card pad" style="margin-bottom:12px"><b>${esc(r.it.st)} · ${esc(r.it.sub)}</b><small style="display:block;color:var(--muted)">${r.T.owed} owed</small></div>`}
+      <div class="r2"><label class="f"><span>Day</span><input class="in" type="date" id="mbD" min="${t}" value="${d}"></label>
+      <label class="f"><span>Time <small>(${lenOf(r.it)} min)</small></span><select class="in" id="mbS"${T0.length ? '' : ' disabled'}>${T0.map(x => `<option${x === s ? ' selected' : ''}>${x}</option>`).join('') || '<option>No free time</option>'}</select></label></div>
+      ${T0.length ? '' : '<p class="note" style="color:var(--rd)">The tutor or the student is busy all day. Choose another day.</p>'}
+      <label class="f"><span>Why <small>(optional, the tutor sees it)</small></span><input class="in" id="mbW" placeholder="e.g. Tutor ill on 8 Dec"></label>
+      <button class="btn n full" id="mbGo"${T0.length ? '' : ' disabled'}>Book</button>`);
+    if($('mbK')) $('mbK').onchange = e => { k = e.target.value; draw(); };
+    $('mbD').onchange = e => { d = e.target.value || d; draw(); };
+    $('mbS').onchange = e => { s = e.target.value; };
+    $('mbGo').onclick = async () => { const r2 = cur(), a = SCHED.mins(s), e0 = SCHED.hhmm(a + lenOf(r2.it)); $('mbGo').disabled = true;
+      try{ await hub.api('makeup', {method: 'POST', body: JSON.stringify({action: 'book', k: r2.it.k, st: r2.it.st, sub: r2.it.sub, tutor: r2.it.tutor, d, s, e: e0, why: $('mbW').value})}); await hub.pull(); closeSheet(); render(); toast('Booked · the tutor is told'); }
+      catch(err){ $('mbGo').disabled = false; toast(err.message); } };
+  };
+  if(o.tutor && o.s){ const r0 = R.find(r => r.T.owed) || R[0]; k = r0.it.k; }
+  draw();
+}
+P.bookings = () => goTo('#calendar/decide');
+P.everyone = d => goTo('#calendar/day/' + (d || today()));
 /* ---------- requisitions from tutors' daily reports ---------- */
 function reqList(){
   const T = (store.get('lhq_treps', {e:{}}) || {}).e || {}, D = store.get('lhq_reqs', {}) || {}, out = [];
@@ -1836,11 +1902,12 @@ P.tutors = (show = '') => {
   const ppl = HD.people(), pid = n => (ppl.find(p => p.name.toLowerCase() === n.toLowerCase()) || {}).id;
   const row = ({s, card, x}) => `<a class="it" href="${openLink(card)}"><span class="t"><b>${esc(s.name)}</b><small>${esc([x.name, (x.days || []).join(' '), x.start ? x.start + '–' + (x.end || '') : ''].filter(Boolean).join(' · '))}</small></span><span class="chev">${ic('chev',16,2)}</span></a>`;
   return `${crumb('#home', 'Home', 'tutors')}
-  <div class="ph"><div class="tt"><h1>Tutors</h1><p>${list.length} teaching${none.length ? ` · ${none.length} without a tutor` : ''}</p></div>${can('tutors') && !LEAN() ? `<div class="acts"><a class="btn" href="#master">Master timetable</a><a class="btn" href="#losses">Sessions and losses</a><a class="btn" href="#content">Content</a><a class="btn" href="#mara">Marathon</a><a class="btn" href="#calendar">${ic('clock',15)} Calendar</a><a class="btn" href="#bookings">Make-ups</a>${store.get('lhq_sreports', null) ? '<a class="btn" href="#says">What students say</a>' : ''}<a class="btn" href="#reqs">Requisitions</a><a class="btn" href="#sessions">${ic('clock',15)} Sessions</a><a class="btn" href="#clashes">Clashes</a>${window.KPIUI && KPIUI.may() ? '<a class="btn" href="#kpi">KPIs</a>' : ''}</div>` : ''}</div>
+  <div class="ph"><div class="tt"><h1>Tutors</h1><p>${list.length} teaching${none.length ? ` · ${none.length} without a tutor` : ''}</p></div>${can('tutors') && !LEAN() ? `<div class="acts"><a class="btn" href="#owed">${ic('clock',15)} Sessions owed</a><a class="btn" href="#calendar">Calendar</a>${!window.GATE || GATE.on('master', HD.me()) ? '<a class="btn" href="#calendar/master">Calendar · Master</a>' : ''}<a class="btn" href="#content">Content</a><a class="btn" href="#mara">Marathon</a>${store.get('lhq_sreports', null) ? '<a class="btn" href="#says">What students say</a>' : ''}<a class="btn" href="#reqs">Requisitions</a>${window.KPIUI && KPIUI.may() ? '<a class="btn" href="#kpi">KPIs</a>' : ''}</div>` : ''}</div>
   ${can('tutors') ? (() => { const dsp = HD.sessionsToConfirm().filter(e => HD.cfState(e) === 'disputed').length, beh = sessionRows().filter(r => r.T.behind >= 2).length, cl = openClashes().length,
       mu = Object.values(store.get('lhq_makeups', {}) || {}).filter(m => m && m.status === 'asked').length, rq = reqList().filter(r => !r.dec.s || r.dec.s === 'approved').length;
       const r = (h, t, s) => `<a class="it" href="${h}"><span class="t"><b>${t}</b><small>${s}</small></span><span class="chev">›</span></a>`;
-      return LEAN() ? `<div class="card">${r('#master', 'Master timetable', 'Every session, one place')}${r('#losses', 'Sessions and losses', 'Behind pace, missed, to settle')}${r('#content', 'Content', 'The map, reviews, tutors writing')}${r('#mara', 'Marathon', 'Weekend sessions, bookings')}${window.KPIUI && KPIUI.may() ? r('#kpi', 'KPIs', 'Last 4 weeks') : ''}${window.TPAYUI && TPAYUI.may() ? r('#pay', 'Pay', 'This month') : ''}${store.get('lhq_sreports', null) ? r('#says', 'What students say', 'Last 4 weeks') : ''}${r('#sessions', 'Sessions', [beh ? beh + ' behind' : 'On track', dsp ? dsp + ' disputed' : ''].filter(Boolean).join(' · '))}${r('#clashes', 'Clashes', cl ? String(cl) : 'None')}${r('#bookings', 'Make-ups', mu ? mu + ' to confirm' : 'None waiting')}${r('#reqs', 'Requisitions', rq ? rq + ' open' : 'None open')}</div><div class="h2">Teaching</div>` : ''; })() : ''}
+      const owedLine = () => { const X = LOSSUI.sum(); return r('#owed', 'Sessions owed', [X.owed + ' owed', X.booked + ' booked', X.behind ? X.behind + ' behind pace' : 'On pace'].join(' · ')); };
+      return LEAN() ? `<div class="card">${owedLine()}${!window.GATE || GATE.on('master', HD.me()) ? r('#calendar/master', 'Calendar · Master', 'Every session, one place') : ''}${r('#content', 'Content', 'The map, reviews, tutors writing')}${r('#mara', 'Marathon', 'Weekend sessions, bookings')}${window.KPIUI && KPIUI.may() ? r('#kpi', 'KPIs', 'Last 4 weeks') : ''}${window.TPAYUI && TPAYUI.may() ? r('#pay', 'Pay', 'This month') : ''}${store.get('lhq_sreports', null) ? r('#says', 'What students say', 'Last 4 weeks') : ''}${(n => r('#calendar/decide', 'Calendar · To decide', n ? n + ' to decide' : 'Nothing to decide'))(decideData().n)}${r('#reqs', 'Requisitions', rq ? rq + ' open' : 'None open')}</div><div class="h2">Teaching</div>` : ''; })() : ''}
   ${window.PC ? PC.block('tutors', {}, 'At a glance') : ''}
   ${none.length ? `<div class="h2" id="none">No tutor yet <em>${none.length}</em></div><div class="card" style="border-color:var(--gold)">${none.map(row).join('')}</div>` : ''}
   ${list.map(([n, items]) => { const st = new Set(items.map(i => i.s.key)).size, open = show === encodeURIComponent(n) || show === n;
@@ -1875,7 +1942,7 @@ LHQSearch.provider = () => {
   const ppl = (HD.people ? HD.people() : []).filter(p => p.role !== 'student' && p.role !== 'parent');
   if(ppl.length) G.push({g:'People', items: ppl.map(p => ({t:p.name, s:({director:'Director', admin:'Admin', tutor:'Tutor', bdo:'BDO'})[p.role] || p.role, k:p.username || '', href: p.role === 'tutor' || p.tutor ? '#tutors/' + encodeURIComponent(p.name) : allowed('people') ? '#set/people' : '#tutors', ic:`<b style="font-size:11px">${esc(inits(p.name))}</b>`}))});
   const pages = LHQNav.pool().map(([k, l, h]) => ({t:l, href:h.replace('index.html', ''), ic:I({students:'users', docs:'quote', business:'cash', reports:'rep', calendar:'clock', tutors:'users', activity:'list', teach:'list', settings:'layout'}[k] || 'layout')}));
-  pages.push({t:'Sessions', k:'confirm dispute settle attendance', href:'#sessions', ic:I('clock')}, {t:'Make-ups', k:'bookings', href:'#bookings', ic:I('clock')}, {t:'Clashes', k:'double booked', href:'#clashes', ic:I('alert')}, {t:'Master timetable', k:'timetable all classes groups holiday', href:'#master', ic:I('clock')}, {t:'Schools\' calendars', k:'school holidays terms exams', href:'#schoolcal', ic:I('clock')}, {t:'Groups', k:'class intake', href:'#groups', ic:I('users')}, {t:'Sessions and losses', k:'behind pace missed owed absent make up', href:'#losses', ic:I('clock')}, {t:'Settle periods', k:'credit refund carry write off owed', href:'#settle', ic:I('cash')}, {t:'Tutors · money', k:'brought in margin net cost', href:'#tmoney', ic:I('cash')}, {t:'KPI bonuses', k:'bonus approve', href:'#kpib', ic:I('cash')}, {t:'Content', k:'content coordinator guide sra ars flashcards map review', href:'#content', ic:I('list')}, {t:'Content reviews', k:'review content approve', href:'#content/reviews', ic:I('list')});
+  pages.push({t:'Calendar · To decide', k:'confirm dispute settle make-ups bookings clashes double booked move requests', href:'#calendar/decide', ic:I('alert')}, {t:'Calendar · Master', k:'master timetable all classes groups holiday', href:'#calendar/master', ic:I('clock')}, {t:'Schools\' calendars', k:'school holidays terms exams', href:'#calendar/master/school', ic:I('clock')}, {t:'Groups', k:'class intake', href:'#calendar/master/groups', ic:I('users')}, {t:'Sessions owed', k:'sessions behind pace missed owed absent make up settle credit refund carry write off', href:'#owed', ic:I('clock')}, {t:'By tutor · money', k:'tutors money brought in margin net cost', href:'#owed/money', ic:I('cash')}, {t:'KPI bonuses', k:'bonus approve', href:'#kpib', ic:I('cash')}, {t:'Content', k:'content coordinator guide sra ars flashcards map review', href:'#content', ic:I('list')}, {t:'Content reviews', k:'review content approve', href:'#content/reviews', ic:I('list')});
   pages.push({t:'Marathon', k:'marathon weekend booking topics pamphlet', href:'#mara', ic:I('clock')});
   if(isDir()) pages.push({t:'Team', k:'staff duties accountant admin bdo coordinator', href:'#team', ic:I('users')});
   if(can('pl') && window.MIN){ const t = today(), q = MIN.periodOf('term', t);
@@ -1922,12 +1989,7 @@ P.srafig = a1 => a1 === 'topics' ? SRAFIG.topicsPage() : SRAFIG.page();
 P.fu = () => { SRAFIG.ensure(); return FUP.page(); };
 P.sounds = () => SOUNDS.page('#set/notifications');
 /* tutors' requests to move a session that falls on a student's busy date: LHQ moves it (from Calendar › Clashes or the card) or keeps it */
-P.asks = () => { const L = Object.values(store.get('lhq_asks', {}) || {}).filter(a => a && !a.done).sort((a, b) => a.d.localeCompare(b.d)), D = Object.values(store.get('lhq_asks', {}) || {}).filter(a => a && a.done).sort((a, b) => b.done - a.done).slice(0, 10);
-  return `<a class="crumb" href="#home">‹ Home</a><div class="ph"><div class="tt"><h1>Move a session?</h1><p>Asked by tutors</p></div></div>
-    <div class="card">${L.map(a => `<div class="it" style="flex-wrap:wrap"><span class="t" style="min-width:200px"><b>${esc(a.st)} · ${esc(a.sub)} · ${nice(a.d)}${a.s ? ' ' + esc(a.s) : ''}</b><small>${a.to ? `Suggests ${nice(a.to.d)} ${esc(a.to.s)} · ${a.scope === 'from' ? 'from now on' : 'this week only'} · ` : ''}${esc(a.why || '')} · ${esc(a.tutor)}</small></span>
-      ${a.to && window.TT ? `<button class="btn sm n" data-askok="${a.id}">Approve</button><button class="btn sm" data-askch="${a.id}">Change</button>` : `<button class="btn sm n" data-askd="${a.id}|moved">Moved</button>`}<button class="btn sm" data-askd="${a.id}|kept">${a.to ? 'Decline' : 'Keep'}</button></div>`).join('') || '<p class="empty">Nothing waiting.</p>'}</div>
-    ${D.length ? `<div class="h2">Done</div><div class="card">${D.map(a => `<div class="it"><span class="f-mk ok">✓</span><span class="t"><b>${esc(a.st)} · ${esc(a.sub)} · ${nice(a.d)}</b><small>${a.how === 'moved' ? 'Moved' : 'Kept'} · ${esc(a.by || '')}</small></span></div>`).join('')}</div>` : ''}
-    <p class="note">Approve publishes the tutor's suggestion on the student's timetable (they, the parents and the tutor are told). Change opens it on the timetable to pick another time.</p>`; };
+P.asks = () => goTo('#calendar/decide');
 /* the exam timetable (exams.js, examsui.js): everyone; students add subjects to My exams from here */
 P.exams = () => { EXUI.setMine(['student','parent'].includes(me().role) && window.FAM && FAM.mineCtx ? FAM.mineCtx() : null);
   const back = me().role === 'tutor' ? '<a class="crumb" href="#teach">‹ Home</a>' : ['student','parent'].includes(me().role) ? '<a class="crumb" href="#me/exams">‹ My exams</a>' : crumb(null, null, 'exams');
@@ -2495,6 +2557,8 @@ function bind(){
   if($('sfQ')) $('sfQ').oninput = e => { SF.q = e.target.value; const p = e.target.selectionStart; render(); const x = $('sfQ'); if(x){ x.focus(); x.setSelectionRange(p, p); } };
   if($('sfT')) $('sfT').onchange = e => { SF.tutor = e.target.value; render(); };
   on('[data-rq]', el => { const [a, ...k] = el.dataset.rq.split(':'); reqSheet(a, k.join(':')); });
+  on('[data-calbk]', el => { const [tutor, d, s0] = el.dataset.calbk.split('|'); muBookSheet({tutor, d, s: s0}); });
+  on('[data-owbk]', el => muBookSheet({k: el.dataset.owbk}));
   on('[data-mu]', async el => { const [d, id] = el.dataset.mu.split(':');
     const go = async note => { try{ await hub.api('makeup', {method:'POST', body: JSON.stringify({id, decision:d, note})}); await hub.pull(); closeSheet(); render(); toast(d === 'ok' ? 'Confirmed' : 'Declined'); }catch(e){ toast(e.message); } };
     if(d === 'ok') return go('');

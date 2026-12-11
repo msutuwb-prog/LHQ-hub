@@ -183,7 +183,7 @@
     return {money, pays: rc.length, invN: inv.length, qN: qt.length, studs, ses: S.length, logged, missed, mu: MU.length, trep: tut.length - miss.length, tut: tut.length, trMiss: miss};
   }
   const factRows = F => [['Money in', `MWK ${mkS(F.money)}`, `${F.pays} payment${F.pays === 1 ? '' : 's'}`, '#docs/receipt'], ['Sent', F.invN + F.qN, `${F.invN} invoice${F.invN === 1 ? '' : 's'} · ${F.qN} quote${F.qN === 1 ? '' : 's'}`, '#docs'], ['New students', F.studs.length, F.studs.slice(0, 3).join(', ') || 'none', '#students/new'],
-    ['Sessions', `${F.logged}/${F.ses}`, `logged${F.missed ? ` · ${F.missed} not logged` : ''}`, '#calendar/day/' + tday()], ['Make-ups', F.mu, 'booked today', '#bookings'], ['Tutor reports', `${F.trep}/${F.tut}`, F.trMiss.length ? first(F.trMiss[0]) + (F.trMiss.length > 1 ? ` and ${F.trMiss.length - 1} more` : '') + ' missing' : 'all in', '#tutors']]
+    ['Sessions', `${F.logged}/${F.ses}`, `logged${F.missed ? ` · ${F.missed} not logged` : ''}`, '#calendar/day/' + tday()], ['Make-ups', F.mu, 'booked today', '#owed/booked'], ['Tutor reports', `${F.trep}/${F.tut}`, F.trMiss.length ? first(F.trMiss[0]) + (F.trMiss.length > 1 ? ` and ${F.trMiss.length - 1} more` : '') + ' missing' : 'all in', '#tutors']]
     .map(([l, v, s, h]) => `<a class="it" href="${h}"><span class="t"><b>${l}</b><small>${esc(s)}</small></span><b>${esc(v)}</b><span class="chev">›</span></a>`).join('');
   const AF = {enq:'', visits:'', issues:'', supplies:'', needs:''};
   function adminReport(){

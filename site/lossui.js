@@ -1,5 +1,5 @@
 /* LHQ Hub › Sessions and losses in the browser (Mockup 27): the Option A card on a student's Sessions tab,
-   #losses (behind pace and missed sessions by reason), #settle (end-of-period settlement), #tmoney (money per tutor,
+   #owed Sessions owed (D2, Mockup 51: owed, booked, taught, written off, behind pace; settling), #owed/money (money per tutor,
    Director and Accountant only), Settings › Sessions and losses. The rules are in loss.js. */
 window.LOSSUI = (function(){
   const L = () => window.LOSS, e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -21,31 +21,51 @@ window.LOSSUI = (function(){
       <div class="ls-n"><div><b>${x.owed}</b><small>Owed</small></div><div><b>${x.remaining}</b><small>Left</small></div><div><b>${x.v ? mk(x.v) : '–'}</b><small>A session</small></div></div>
       ${miss.length || B.lateabs ? `<p class="note ls-miss"><b>Missed:</b> ${miss.map(([k, n]) => `${n} ${e(L().WHY[k].toLowerCase())}`).join(' · ')}${B.lateabs ? `${miss.length ? ' · ' : ''}${B.lateabs} absent with under ${L().rules(C.set).hours} h notice (counted as had)` : ''}</p>` : ''}
       ${x.st ? `<p class="note" style="margin:6px 0 0">Settled ${nice(new Date(x.st.at).toISOString().slice(0, 10))}: ${(x.st.lines || []).map(l => `${l.n} ${L().HOW[l.how].toLowerCase()}${l.d ? ' by ' + nice(l.d) : ''}`).join(' · ')}</p>`
-        : x.ended && (x.owed || B.nolog || B.short) && maySettle() ? `<a class="btn sm" href="#settle" style="margin-top:8px">Settle ${x.owed + B.nolog + B.short} owed</a>` : ''}
+        : x.ended && (x.owed || B.nolog || B.short) && maySettle() && sOn() ? `<button class="btn sm" data-lsset="${e(x.key)}" style="margin-top:8px">Settle ${x.owed + B.nolog + B.short} owed</button>` : ''}
       <p class="note" style="margin:6px 0 0">${nice(it.pa)} – ${nice(it.b)}${it.cap ? ` · ${it.cap} on the card` : ''}${x.confirmed ? ` · ${x.confirmed} confirmed` : ''}${x.waiting ? ` · ${x.waiting} waiting` : ''}${x.disputed ? ` · ${x.disputed} disputed` : ''}</p></div>`; }
 
-  /* ---------- #losses: behind pace, missed by reason, to settle ---------- */
-  function page(){
+  /* ---------- #owed (D2, Mockup 51): Sessions owed · Owed, Booked, Taught, Written off; behind pace as a count ---------- */
+  const sOn = () => !window.GATE || GATE.on('settle', HD.me());
+  const cOn = () => !window.GATE || GATE.on('counts', HD.me());
+  /* what's owed (absent, cancelled, not logged, paid for but not on the timetable), less make-ups already booked */
+  function calc(){
+    const C = ctx(), t = C.t, A = L().all(C), MU = Object.values(store.get('lhq_makeups', {}) || {}).filter(m => m && m.status !== 'no');
+    const S = new Set(L().toSettle(C).map(x => x.key)), bk = k => MU.filter(m => m.k === k && m.d >= t).length;
+    const O = A.filter(x => !x.st).map(x => { const n = x.owed + x.by.nolog + x.by.short, b = bk(x.it.k); return Object.assign(x, {n, bk: b, left: Math.max(0, n - b)}); })
+      .filter(x => x.left > 0 || (S.has(x.key) && x.n > 0)).sort((a, b) => (S.has(b.key) - S.has(a.key)) || b.left - a.left || a.it.st.localeCompare(b.it.st));
+    const BK = MU.filter(m => m.d >= t).sort((a, b) => (a.d + a.s).localeCompare(b.d + b.s)), beh = A.filter(x => x.behind > 0).sort((a, b) => b.behind - a.behind);
+    return {C, t, A, MU, S, O, BK, beh, nOwed: O.reduce((s, x) => s + x.left, 0)}; }
+  const sum = () => { const X = calc(); return {owed: X.nOwed, booked: X.BK.length, behind: X.beh.length}; };
+  function owedPage(tab){
     if(!can('tutors') && !isDir()) return '<p class="empty">You don\'t have permission to see sessions.</p>';
-    const C = ctx(), A = L().all(C), beh = A.filter(x => x.behind > 0).sort((a, b) => b.behind - a.behind), tot = {}; A.forEach(x => Object.entries(x.by).forEach(([k, n]) => { tot[k] = (tot[k] || 0) + n; }));
-    const tS = L().toSettle(C), val = A.reduce((s, x) => s + x.owed * x.v, 0);
-    return `<a class="crumb" href="#tutors">‹ Tutors</a><div class="ph"><div class="tt"><h1>Sessions and losses</h1><p>Current cards · ${A.length} student-subjects · ${mk(val)} owed in sessions</p></div><div class="acts">${maySettle() ? `<a class="btn sm" href="#settle">To settle · ${tS.length}</a>` : ''}${mayMoney() ? '<a class="btn sm" href="#tmoney">Tutors · money</a>' : ''}${isDir() ? '<a class="btn sm" href="#set/losses">Rules</a>' : ''}</div></div>
-      <div class="h2">Missed, by reason</div><div class="card">${Object.keys(L().WHY).map(k => `<div class="it"><span class="t"><b>${e(L().WHY[k])}</b><small>${k === 'lateabs' ? 'counted as had' : k === 'short' ? 'settled at the end of the card' : L().TUTOR.includes(k) ? "the tutor's" : k === 'absent' ? 'owed a make-up' : 'owed, not the tutor\'s'}</small></span><b>${tot[k] || 0}</b></div>`).join('')}</div>
-      <div class="h2">Behind pace <em>${beh.length}</em></div><div class="card">${beh.slice(0, 60).map(x => `<a class="it" href="${typeof stuHref === 'function' ? stuHref(x.it.st) : '#students'}"><span class="t"><b>${e(x.it.st)} · ${e(x.it.sub)}</b><small>${e(x.it.tutor || 'No tutor')} · ${x.had} of ${x.planned} had · should have had ${x.expected}</small></span><span class="tag am">${x.behind} behind</span></a>`).join('') || '<p class="empty">Everyone is on pace. ✓</p>'}</div>
-      `;
-  }
-
-  /* ---------- #settle: end-of-period settlement ---------- */
-  function settlePage(){
-    if(!maySettle()) return '<p class="empty">Only the Director or the accountant settles a period.</p>';
-    const C = ctx(), T = L().toSettle(C), done = Object.entries(C.settle).filter(([, s]) => s && s.at).sort((a, b) => b[1].at - a[1].at).slice(0, 20);
-    const cred = Object.entries(C.settle).filter(([, s]) => s && (s.lines || []).some(l => l.how === 'credit') && !s.applied);
-    const cardOf = k => C.cards.find(c => c.id === k.split('|')[0]) || {};
-    return `<a class="crumb" href="#losses">‹ Sessions and losses</a><div class="ph"><div class="tt"><h1>Settle periods</h1><p>Cards that have ended (or end this week) with sessions still owed</p></div></div>
-      <div class="h2">To settle <em>${T.length}</em></div><div class="card">${T.map(x => `<button class="it" data-lsset="${e(x.key)}"><span class="t"><b>${e(x.it.st)} · ${e(x.it.sub)}</b><small>${e(x.card ? x.card.number || '' : '')} · ended ${nice(x.it.b)} · ${x.owed + x.by.nolog + x.by.short} owed${x.tutorN ? ` · ${x.tutorN} the tutor's` : ''} · ${x.v ? mk(x.v) + ' each' : 'no invoice value'}</small></span><b>${mk((x.owed + x.by.nolog + x.by.short) * x.v)}</b></button>`).join('') || '<p class="empty">Nothing to settle. ✓</p>'}</div>
-      ${cred.length ? `<div class="h2">Credits for the next invoice <em>${cred.length}</em></div><div class="card">${cred.map(([k, s]) => { const c = cardOf(k), n = (s.lines || []).filter(l => l.how === 'credit').reduce((a, l) => a + +l.n, 0);
-        return `<div class="it"><span class="t"><b>${e(c.student || '')} · ${e(k.split('|')[1])}</b><small>${n} session${n === 1 ? '' : 's'} · add as a discount on their next invoice</small></span><b>${mk(n * s.v)}</b><button class="btn sm" data-lsapp="${e(k)}">Applied</button></div>`; }).join('')}</div>` : ''}
-      ${done.length ? `<div class="h2">Settled</div><div class="card">${done.map(([k, s]) => { const c = cardOf(k), co = L().cost(s); return `<div class="it"><span class="t"><b>${e(c.student || '')} · ${e(k.split('|')[1])}</b><small>${(s.lines || []).map(l => `${l.n} ${L().HOW[l.how].toLowerCase()}`).join(' · ')} · ${e(s.by || '')}</small></span>${co.amt ? `<b>${mk(co.amt)}</b>` : ''}</div>`; }).join('')}</div>` : ''}`;
+    if(tab === 'money') return cOn() ? moneyPage() : '<p class="empty">Not switched on yet.</p>';
+    const {C, t, A, MU, S, O, BK, beh, nOwed} = calc(), R = L().rules(C.set);
+    const TG = MU.filter(m => m.status === 'ok' && m.d < t).sort((a, b) => (b.d + b.s).localeCompare(a.d + a.s)).slice(0, 40);
+    const WO = Object.entries(C.settle).filter(([, s]) => s && s.at && (s.lines || []).some(l => ['credit', 'refund', 'write'].includes(l.how))).sort((a, b) => b[1].at - a[1].at).slice(0, 40);
+    const cardOf = k => C.cards.find(c => c.id === k.split('|')[0]) || {}, subOf = k => { const c = cardOf(k); return ((c.subjects || []).find(x => L().nk(x.name) === k.split('|')[1]) || {}).name || k.split('|')[1]; };
+    const why = x => Object.entries(x.by).filter(([k, n]) => n && k !== 'lateabs').map(([k, n]) => `${n} ${e(L().WHY[k].toLowerCase())}${L().TUTOR.includes(k) && !(R.never || []).includes(k) ? " (the tutor's)" : ''}`).join(' · ');
+    const tb = ['owed', 'booked', 'taught', 'off'].includes(tab) ? tab : tab === 'behind' ? 'behind' : 'owed';
+    const head = `<a class="crumb" href="#tutors">‹ Tutors</a><div class="ph"><div class="tt"><h1>Sessions owed</h1><p>Current cards · what's owed, and what happened to it</p></div><div class="acts">${mayMoney() && cOn() ? '<a class="btn sm" href="#owed/money">By tutor · money</a>' : ''}${isDir() ? '<a class="btn sm" href="#set/losses">Rules</a>' : ''}</div></div>
+      <div class="cal-sum"><a href="#owed">${nOwed} owed</a><a href="#owed/booked">${BK.length} booked</a>${beh.length ? `<a class="am" href="#owed/behind">${beh.length} behind pace</a>` : '<span>On pace ✓</span>'}</div>
+      <div class="tabs">${[['owed', 'Owed', O.length], ['booked', 'Booked', BK.length], ['taught', 'Taught'], ['off', 'Written off']].map(([k, l, n]) => `<a class="${tb === k ? 'on' : ''}" href="#owed${k === 'owed' ? '' : '/' + k}">${l}${n ? ` <i>${n}</i>` : ''}</a>`).join('')}</div>`;
+    const muLine = (m, s0) => `<div class="it"><span class="t"><b>${e(m.st)} · ${e(m.sub)}</b><small>${s0}</small></span>${m.status === 'asked' ? '<a class="tag am" href="#calendar/decide">To confirm</a>' : ''}</div>`;
+    let body = '';
+    if(tb === 'owed'){
+      const cred = maySettle() && sOn() ? Object.entries(C.settle).filter(([, s]) => s && (s.lines || []).some(l => l.how === 'credit') && !s.applied) : [];
+      body = (cred.length ? `<div class="h2">Credits for the next invoice <em>${cred.length}</em></div><div class="card">${cred.map(([k, s]) => { const c = cardOf(k), n = (s.lines || []).filter(l => l.how === 'credit').reduce((a, l) => a + +l.n, 0);
+          return `<div class="it"><span class="t"><b>${e(c.student || '')} · ${e(subOf(k))}</b><small>${n} session${n === 1 ? '' : 's'} · add as a discount on their next invoice</small></span>${mayMoney() ? `<b>${mk(n * s.v)}</b>` : ''}<button class="btn sm" data-lsapp="${e(k)}">Applied</button></div>`; }).join('')}</div>` : '')
+        + `<div class="card">${O.map(x => { const st = S.has(x.key), soon = x.it.b && x.it.b <= HD.addDays(t, 7);
+          const act = st && maySettle() && sOn() ? `<button class="btn sm n" data-lsset="${e(x.key)}">Settle</button>` : st ? '<span class="tag am">To settle</span>' : x.left && x.it.tutor && can('tutors') && !x.ended ? `<button class="btn sm n" data-owbk="${e(x.it.k)}">Book</button>` : '';
+          return `<div class="it" style="flex-wrap:wrap"><span class="t" style="min-width:200px"><b>${e(x.it.st)} · ${e(x.it.sub)}</b><small>${x.left} owed${x.bk ? ` · ${x.bk} booked` : ''}${why(x) ? ' · ' + why(x) : ''} · ${e(x.it.tutor || 'No tutor')}${soon ? ` · card ${x.ended ? 'ended' : 'ends'} ${nice(x.it.b)}` : ''}</small></span>${act}</div>`; }).join('') || '<p class="empty">Nothing owed. ✓</p>'}</div>
+        <p class="note">Settle shows when a card has ended or ends this week; only you and the accountant settle.</p>`
+        + (cOn() ? (() => { const tot = {}; A.forEach(x => Object.entries(x.by).forEach(([k, n]) => { tot[k] = (tot[k] || 0) + n; }));
+          return `<details class="card" style="padding:0"><summary class="it" style="cursor:pointer"><span class="t"><b>Missed, by reason</b><small>All current cards</small></span></summary>${Object.keys(L().WHY).map(k => `<div class="it"><span class="t"><b>${e(L().WHY[k])}</b><small>${k === 'lateabs' ? 'counted as had' : k === 'short' ? 'settled at the end of the card' : L().TUTOR.includes(k) ? "the tutor's" : k === 'absent' ? 'owed a make-up' : "owed, not the tutor's"}</small></span><b>${tot[k] || 0}</b></div>`).join('')}</details>`; })() : '');
+    }
+    if(tb === 'booked') body = `<div class="card">${BK.map(m => muLine(m, `${nice(m.d)} ${e(m.s)} · ${e(m.tutor)}${m.lhq ? ' · booked by ' + e(m.by || 'LHQ') : ''}`)).join('') || '<p class="empty">No make-ups booked.</p>'}</div>`;
+    if(tb === 'taught') body = `<div class="card">${TG.map(m => muLine(m, `Made up ${nice(m.d)} · ${e(m.tutor)}`)).join('') || '<p class="empty">No make-ups taught yet.</p>'}</div>`;
+    if(tb === 'off') body = `<div class="card">${WO.map(([k, s]) => { const c = cardOf(k), co = L().cost(s); return `<div class="it"><span class="t"><b>${e(c.student || '')} · ${e(subOf(k))}</b><small>${(s.lines || []).filter(l => l.how !== 'make').map(l => `${l.n} ${L().HOW[l.how].toLowerCase()}`).join(' · ')} · settled ${nice(new Date(s.at).toISOString().slice(0, 10))} by ${e(s.by || '')}</small></span>${co.amt && mayMoney() ? `<b>${mk(co.amt)}</b>` : ''}</div>`; }).join('') || '<p class="empty">Nothing written off.</p>'}</div>`;
+    if(tb === 'behind') body = `<div class="h2">Behind pace <em>${beh.length}</em></div><div class="card">${beh.slice(0, 80).map(x => `<a class="it" href="${typeof stuHref === 'function' ? stuHref(x.it.st) : '#students'}"><span class="t"><b>${e(x.it.st)} · ${e(x.it.sub)}</b><small>${e(x.it.tutor || 'No tutor')} · ${x.had} of ${x.planned} had · should have had ${x.expected}</small></span><span class="tag am">${x.behind} behind</span></a>`).join('') || '<p class="empty">Everyone is on pace. ✓</p>'}</div><p class="note">Behind pace isn't owed: the timetable has fewer sessions so far than it should. The student's Sessions tab shows it per subject.</p>`;
+    return head + body;
   }
   function openSettle(key){
     const C = ctx(), x = L().all(C).find(y => y.key === key); if(!x) return; const owed = x.owed + x.by.nolog + x.by.short, n = {make: owed, carry: 0, credit: 0, refund: 0, write: 0}; let d = HD.addDays(C.t, 21);
@@ -75,7 +95,7 @@ window.LOSSUI = (function(){
     if(!mayMoney()) return '<p class="empty">Only the Director and the accountant see this.</p>';
     const C = ctx(), [a, b, lab] = range(C), R = L().money(C, a, b), tot = k => R.reduce((s, x) => s + x[k], 0);
     const P = [['month', 'Month'], ['term', 'Term'], ['quarter', 'Quarter'], ['half', 'Mid-year'], ['year', 'Year'], ['dates', 'Dates']];
-    return `<a class="crumb" href="#losses">‹ Sessions and losses</a><div class="ph"><div class="tt"><h1>Tutors · money</h1><p>${e(lab)} · ${nice(a)} – ${nice(b)} · Director and accountant only</p></div></div>
+    return `<a class="crumb" href="#owed">‹ Sessions owed</a><div class="ph"><div class="tt"><h1>By tutor · money</h1><p>${e(lab)} · ${nice(a)} – ${nice(b)} · Director and accountant only</p></div></div>
       <select class="in" id="tmP" style="max-width:240px;margin-bottom:10px">${P.map(([k, l]) => `<option value="${k}"${TM.per === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
       ${TM.per === 'dates' ? `<div class="r2" style="max-width:420px"><label class="f"><span>From</span><input class="in" type="date" id="tmA" value="${a}"></label><label class="f"><span>To</span><input class="in" type="date" id="tmB" value="${b}"></label></div>` : ''}
       <div class="ls-kpi"><div><small>Brought in</small><b>${mk(tot('inAmt'))}</b></div><div><small>Pay</small><b>${mk(tot('pay'))}</b></div><div><small>Margin</small><b>${mk(tot('margin'))}</b></div><div><small>Cost us</small><b style="color:var(--rd)">${mk(tot('cost'))}</b></div><div><small>Net</small><b>${mk(tot('net'))}</b></div></div>
@@ -117,5 +137,5 @@ window.LOSSUI = (function(){
     if(t.id === 'lsSave'){ saveSet(readForm()); toast('Saved'); return re(); } });
   document.addEventListener('change', ev => { const id = ev.target.id; if(id === 'tmP'){ TM.per = ev.target.value; re(); } if(id === 'tmA' || id === 'tmB'){ TM.a = (document.getElementById('tmA') || {}).value; TM.b = (document.getElementById('tmB') || {}).value; re(); }
     if(id === 'lsFt' || id === 'lsPt'){ saveSet(readForm()); re(); } });
-  return {on, card, page, settlePage, moneyPage, settingsPage};
+  return {on, card, owedPage, sum, moneyPage, settingsPage, openSettle};
 })();

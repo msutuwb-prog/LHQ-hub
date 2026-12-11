@@ -17,7 +17,7 @@
     ['mchg', 'Marathon changes (confirm)', ['tc', 'admin', 'director']]];
   const WHO = {tc: 'Tuition Coordinator', admin: 'Admin', director: 'Director'};
   /* Needs attention lines → the job they belong to */
-  const JOB_OF = x => x.job === 'mu' ? 'mu' : x.g === 'disp' ? 'disp' : ['cant', 'seen', 'notutor', 'tell'].includes(x.g) || x.href === '#asks' ? 'tt'
+  const JOB_OF = x => x.job === 'mu' ? 'mu' : x.g === 'disp' ? 'disp' : ['cant', 'seen', 'notutor', 'tell', 'clsent'].includes(x.g) || x.g === 'ask' || x.href === '#asks' ? 'tt'
     : ['rprep', 'rguide', 'rweek', 'rnote', 'rmiss', 'flag', 'slip', 'late2', 'pkout'].includes(x.g) ? 'trep' : x.g === 'hol' ? 'hol' : x.g === 'tcint' ? 'intake' : x.g === 'tccmp' ? 'cmp' : x.g === 'tcrev' ? 'renew' : x.g === 'mchg' ? 'mchg' : x.g === 'mask' ? 'intake' : null;
   const owner = (set, job, hasTC) => hasTC ? (((set || {}).who || {})[job] || 'tc') : (job === 'intake' || job === 'cmp' || job === 'renew' ? 'admin' : 'admin');
   const STAGES = [['ready', 'Ready to enrol', 'BDO or admin'], ['place', 'Placement', 'tutor · within 3 days'], ['approve', 'Plan to approve', 'Coordinator'], ['quote', 'Quote and payment', 'admin'], ['first', 'First-week check', 'Coordinator · after week 1'], ['review', '4-week review', 'Coordinator']];
@@ -39,7 +39,7 @@ if(typeof window !== 'undefined') window.TC = (function(){
   const t0 = () => HD.today(), nice = d => d ? HD.nice(d) : '', first = n => String(n || '').split(' ')[0];
   const isTC = () => perms().includes('tcoord') && ME().role !== 'director';
   const gOn = p => !window.GATE || GATE.on('tcoord', p);
-  const tcPeople = () => (HD.people() || []).filter(p => p && p.active !== false && (p.perms || []).includes('tcoord') && gOn(p));
+  const tcPeople = () => (HD.people() || []).filter(p => p && p.active !== false && p.role !== 'director' && (p.perms || []).includes('tcoord') && gOn(p));   // the Director has every permission but isn't a Coordinator
   const hasTC = () => tcPeople().length > 0;
   const mayTC = () => ME().role === 'director' || (isTC() && gOn(ME()));
   const ownerOf = job => D().owner(SET(), job, hasTC());

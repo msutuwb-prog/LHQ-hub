@@ -166,6 +166,14 @@
   /* rows for a calendar's day list: own entries (and, for LHQ with all, everyone's) */
   const calRows = (d, o) => entriesOn(d, o).sort((a, b) => (a.all ? '' : a.s).localeCompare(b.all ? '' : b.s)).map(x => entryRow(x)).join('');
   const calCount = (d, o) => entriesOn(d, o).length;
+  /* Calendar › Day (D2): every person's entries for one day, leave first, with the sessions a tutor on leave would miss */
+  function dayRows(d){
+    loadCal(); if(!isStaff()) return {html: '', n: 0, leave: []};
+    const L = entriesOn(d, {all:true}).sort((a, b) => (a.kind === 'leave' ? '' : a.all ? '0' : a.s).localeCompare(b.kind === 'leave' ? '' : b.all ? '0' : b.s)), DOCS = () => (window.HD ? HD.load() : []);
+    const lv = L.filter(x => x.kind === 'leave'), rest = L.filter(x => x.kind !== 'leave');
+    const lvRows = lv.map(x => { let n = 0; if(window.SCHED) n = SCHED.sessions(DOCS().filter(y => y.type === 'card' && !y.del), d, d).filter(e => String(e.tutor).toLowerCase() === String(x.byN).toLowerCase()).length; return entryRow(x, {clash: n ? `${n} session${n === 1 ? '' : 's'} to move` : ''}); });
+    return {html: lvRows.join('') + rest.map(x => entryRow(x)).join(''), n: rest.length, leave: lv.map(x => x.byN || '').filter(Boolean)};
+  }
   /* is this person (by name) not available then? For flags on sessions and make-ups. */
   function naHit(name, d, a, b){
     if(!C) return null; const p = ((C.people) || []).find(q => String(q.name).toLowerCase() === String(name || '').toLowerCase()); if(!p) return null;
@@ -263,5 +271,5 @@
     const done0 = L.filter(j => done(j, d)), moved = L.filter(j => !j.rep && !done(j, d) && j.d < d).length;
     return {total: L.length + hubAll.length, done: done0.length + hubAll.filter(h => h.doneAt).length, moved, open: L.filter(j => !done(j, d)).map(j => j.what).concat(hubAll.filter(h => !h.doneAt).map(h => h.t))};
   }
-  window.TODAY = {_jobsToday: jobsToday, block, loadJobs, loadCal, teamPage, everyonePage, entriesOn, calRows, calCount, entrySheet, leaveWaiting, naHit, jobSheet, _due: due};
+  window.TODAY = {_jobsToday: jobsToday, block, loadJobs, loadCal, teamPage, everyonePage, dayRows, entriesOn, calRows, calCount, entrySheet, leaveWaiting, naHit, jobSheet, _due: due};
 })();

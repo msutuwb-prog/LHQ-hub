@@ -11,7 +11,7 @@
     tc: ['Tuition', '#tc', 'tc'], pgm: ['Programmes', '#pgm', 'pgm'], res: ['Resource requests', '#res', 'res'], strk: ['Study Tracker', '#strk', 'strk'],
     enq: ['Enquiries', '#enq', 'enq'], partners: ['Partners', '#plan/partners', 'ptn'], schools: ['Schools', '#plan/schools', 'school'], plan: ['Plan', '#plan', 'advplan'],
     content: ['Content', '#content', 'cnt'], syl: ['Syllabuses', '#set/syl', 'syl'], paid: ['To check', '#paid', 'paid'], pay: ['Payslips', '#pay', 'mpay'], reqs: ['Requisitions', '#reqs', 'box'],
-    adv: ['Advisor', '#adv', 'adv'], kpi: ['Tutor KPIs', '#kpi', 'users'], mara: ['Marathon', '#mara', 'tcal'], master: ['Master timetable', '#master', 'calendar']};
+    adv: ['Advisor', '#adv', 'adv'], kpi: ['Tutor KPIs', '#kpi', 'users'], mara: ['Marathon', '#mara', 'tcal'], master: ['Master timetable', '#calendar/master', 'calendar'], owed: ['Sessions owed', '#owed', 'clock']};
   const ROLES = ['admin', 'acct', 'tc', 'lsc', 'bdo', 'content'];
   const RN = {director: 'Director', admin: 'Admin', acct: 'Accountant', tc: 'Tuition Coordinator', lsc: 'L&S Coordinator', bdo: 'BDO', content: 'Content Coordinator', tutor: 'Tutor'};
   /* the defaults agreed in Mockup 50: the bar after Home, and what's under More */
