@@ -512,7 +512,7 @@ window.INS = (function(){
       <div id="potRows" style="margin-top:10px"></div>
       <div class="acts" style="margin:6px 0 12px"><button class="btn sm" id="potAdd">+ Add an allocation</button><span id="potTot" style="align-self:center;margin-left:auto"></span></div>
       <label class="f"><span>Start counting from</span><input class="in" type="month" id="potFrom" value="${esc((P && P.from) || b.thisMonth())}"></label>
-      <p class="note" style="margin:-4px 0 12px">I'm not an accountant: please check the tax reserve with yours. It depends on how LHQ is registered with MRA.</p>
+      <p class="note" style="margin:-4px 0 12px">Check the tax reserve with LHQ's accountant: it depends on how LHQ is registered with MRA.</p>
       <button class="btn n full" id="potGo">Save allocations</button>`);
     draw();
     $('potSug').onclick = () => { suggest(); draw(); };

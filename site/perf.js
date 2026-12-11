@@ -403,7 +403,7 @@ window.PERF = (function(){
       <div id="pfAtW" style="margin:10px 0 14px">${atFor(c.kind)}</div>
       <div class="cap">For</div><div class="chips" id="pfAud">${Object.entries(A).map(([k, a]) => `<button class="chip ${c.aud === k ? 'on' : ''}" data-a="${k}">${a.n}</button>`).join('')}</div>
       <div class="cap" style="margin-top:12px">Sections</div><div class="chips" id="pfSec">${K.SECTIONS.map(([k, l]) => `<button class="chip ${c.s.includes(k) ? 'on' : ''}" data-s="${k}">${l}</button>`).join('')}</div>
-      ${rk === 'student' ? `<label class="f" style="margin-top:10px"><span>Next steps (written by you, shown if the section is ticked)</span><textarea class="in" id="pfNext" rows="3" placeholder="e.g. Two past papers a week before the mocks">${esc(c.next || '')}</textarea></label>` : ''}
+      ${rk === 'student' ? `<label class="f" style="margin-top:10px"><span>Overall comment and next steps (written by you, shown if Next steps is ticked)</span><textarea class="in" id="pfNext" rows="3" placeholder="e.g. Two past papers a week before the mocks">${esc(c.next || '')}</textarea></label>` : ''}
       ${rk === 'student' ? '' : `<label class="chk" style="display:flex;gap:8px;align-items:center;margin:12px 0 4px"><input type="checkbox" id="pfAnon" ${c.anon ? 'checked' : ''}> Leave out student names</label>`}
       ${rk === 'business' ? `<label class="chk" style="display:flex;gap:8px;align-items:center;margin:0 0 12px"><input type="checkbox" id="pfMoney" ${c.money !== false ? 'checked' : ''}> Show money figures</label>` : ''}
       <button class="btn n full" id="pfGo" style="margin-top:10px">Make the report</button>`);
@@ -432,7 +432,7 @@ window.PERF = (function(){
     return `<div class="ph"><div class="tt"><h1>Reports</h1><p>Reports to download or send. Live numbers are on Business.</p></div></div>
       <div class="rp-grid">${K.map(([k, x]) => `<a class="card pad rp-c" href="#rep/${k}"><b>${esc(x.t)}</b><span>${esc(x.d)}</span><i>${ic('chev',16,2.2)}</i></a>`).join('')}
       ${can('tutors') ? `<a class="card pad rp-c" href="#srafig"><b>SRAs</b><span>Averages at each review, topics dropping, each student.</span><i>${ic('chev',16,2.2)}</i></a>` : ''}
-      <a class="card pad rp-c" href="reports.html"><b>Parent progress reports</b><span>The weekly, two-weekly and monthly reports sent to parents from tutors' logs.</span><i>${ic('chev',16,2.2)}</i></a></div>
+      <a class="card pad rp-c" href="#rep/student"><b>Parent progress reports</b><span>The Student report for a parent, with your comment. Share sends it on WhatsApp.</span><i>${ic('chev',16,2.2)}</i></a></div>
       ${K.length ? '' : '<p class="note">Ask the Director for access to the LHQ reports.</p>'}`;
   }
   function page(kind, arg){
@@ -445,7 +445,7 @@ window.PERF = (function(){
     if(kind === 'student' && !c.stu){ const s0 = HD.students().find(s => s.cur) || HD.students()[0]; if(s0){ c.stu = s0.key; saveCfg(c); } }
     const {html, R} = build(c);
     return `${crumb('#reports/downloads', 'Reports', 'rep/' + kind)}<div class="ph"><div class="tt"><h1>${esc(K.t)}</h1><p>${esc(R.label)} · ${esc(K.AUD[c.aud] ? K.AUD[c.aud].n : 'Custom')}</p></div>
-      <div class="acts"><button class="btn" id="pfChange">${ic('edit',16)} Change</button><button class="btn n" id="pfPdf">${ic('down',16,2.2)} Download PDF</button></div></div>
+      <div class="acts"><button class="btn" id="pfChange">${ic('edit',16)} Change</button><button class="btn" id="pfShare">${ic('wa',16)} Share</button><button class="btn n" id="pfPdf">${ic('down',16,2.2)} Download PDF</button></div></div>
       <div class="pf-wrap">${html}</div><div id="pfStage" style="position:fixed;left:-10000px;top:0;width:794px"></div>`;
   }
   async function pdf(btn){
@@ -459,8 +459,11 @@ window.PERF = (function(){
         jsPDF: {unit: 'mm', format: 'a4', orientation: 'portrait'}, pagebreak: {mode: ['css'], before: rk === 'business' ? '.pf-s.first + .pf-s' : [], avoid: ['.pf-t.sm', '.pf-t tr', '.pf-b', '.pf-ks', 'h2', 'h3', '.pf-chart', '.pf-hl li', '.pf-2']}}).from(el).outputPdf('blob');
       const who = rk === 'student' ? ((HD.students().find(s => s.key === c.stu) || {}).name || '') : rk === 'tutor' ? (c.tutor || 'All tutors') : (K.AUD[c.aud] || {}).n || '';
       const name = `LHQ ${K.t}_ ${who ? who + '_ ' : ''}${R.label}${window.FX && FX.active() ? ' (USD)' : ''}.pdf`.replace(/[\\/:*?"<>|]/g, '');
-      const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
-      toast('PDF downloaded');
+      /* Share (Batch E): on a phone, the PDF goes straight to WhatsApp or anywhere else; otherwise it downloads */
+      const f = btn.id === 'pfShare' && window.File ? new File([blob], name, {type: 'application/pdf'}) : null;
+      if(f && navigator.canShare && navigator.canShare({files: [f]})){ try{ await navigator.share({files: [f], title: name.replace(/\.pdf$/, '')}); toast('Shared'); }catch(e){ if(e && e.name !== 'AbortError') toast('Couldn\'t share it. Download it instead.'); } }
+      else { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
+        toast(f ? 'PDF downloaded · attach it in WhatsApp' : 'PDF downloaded'); }
     }catch(e){ console.error(e); toast('Couldn\'t make the PDF. Try again.'); }
     finally{ stage.innerHTML = ''; btn.disabled = false; }
   }
@@ -469,6 +472,7 @@ window.PERF = (function(){
     fit(); if(!window._pfFit){ window._pfFit = 1; addEventListener('resize', fit); }
     if($('pfChange')) $('pfChange').onclick = sheet;
     if($('pfPdf')) $('pfPdf').onclick = () => pdf($('pfPdf'));
+    if($('pfShare')) $('pfShare').onclick = () => pdf($('pfShare'));
   }
   return {page, bind, sheet, build, range, figs, KINDS, okK};
 })();
