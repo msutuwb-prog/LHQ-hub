@@ -14,14 +14,16 @@
     {id: 'chal', q: 'Challenges', type: 'many', opts: ['Late students', 'Materials', 'Room', 'Power', 'Online sound or video', 'None'], per: 'day', on: true},
     {id: 'next', q: 'A change for the next run', type: 'text', per: 'day', on: true},
     {id: 'note', q: 'Anything else', type: 'text', per: 'day', on: true}];
+  /* D4 (Mockup 53): students rate each session, with an optional comment; the rest are off (switch back on in Settings › Marathon) */
   const QS = [
     {id: 'rate', q: 'Rate it', type: 'scale', per: 'ses', on: true, kpi: 'rat'},
-    {id: 'und', q: 'I understood', type: 'choice', opts: ['All', 'Most', 'Some', 'Little'], per: 'ses', on: true, kpi: 'und'},
-    {id: 'prep', q: 'The tutor was prepared', type: 'yn', per: 'ses', on: true, kpi: 'pre'},
-    {id: 'pace', q: 'Pace', type: 'choice', opts: ['Too slow', 'Right', 'Too fast'], per: 'ses', on: true},
-    {id: 'cov', q: 'Did we cover it all?', type: 'choice', opts: ['Yes', 'Most', 'No'], per: 'ses', on: true},
-    {id: 'av', q: 'Sound and video worked', type: 'yn', per: 'ses', on: true, online: true},
-    {id: 'imp', q: 'One thing to improve', type: 'text', per: 'day', on: true},
+    {id: 'com', q: 'A comment for LHQ (optional)', type: 'text', per: 'ses', on: true},
+    {id: 'und', q: 'I understood', type: 'choice', opts: ['All', 'Most', 'Some', 'Little'], per: 'ses', on: false, kpi: 'und'},
+    {id: 'prep', q: 'The tutor was prepared', type: 'yn', per: 'ses', on: false, kpi: 'pre'},
+    {id: 'pace', q: 'Pace', type: 'choice', opts: ['Too slow', 'Right', 'Too fast'], per: 'ses', on: false},
+    {id: 'cov', q: 'Did we cover it all?', type: 'choice', opts: ['Yes', 'Most', 'No'], per: 'ses', on: false},
+    {id: 'av', q: 'Sound and video worked', type: 'yn', per: 'ses', on: false, online: true},
+    {id: 'imp', q: 'One thing to improve', type: 'text', per: 'day', on: false},
     {id: 'again', q: 'Would you book again?', type: 'choice', opts: ['Yes', 'Maybe', 'No'], per: 'day', on: false}];
   const ATT = ['Here', 'Late', 'Absent'];
   const KP = [
@@ -30,13 +32,13 @@
     {id: 'cov', n: 'Covered as planned', d: 'all objectives reached', on: true, t: 80},
     {id: 'rep', n: 'Day reports sent', on: true, t: 100},
     {id: 'rat', n: 'Student rating', d: 'shows after 10 reports', on: true, t: 4},
-    {id: 'und', n: 'Understood all or most', on: true, t: 75},
-    {id: 'pre', n: 'Prepared', on: true, t: 90},
+    {id: 'und', n: 'Understood all or most', on: false, t: 75},
+    {id: 'pre', n: 'Prepared', on: false, t: 90},
     {id: 'obs', n: 'Observation', on: true, t: 3.5},
     {id: 'conf', n: 'Confirmed by students', d: 'shown, not scored', on: true, info: true},
     {id: 'reb', n: 'Rebooked within 2 runs', d: 'shown, not scored', on: true, info: true}];
   const SC = [{id: 'head', n: 'Headline figures', on: true}, {id: 'tutor', n: 'By tutor', on: true}, {id: 'fix', n: 'Topics to fix before the next run', on: true}, {id: 'chal', n: 'Challenges reported', on: true},
-    {id: 'next', n: 'Changes tutors suggested', on: true}, {id: 'flag', n: 'Students flagged', on: true}, {id: 'imp', n: 'One thing to improve (students)', on: true}];
+    {id: 'next', n: 'Changes tutors suggested', on: true}, {id: 'flag', n: 'Students flagged', on: true}, {id: 'imp', n: 'What students said', on: true}];
   const conf = set => { const m = (set || {}).mara || {}; return {qt: Array.isArray(m.qt) ? m.qt : QT, qs: Array.isArray(m.qs) ? m.qs : QS, att: Array.isArray(m.att) && m.att.length ? m.att : ATT, kp: Array.isArray(m.kp) ? m.kp : KP, sc: Array.isArray(m.sc) ? m.sc : SC, rev: Array.isArray(m.rev) && m.rev.length ? m.rev : null, minR: +m.minR || 10}; };
   const attOn = v => /^(here|late)$/i.test(String(v || ''));
   const pct = (a, b) => b ? Math.round(a / b * 100) : null;
@@ -88,7 +90,7 @@
       return {sub, topic, part, n: X.length, un, fast, sug, bad: part > 0 || (un != null && un < 70) || fast >= 3}; }).filter(x => x.bad);
     const T = Object.entries(L.treps || {}).filter(([k]) => S.some(x => x.d === k.split('|')[1] && nk(x.tutor) === k.split('|')[0])).map(([k, t]) => Object.assign({tutor: k.split('|')[0], d: k.split('|')[1]}, t));
     const chal = {}; T.forEach(t => [].concat((t.ans || {}).chal || []).forEach(v => { if(v !== 'None') chal[v] = (chal[v] || 0) + 1; }));
-    const imp = Object.entries(L.sreps || {}).filter(([k, s]) => S.some(x => x.d === k.split('|').pop())).map(([k, s]) => (s.day || {}).imp).filter(Boolean);
+    const imp = Object.entries(L.sreps || {}).filter(([k, s]) => S.some(x => x.d === k.split('|').pop())).map(([k, s]) => (s.day || {}).imp).filter(Boolean).concat(ans.map(o => o.a.com ? `${o.x.topic}: ${o.a.com}` : '').filter(Boolean));   // and each session's comment (D4)
     return {booked, att, avg, nR: R.length, covAll: pct(covAll, lg.length), nLg: lg.length, conf: pct(ca, att), tut, fix, chal, next: T.filter(t => (t.ans || {}).next).map(t => ({tutor: t.tutor, d: t.d, v: t.ans.next})), flags: T.flatMap(t => (t.flags || []).map(f => Object.assign({tutor: t.tutor, d: t.d}, f))), imp, students: new Set(S.flatMap(x => ((P[x.id] || {}).paid || []).map(b => nk(b.student)))).size}; }
   G.MARAK = {QT, QS, ATT, KP, SC, conf, kpi, scorecard, attOn, nk};
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -178,19 +180,20 @@ if(typeof window !== 'undefined') window.MARA2 = (function(){
   const qRead = (root, pre, Q) => { const o = {}; Q.forEach(q => { const id = pre + q.id; if(q.type === 'text'){ const i = root.querySelector(`[data-q="${CSS.escape(id)}"]`); if(i && i.value.trim()) o[q.id] = i.value.trim(); return; }
     const g = root.querySelector(`[data-qg="${CSS.escape(id)}"]`); if(!g) return; const on = [...g.querySelectorAll('.chip.on')].map(b => b.dataset.qv); if(on.length) o[q.id] = q.type === 'many' ? on : q.type === 'scale' ? +on[0] : on[0]; }); return o; };
   const wireChips = root => root.querySelectorAll('[data-qg]').forEach(g => g.querySelectorAll('[data-qv]').forEach(b => b.onclick = () => { if(!g.hasAttribute('data-many')) g.querySelectorAll('.chip').forEach(c => c !== b && c.classList.remove('on')); b.classList.toggle('on'); }));
-  function repSheet(d){ const Q = KK().conf(SET()).qt.filter(q => q.on && q.per !== 'ses'), X = (TD.ses || []).filter(x => x.d === d), flags = [];
+  function repSheet(d){ const Q = KK().conf(SET()).qt.filter(q => q.on && q.per !== 'ses'), X = (TD.ses || []).filter(x => x.d === d), flags = [], lines = {};
+    const keepL = sh => sh.querySelectorAll('[data-sl]').forEach(i => { lines[i.dataset.sl] = i.value; });
     const studs = [...new Map(X.flatMap(x => x.roster).map(w => [nk(w.student), w.student])).values()];
-    const draw = () => { openSheet(`<div class="hx"><div><h3>Your Marathon day</h3><p class="note" style="margin:2px 0 0">${dl(d)} · ${X.length} session${X.length === 1 ? '' : 's'}</p></div><button class="ib" data-close>✕</button></div>
-      <div class="card">${X.map(x => `<div class="it"><span class="t"><b>${x.s} · ${e(x.topic)}</b><small>${x.log ? `${Object.values(x.log.att || {}).filter(KK().attOn).length} of ${x.roster.length} here · covered ${e(x.log.cov)}` : 'not logged'}</small></span><span class="tag ${x.log ? 'ok' : x.n ? 'rd' : ''}">${x.log ? 'logged' : x.n ? 'log it' : 'nobody booked'}</span></div>`).join('')}</div>
+    const draw = () => { openSheet(`<div class="hx"><div><h3>Your Marathon day</h3><p class="note" style="margin:2px 0 0">${dl(d)} · ${X.length} session${X.length === 1 ? '' : 's'} · one line per session</p></div><button class="ib" data-close>✕</button></div>
+      <div class="card">${X.map(x => `<div class="it"><span class="t"><b>${x.s} · ${e(x.topic)}</b><small>${x.log ? `${Object.values(x.log.att || {}).filter(KK().attOn).length} of ${x.roster.length} here · covered ${e(x.log.cov)}` : 'not logged'}</small></span><span class="tag ${x.log ? 'ok' : x.n ? 'rd' : ''}">${x.log ? 'logged' : x.n ? 'log it' : 'nobody booked'}</span></div>${x.n ? `<div style="padding:0 14px 10px"><input class="in" data-sl="${e(x.id)}" value="${e(lines[x.id] || '')}" placeholder="One line on this session (optional)"></div>` : ''}`).join('')}</div>
       ${Q.map(q => qInput(q, '', 'tr.')).join('')}
       <div class="f"><span>Students to flag</span></div><div class="card">${flags.map((f, i) => `<div class="it"><span class="t"><b>${e(f.student)}</b><small>${e(f.why)}</small></span><button class="ib" data-fx="${i}">✕</button></div>`).join('') || '<p class="note" style="margin:8px 14px">None</p>'}</div>
       <div class="r2"><select class="in" id="fS"><option value="">Flag a student…</option>${studs.map(s => `<option>${e(s)}</option>`).join('')}</select><input class="in" id="fW" placeholder="Why, e.g. needs Algebra 1 first"></div><button class="btn sm" id="fAdd" style="margin-top:6px">+ Flag</button>
       <button class="btn n full" id="trGo" style="margin-top:12px">Send report</button>`);
       const sh = document.getElementById('sheet'); wireChips(sh);
-      sh.querySelector('#fAdd').onclick = () => { const s = sh.querySelector('#fS').value, w = sh.querySelector('#fW').value.trim(); if(!s || !w) return toast('Choose the student and say why'); flags.push({student: s, why: w}); draw(); };
-      sh.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => { flags.splice(+b.dataset.fx, 1); draw(); });
+      sh.querySelector('#fAdd').onclick = () => { keepL(sh); const s = sh.querySelector('#fS').value, w = sh.querySelector('#fW').value.trim(); if(!s || !w) return toast('Choose the student and say why'); flags.push({student: s, why: w}); draw(); };
+      sh.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => { keepL(sh); flags.splice(+b.dataset.fx, 1); draw(); });
       sh.querySelector('#trGo').onclick = async () => { if(X.some(x => x.n && !x.log)) return toast('Log every session first');
-        try{ await post({action: 'trep', d, ans: qRead(sh, 'tr.', Q), flags}); closeSheet(); load(); toast('Report sent'); }catch(err){ toast(err.message); } }; };
+        keepL(sh); try{ await post({action: 'trep', d, ans: qRead(sh, 'tr.', Q), flags, lines}); closeSheet(); load(); toast('Report sent'); }catch(err){ toast(err.message); } }; };
     draw(); }
   /* propose a change: move, swap two, change topic, cancel */
   function propSheet(id, preTo){ const x = (TD.ses || []).find(y => y.id === id); if(!x) return; let kind = 'move', to = preTo || '', topic = '', why = '';
@@ -296,7 +299,7 @@ if(typeof window !== 'undefined') window.MARA2 = (function(){
       ${on('chal') && Object.keys(S.chal).length ? `<div class="h2">Challenges reported</div><div class="card">${Object.entries(S.chal).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div class="it"><span class="t"><b>${e(k)}</b></span><b>${n}</b></div>`).join('')}</div>` : ''}
       ${on('next') && S.next.length ? `<div class="h2">Changes tutors suggested</div><div class="card">${S.next.map(n => `<div class="it"><span class="t"><b>"${e(n.v)}"</b><small>${e(n.tutor)} · ${dl(n.d)}</small></span></div>`).join('')}</div>` : ''}
       ${on('flag') ? `<div class="h2">Students flagged · ${S.flags.length}</div><div class="card">${S.flags.map(f => `<div class="it"><span class="t"><b>${e(f.student)}</b><small>${e(f.why)} · ${e(f.tutor)}</small></span><span class="tag bl">to BDO</span></div>`).join('') || '<p class="empty">None.</p>'}</div>` : ''}
-      ${on('imp') && S.imp.length ? `<div class="h2">One thing to improve (students)</div><div class="card">${S.imp.slice(0, 30).map(v => `<div class="it"><span class="t"><b>"${e(v)}"</b></span></div>`).join('')}</div>` : ''}`; }
+      ${on('imp') && S.imp.length ? `<div class="h2">What students said</div><div class="card">${S.imp.slice(0, 30).map(v => `<div class="it"><span class="t"><b>"${e(v)}"</b></span></div>`).join('')}</div>` : ''}`; }
 
   /* ---------- a tutor's programmes (People & access) ---------- */
   const progOf = name => (((store.get('lhq_prof', {}) || {})['p:' + nk(name)] || {}).prog) || {};

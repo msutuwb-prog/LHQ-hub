@@ -361,7 +361,8 @@ export async function maraPost(req, me) {
     return json({ ok: true }); }
   if (b.action === "trep") { if (!isTutor(me)) return fail("For tutors.", 403); const d = txt(b.d, 10); const flags = (Array.isArray(b.flags) ? b.flags : []).slice(0, 20).map(f => ({ student: txt(f.student, 80), why: txt(f.why, 200) })).filter(f => f.student);
     const ans = {}; Object.entries(b.ans || {}).slice(0, 30).forEach(([k, v]) => { ans[txt(k, 30)] = Array.isArray(v) ? v.slice(0, 20).map(y => txt(y, 80)) : typeof v === "number" ? v : txt(v, 600); });
-    await writeKv("lhq_mlog", old => { const L = Object.assign({}, old); L.treps = Object.assign({}, L.treps); L.treps[nk(me.name) + "|" + d] = { ans, flags, at: now }; return L; });
+    const lines = {}; Object.entries(b.lines || {}).slice(0, 20).forEach(([k, v]) => { const t0 = txt(v, 300); if (t0) lines[txt(k, 80)] = t0; });   // D4: one line per session
+    await writeKv("lhq_mlog", old => { const L = Object.assign({}, old); L.treps = Object.assign({}, L.treps); L.treps[nk(me.name) + "|" + d] = { ans, flags, lines, at: now }; return L; });
     if (flags.length) { const ids = [...new Set((await idsOfStaff("bdo")).concat(await jobIds("intake")))]; if (ids.length) await pushSafe(ids, "change", { title: `Marathon · ${flags.length} student${flags.length === 1 ? "" : "s"} flagged by ${me.name.split(" ")[0]}`, body: flags.map(f => `${f.student}: ${f.why}`).join(" · ").slice(0, 160), url: "/#mara" }); }
     return json({ ok: true, text: "Report sent" }); }
   if (b.action === "sno") { await writeKv("lhq_mlog", old => { const L = Object.assign({}, old); L.sno = Object.assign({}, L.sno, { [nk(me.name) + "|" + txt(b.id, 80)]: now }); return L; }); return json({ ok: true, text: "Hidden" }); }

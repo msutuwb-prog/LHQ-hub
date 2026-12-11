@@ -186,20 +186,22 @@
     ['Sessions', `${F.logged}/${F.ses}`, `logged${F.missed ? ` · ${F.missed} not logged` : ''}`, '#calendar/day/' + tday()], ['Make-ups', F.mu, 'booked today', '#owed/booked'], ['Tutor reports', `${F.trep}/${F.tut}`, F.trMiss.length ? first(F.trMiss[0]) + (F.trMiss.length > 1 ? ` and ${F.trMiss.length - 1} more` : '') + ' missing' : 'all in', '#tutors']]
     .map(([l, v, s, h]) => `<a class="it" href="${h}"><span class="t"><b>${l}</b><small>${esc(s)}</small></span><b>${esc(v)}</b><span class="chev">›</span></a>`).join('');
   const AF = {enq:'', visits:'', issues:'', supplies:'', needs:''};
+  /* D4: enquiries are counted from Enquiries (the BDO's and admin's list), not typed */
+  const enqToday = t => Object.values(((window.PLAN && PLAN.data()) || {}).enq || {}).filter(e => e && !e.del && e.d === t).length;
   function adminReport(){
     loadReps(); if(!isStaff()) return '';
     const t = tday(), F = dayFacts(t), sent = myArep(t);
     if(sent && !adminReport.edit) return `<a class="crumb" href="#reports/staff">‹ Reports</a><div class="ph"><div class="tt"><h1>Today's report</h1><p>${nice(t)} · sent ${hm(sent.upd || sent.at)}</p></div><div class="acts"><button class="btn" data-arepedit>Change</button></div></div>
       <div class="card pad" style="background:var(--ok-bg);border-color:transparent"><b style="color:var(--ok)">Sent ✓</b></div>${arepView(sent)}`;
     if(sent && !AF._from){ Object.assign(AF, {enq: sent.enq || '', visits: sent.visits || '', issues: sent.issues, supplies: sent.supplies, needs: sent.needs, _from: 1}); }
-    const J = window.TODAY && TODAY._jobsToday ? TODAY._jobsToday() : null;
-    return `<a class="crumb" href="#reports/staff">‹ Reports</a><div class="ph"><div class="tt"><h1>Today's report</h1><p>${nice(t)} · about 2 minutes</p></div></div>
-      <div class="h2">From the Hub <em>filled in</em></div><div class="card one">${factRows(F)}${J ? `<div class="it"><span class="t"><b>Your Today list</b><small>${J.done} of ${J.total} done${J.moved ? ` · ${J.moved} moved` : ''}</small></span></div>` : ''}</div>
-      <div class="h2">You add</div><div class="card pad">
-        <div class="r2"><label class="f"><span>Enquiries handled</span><input class="in" id="arE" inputmode="numeric" value="${esc(AF.enq)}"></label><label class="f"><span>Of those, booked a visit</span><input class="in" id="arV" inputmode="numeric" value="${esc(AF.visits)}"></label></div>
-        <label class="f"><span>Parent issues</span><textarea class="in" id="arI" rows="2">${esc(AF.issues)}</textarea></label>
-        <label class="f"><span>Printing and supplies</span><textarea class="in" id="arS" rows="2">${esc(AF.supplies)}</textarea></label>
-        <label class="f" style="margin:0"><span>Needs the Director</span><textarea class="in" id="arN" rows="2">${esc(AF.needs)}</textarea></label></div>
+    const J = window.TODAY && TODAY._jobsToday ? TODAY._jobsToday() : null; if(window.PLAN) PLAN.load(); const nE = enqToday(t); if(AF.enq === '') AF.enq = String(nE);
+    return `<a class="crumb" href="#reports/staff">‹ Reports</a><div class="ph"><div class="tt"><h1>Today's report</h1><p>${nice(t)} · about a minute</p></div></div>
+      <div class="h2">From the Hub <em>filled in</em></div><div class="card one">${factRows(F)}<a class="it" href="#enq"><span class="t"><b>Enquiries</b><small>from Enquiries · ${nE} today</small></span><b>${nE}</b><span class="chev">›</span></a>${J ? `<div class="it"><span class="t"><b>Your Today list</b><small>${J.done} of ${J.total} done${J.moved ? ` · ${J.moved} moved` : ''}</small></span></div>` : ''}</div>
+      <div class="card pad"><label class="f" style="margin:0"><span>Anything the Director should know?</span><textarea class="in" id="arN" rows="3" placeholder="Parent issues, what needs a decision">${esc(AF.needs)}</textarea></label></div>
+      ${AF._iss || AF.issues ? `<div class="card pad"><label class="f" style="margin:0"><span>Parent issue</span><textarea class="in" id="arI" rows="2">${esc(AF.issues)}</textarea></label></div>` : ''}
+      ${AF._sup || AF.supplies ? `<div class="card pad"><label class="f" style="margin:0"><span>Printing and supplies</span><textarea class="in" id="arS" rows="2">${esc(AF.supplies)}</textarea></label></div>` : ''}
+      ${AF._vis || AF.visits ? `<div class="card pad"><div class="r2"><label class="f" style="margin:0"><span>Enquiries handled</span><input class="in" id="arE" inputmode="numeric" value="${esc(AF.enq)}"></label><label class="f" style="margin:0"><span>Of those, booked a visit</span><input class="in" id="arV" inputmode="numeric" value="${esc(AF.visits)}"></label></div></div>` : ''}
+      <div class="ar-add">${AF._iss || AF.issues ? '' : '<button type="button" class="btn" data-araddk="_iss">+ Parent issue</button>'}${AF._sup || AF.supplies ? '' : '<button type="button" class="btn" data-araddk="_sup">+ Printing and supplies</button>'}${AF._vis || AF.visits ? '' : '<button type="button" class="btn" data-araddk="_vis">+ Visits booked</button>'}</div>
       ${boxFor('arep', ['Home','Students','Documents','Business','Calendar','Reports','Somewhere else'])}
       <button class="btn n full" id="arGo" style="margin-top:12px">Send</button>`;
   }
@@ -209,11 +211,12 @@
       <div class="h2">${esc(first(r.byN))} added</div><div class="card one">${(r.bdo ? [['Weekly report', `enquiries ${(r.hub || {}).enq || 0} · enrolled ${(r.hub || {}).enrolPct || 0}% · children ${(r.hub || {}).kids || 0}`], ['Meetings held', r.meet], ['Close to signing', r.close], ['Needs the Director', r.needs]] : [['Enquiries handled', `${r.enq || 0}${r.visits ? ` · ${r.visits} booked a visit` : ''}`], ['Parent issues', r.issues], ['Printing and supplies', r.supplies], ['Needs the Director', r.needs]]).filter(([, v]) => v).map(([l, v]) => `<div class="it"><span class="t"><b>${l}</b><small style="white-space:pre-wrap">${esc(v)}</small></span></div>`).join('') || '<p class="empty">Nothing added.</p>'}</div>`;
   }
   document.addEventListener('click', async e => {
-    const t = e.target.closest && e.target.closest('#arGo,[data-arepedit],#drGo,[data-drup]'); if(!t) return; e.preventDefault();
+    const t = e.target.closest && e.target.closest('#arGo,[data-arepedit],#drGo,[data-drup],[data-araddk]'); if(!t) return; e.preventDefault();
+    if(t.dataset.araddk){ ['arN', 'arI', 'arS', 'arE', 'arV'].forEach(id => { const el = $(id); if(el) AF[{arN: 'needs', arI: 'issues', arS: 'supplies', arE: 'enq', arV: 'visits'}[id]] = el.value; }); AF[t.dataset.araddk] = 1; return rerender(); }
     if(t.hasAttribute('data-arepedit')){ adminReport.edit = true; AF._from = 0; return rerender(); }
-    if(t.id === 'arGo'){ Object.assign(AF, {enq: $('arE').value, visits: $('arV').value, issues: $('arI').value, supplies: $('arS').value, needs: $('arN').value});
+    if(t.id === 'arGo'){ const v = (id, d0) => { const el = $(id); return el ? el.value : d0; }; Object.assign(AF, {enq: v('arE', AF.enq), visits: v('arV', AF.visits), issues: v('arI', AF.issues), supplies: v('arS', AF.supplies), needs: v('arN', AF.needs)});
       const J = window.TODAY && TODAY._jobsToday ? TODAY._jobsToday() : null;
-      try{ await hub.api('reps', {method:'POST', body: JSON.stringify(Object.assign({kind:'a', hub: dayFacts(tday()), jobs: J}, AF))}); await flush('arep'); adminReport.edit = false; Object.keys(AF).forEach(k => AF[k] = ''); toast('Report sent'); loadReps(true); }catch(err){ toast(err.message); } return; }
+      try{ await hub.api('reps', {method:'POST', body: JSON.stringify(Object.assign({kind:'a', hub: dayFacts(tday()), jobs: J}, AF))}); await flush('arep'); adminReport.edit = false; Object.keys(AF).forEach(k => AF[k] = ''); delete AF._iss; delete AF._sup; delete AF._vis; toast('Report sent'); loadReps(true); }catch(err){ toast(err.message); } return; }
     if(t.dataset.drup){ keepD(); const k = t.dataset.drup, st = t.dataset.drst; DF.up[k] = Object.assign({}, DF.up[k], {st}); return rerender(); }
     if(t.id === 'drGo'){ keepD(); try{ await hub.api('reps', {method:'POST', body: JSON.stringify({kind:'d', wk: wkOf(tday()), hub: weekFacts(), plan: DF.plan, dec: DF.dec, rel: DF.rel, qual: DF.qual, risks: DF.risks, up: DF.up})}); DF._sent = 1; toast('Saved · internal'); loadReps(true); }catch(err){ toast(err.message); } }
   });

@@ -110,6 +110,8 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script src="famtrk.js"></script>
 <script src="help.js"></script>
 <script src="helpui.js"></script>
+<script src="ask.js"></script>
+<script src="howui.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
@@ -231,6 +233,7 @@ table.says td.lo{color:var(--am);font-weight:800}table.says tr.all td{color:var(
 .cal-strip a:first-child,.cal-strip a:last-child{flex:.6;display:grid;place-items:center;font-size:16px}.cal-strip a.now{border-color:var(--gold)}.cal-strip a.on{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}.cal-strip a.on b{color:var(--onaccent)}
 .cal-sum{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.cal-sum>*{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:800;color:var(--ink);text-decoration:none}.cal-sum .am{color:var(--am);background:var(--am-bg);border-color:transparent}.cal-sum .rd{color:var(--rd);background:var(--rd-bg);border-color:transparent}
 .cal-h2{font-size:18px;margin:0}
+.ar-add{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 4px}.ar-add .btn{border-style:dashed}
 .rh-l{border-left:2px solid var(--line);margin:4px 0 4px 8px;padding-left:16px}.rh-l>div{position:relative;padding:0 0 14px}.rh-l>div:last-child{padding-bottom:0}.rh-l>div::before{content:"";position:absolute;left:-23px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}.rh-l b{display:block;font-size:14px}.rh-l small{color:var(--muted);font-size:12px}
 .chain{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:2px 0 10px}
 .chain a,.chain span.s{font-size:11.5px;font-weight:800;border-radius:7px;padding:4px 8px;text-decoration:none}
@@ -737,10 +740,10 @@ function render(){
   document.documentElement.classList.toggle('lean', LEAN());
   if(render.last !== route.page){ document.documentElement.classList.remove('flt-open'); render.last = route.page; }
   if(render.lastH !== location.hash){ document.documentElement.classList.remove('lean-open'); render.lastH = location.hash; }
-  if(me().role === 'tutor' && !['teach','settings','set','exams','annview','welcome'].includes(route.page)){ location.replace('#teach'); route = {page:'teach', args:[]}; }
+  if(me().role === 'tutor' && !['teach','settings','set','exams','annview','welcome','how','ask','who'].includes(route.page)){ location.replace('#teach'); route = {page:'teach', args:[]}; }
   if(window.LSC && LSC.isLSC() && !window.VIEWAS && route.page === 'home' && !route.args.length){ location.replace('#lsc'); route = {page:'lsc', args:[]}; }
   if(window.ADV && ADV.isAdv() && !window.VIEWAS && !['adv','board','plan','settings','set','annview','welcome'].includes(route.page)){ location.replace('#adv'); route = {page:'adv', args:[]}; }
-  if(['student','parent'].includes(me().role) && !['me','settings','set','exams','annview','welcome'].includes(route.page)){ location.replace('#me'); route = {page:'me', args:[]}; }
+  if(['student','parent'].includes(me().role) && !['me','settings','set','exams','annview','welcome','ask'].includes(route.page)){ location.replace('#me'); route = {page:'me', args:[]}; }
   const sec = route.page === 'me' ? ({practice:'mprac', calendar:'mcal', progress:'mprog', sessions:'mprog', subject:'mprog', topic:'mprog', payments:'mpay', more:'more', habits: me().role === 'parent' ? 'more' : 'mprog', day:'mcal', week:'mcal', year:'mcal', blk:'mcal', review:'mprog', school:'mprog', reflect:'mprog', sounds:'more', sharing:'more', callink:'more', focus:'mfocus', report:'mrep', reminders:'more', bar:'more'}[route.args[0]] || 'me') : route.page === 'lsc' && !route.args[0] && window.LSC && LSC.isLSC() ? 'home' : route.page === 'adv' && window.ADV && ADV.isAdv() ? ({plan:'advplan', reports:'advrep', comments:'advcmt'}[route.args[0]] || 'adv') : route.page === 'board' && window.ADV && ADV.isAdv() ? 'advrep' : route.page === 'teach' && me().role === 'tutor' ? ({sra:'tsra', fu:'tsra', report:'trep', cal:'tcal', avail:'tcal', master:'tcal'}[route.args[0]] || 'teach') : {student:'students', bank:'business', trk:'lsc', set:'settings', person:'settings', new:'home', edithome:'home', biz:'business', perf:'reports', rep:'reports', srafig:'reports', fu:'reports', teach:'teach', tutors:'tutors', bookings:'tutors', reqs:'tutors', sessions:'tutors', confirm:'tutors', clashes:'tutors', content:'tutors', mara:'tutors', losses:'tutors', settle:'tutors', tmoney:'tutors', kpib:'tutors', master:'tutors', groups:'tutors', schoolcal:'tutors', calendar:'calendar', says:'tutors', more:'more', welcome: ['tutor'].includes(me().role) ? 'teach' : ['student','parent'].includes(me().role) ? 'me' : 'home'}[route.page] || route.page;
   LHQNav.section(sec);
   const m = $('main');
@@ -958,6 +961,7 @@ function attention(list){
       W.q.forEach(x => out.push({w:-1, g:'payq', s:{name:`${x.tutor} asked about their payslip`}, href:`#pay/${encodeURIComponent(x.tutor)}/${x.m}`, ico:'msg', col:'--am', sub:`“${x.note}”`, btn:['Answer', `#pay/${encodeURIComponent(x.tutor)}/${x.m}`]})); }
   }
   if(window.BDO){ if(isDir()) BDO.loadSp(); BDO.bdoAttention().concat(BDO.probAttention()).forEach(x => out.push({w:-1, s:{name:x.t}, href:x.href, ico:'clock', col:'--am', sub:x.sub})); }
+  if(window.HOWUI) HOWUI.attention().forEach(x => out.push(x));   // D4: staff who haven't read How LHQ works after a week
   if(window.TODAY) TODAY.leaveWaiting().forEach(x => out.push({w:-2, job:'leave' + x.id, s:{name:`Leave to approve · ${x.byN}`}, href:'#calendar/day/' + x.d, ico:'clock', col:'--am', sub:`${nice(x.d)}${x.d2 && x.d2 !== x.d ? ' – ' + nice(x.d2) : ''}${x.t && x.t !== 'Away' ? ' · ' + x.t : ''}`, btn:['Decide', '#everyone/' + x.d]}));
   if(window.TEAM && isDir() && (!window.GATE || GATE.on('team', me()))) TEAM.needs().forEach(({p, d}) => out.push({w:-2, s:{name:`${d.n} · ${first(p.name)}`}, href:'#team/' + p.id, ico:'clock', col:'--rd', sub:d.sub, btn: p.away && p.give.length ? ['Reassign', '#team'] : ['Open', '#team/' + p.id]}));
   if(window.MARA2) MARA2.needs().forEach(x => out.push(x));
@@ -1482,6 +1486,9 @@ P.losses = () => goTo('#owed');
 P.settle = () => goTo('#owed');
 P.tmoney = () => goTo('#owed/money');
 P.owed = (tab) => LOSSUI.owedPage(tab);
+P.how = n => window.HOWUI ? HOWUI.page(n) : '';
+P.ask = () => window.HOWUI ? HOWUI.askPage() : '';
+P.who = () => window.HOWUI ? HOWUI.whoPage() : '';
 P.kpib = (sub) => KPIX.bonusPage(sub);
 P.content = (a, b) => CONTENTUI.route(a, b);
 P.team = (id) => TEAM.page(id);
@@ -2035,7 +2042,7 @@ P.rep = (kind, arg) => PERF.page(kind, arg);
 const SETG = {'My account': 'user', 'People': 'users', 'Teaching': 'list', 'Money': 'cash', 'Messages': 'msg', 'Set-up': 'key'};   // the 6 groups (Mockup 50): name → the Hub's icon
 const SETS = [
   ['My account', [['account','user','My account'],['appearance','layout','Appearance'],['notifications','bell','Notifications'],['bdays','user','Birthdays', () => staffRole()],['help','help','Help'],['problem','alert','Report a problem']]],
-  ['People', [['people','users','People & access', () => isDir() || can('tutors')],['menus','users','Menus & quick actions', isDir],['pagecards','layout','Cards on pages', isDir],['who','users','Who does what', isDir],['tutorinfo','users','Tutors\' contacts', () => isDir() || can('tutors') || can('msgs')],['tsees','user','What tutors see', isDir],['gsprog','users','Getting started', () => isDir() || can('tutors') || can('lsc') || can('tcoord')],['enrol','link','Student checklist', () => isDir() || can('quotes') || can('students') || can('bdo')],['referrals','users','Referrals', isDir]]],
+  ['People', [['people','users','People & access', () => isDir() || can('tutors')],['menus','users','Menus & quick actions', isDir],['pagecards','layout','Cards on pages', isDir],['who','users','Who does what', isDir],['how','list','How LHQ works', isDir],['ask','users','Who to ask', isDir],['tutorinfo','users','Tutors\' contacts', () => isDir() || can('tutors') || can('msgs')],['tsees','user','What tutors see', isDir],['gsprog','users','Getting started', () => isDir() || can('tutors') || can('lsc') || can('tcoord')],['enrol','link','Student checklist', () => isDir() || can('quotes') || can('students') || can('bdo')],['referrals','users','Referrals', isDir]]],
   ['Teaching', [['teachset','list','Teaching', isDir],['syl','list','Syllabuses', () => isDir() || can('content')],['sraset','list','SRAs and ARS', isDir],['trkset','list','Trackers', isDir],['exams','list','Exams', isDir],['kpi','users','Tutor KPIs', isDir],['obscrit','list','Observations', isDir],['timetables','clock','Timetables', isDir],['lsset','list','Learn & Study', () => isDir() || can('lsc') || can('tcoord')],['lessons','help','How it works', isDir],['content','list','Content', () => isDir() || can('content')],['maraset','list','Marathon', isDir]]],
   ['Money', [['payments','cash','Payments & due dates', isDir],['tpay','cash','Tutor pay', isDir],['losses','clock','Sessions and losses', isDir],['res','list','Resources', isDir]]],
   ['Messages', [['messages','msg','Messages', () => can('msgs')],['lists','list','Lists', () => can('msgs')],['sending','wa','Email & WhatsApp', () => isDir() || can('quotes') || can('receipts') || can('msgs')],['wsum','list','Weekly summary', isDir]]],
@@ -2175,6 +2182,8 @@ S.pagecards = () => window.PLUSUI ? PLUSUI.cardsPage() : '<p class="sec-p">Loadi
 S.menus = () => window.PLUSUI ? PLUSUI.setPage(route.args[1]) : '<p class="sec-p">Loading…</p>';
 S.res = () => window.RESUI ? RESUI.resPage(route.args[1]) : '<p class="sec-p">Loading…</p>';
 S.lessons = () => window.RESUI ? RESUI.lessonsPage(route.args[1]) : '<p class="sec-p">Loading…</p>';
+S.how = () => window.HOWUI ? HOWUI.setPage(route.args[1]) : '';
+S.ask = () => window.HOWUI ? HOWUI.askSet(route.args[1]) : '';
 S.progs = () => window.PGMUI ? PGMUI.page(route.args[1]) : '<p class="sec-p">Loading…</p>';
 /* Years we teach: switches that keep the "Year and level" list in Lists in step; custom lines there stay */
 S.sandbox = () => window.SBX ? SBX.page() : '';

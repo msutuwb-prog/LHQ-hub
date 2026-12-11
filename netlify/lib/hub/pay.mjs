@@ -141,6 +141,7 @@ export async function handle(req, context) {
     if (req.method === "GET" && path === "paid") return await (await import("./features.mjs")).paidGet(req, me);
     if (req.method === "POST" && path === "paid") return await (await import("./features.mjs")).paidPost(req, me);
     if (req.method === "POST" && path === "resadm") return await (await import("./res.mjs")).admPost(req, me);
+    if (req.method === "GET" && path === "ask") return await (await import("./ask.mjs")).askGet(req, me);
     if (req.method === "GET" && path === "sylt") return await (await import("./res.mjs")).sylTopics(req, me);
     if (req.method === "GET" && path === "inv") return await (await import("./join.mjs")).invGet(me);
     if (req.method === "GET" && path === "strk") return await (await import("./join.mjs")).strkGet(me);

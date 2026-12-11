@@ -458,6 +458,7 @@ window.FAM = (function(){
       <a class="it" href="#settings"><span class="t"><b>My account</b></span><span class="chev">›</span></a>
       ${window.PROF ? `<a class="it" href="#me/profile"><span class="t"><b>${isParent() ? 'Details LHQ needs' : 'My profile'}</b></span><span class="chev">›</span></a>` : ''}
       <a class="it" href="#me/exams"><span class="t"><b>${isParent() ? 'Exams' : 'My exams'}</b></span><span class="chev">›</span></a>
+      <a class="it" href="#ask"><span class="t"><b>Who to ask</b><small>The right person at LHQ for each question</small></span><span class="chev">›</span></a>
       ${window.FLSS ? `<a class="it" href="#me/how"><span class="t"><b>How it works</b><small>The LHQ Learn & Study System in short cards</small></span><span class="chev">›</span></a>` : ''}
       ${window.FLSS && ((kid() || {}).res || []).length ? `<a class="it" href="#me/res"><span class="t"><b>Resources</b><small>Study guides, Review Packs and more</small></span><span class="chev">›</span></a>` : ''}
       ${window.FLSS && isTrk() ? `<a class="it" href="#me/mysubs"><span class="t"><b>My subjects</b><small>${esc(((kid() || {}).prof || {}).progL || '')} · ${(((kid() || {}).prof || {}).subs || []).length} subjects</small></span><span class="chev">›</span></a>` : ''}

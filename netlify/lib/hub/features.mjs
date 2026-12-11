@@ -96,7 +96,8 @@ export async function helpGet(req, me) {
     const C = H.content(c), since = Date.now() - 30 * 864e5, all = u.searchParams.get("prog") === "all";
     out.prog = (await getPeople()).filter(p => p && p.active !== false && p.role !== "director" && (all || (p.added || 0) >= since) && (isDirector(me) || can(me, "tutors") || ["student", "parent"].includes(p.role))).map(p => {
       const k = H.kindOf(p), m = M[p.id] || {}, st = H.stepsFor(C, k).filter(x => H.isOn(C, k, "steps") || x.k === "welcome"), done = st.filter(x => (m.gs || {})[x.k] || (x.k === "welcome" && m.ack));
-      return { id: p.id, name: p.name, role: p.role, kind: k, added: p.added || 0, seen: p.seen || 0, status: p.status || "", steps: st.length, done: done.length, ack: m.ack || null, v: H.version(C, k), acc: H.ACCEPT.includes(k) }; }).sort((a, b) => b.added - a.added);
+      const hw = H.howFor ? H.howFor(C, k) : [], hr = m.how || {}, howN = hw.filter(c0 => hr[c0.id]).length, howUp = hw.filter(c0 => hr[c0.id] && hr[c0.id] !== H.hashOf(c0)).length;
+      return { id: p.id, name: p.name, role: p.role, kind: k, added: p.added || 0, seen: p.seen || 0, status: p.status || "", steps: st.length, done: done.length, ack: m.ack || null, v: H.version(C, k), acc: H.ACCEPT.includes(k), how: hw.length ? { n: hw.length, read: howN, up: howUp } : null }; }).sort((a, b) => b.added - a.added);
   }
   return json(out);
 }
@@ -110,6 +111,11 @@ export async function helpPost(req, me) {
     return json({ ok: true, ack: { v, at: now } });
   }
   if (b.action === "later") { const c = (await store().get("kv/lhq_help", { type: "json" })) || {}, v = H.version(H.content(c), H.kindOf(me)); await meWrite(m => { m.later = { v, at: now }; }); return json({ ok: true }); }
+  if (b.action === "howread") {   // How LHQ works (D4): the cards read, each with its fingerprint (a changed card shows Updated)
+    const h = {}; Object.entries(b.h || {}).slice(0, 40).forEach(([k, v]) => { h[txt(k, 20)] = txt(v, 20); });
+    await meWrite(m => { m.how = Object.assign({}, m.how, h); if (b.all) { m.gs = Object.assign({}, m.gs); if (!m.gs.howlhq) m.gs.howlhq = now; } });
+    return json({ ok: true });
+  }
   if (b.action === "gs") {   // a Getting started step done (or the card hidden)
     const k = txt(b.k, 20); if (!(k in H.STEP) && k !== "hide") return fail("Which step?");
     await meWrite(m => { m.gs = Object.assign({}, m.gs); if (!m.gs[k]) m.gs[k] = now; });

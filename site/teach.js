@@ -60,6 +60,8 @@ window.TUT = (function(){
 .t-slg{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;padding:10px 0 2px}.t-slg.now{color:var(--rd)}.t-slg.watch{color:var(--am)}
 .t-tl{color:var(--am);font-weight:800}.t-tl.lt{color:var(--brand)}
 .t-told{background:var(--am-bg);color:var(--am);border-radius:12px;padding:9px 12px;margin-bottom:10px;font-weight:700;font-size:13px}
+.t-fact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}.t-fact div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}.t-fact small{display:block;color:var(--muted);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}.t-fact b{font-size:20px;color:var(--brand)}.t-fact em{display:block;font-style:normal;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.t-add{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.t-add .btn{border-style:dashed}
 .t-banner{display:flex;gap:12px;align-items:center;background:var(--am-bg);color:var(--am);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-weight:700;font-size:13.5px;text-decoration:none}
 .t-banner b{display:block;color:var(--ink)}.t-banner.ok{background:var(--ok-bg);color:var(--ok)}
 .t-warn{background:var(--am-bg);color:var(--am);border-radius:12px;padding:12px;font-weight:700;font-size:13.5px;margin:0 0 12px}
@@ -626,7 +628,7 @@ window.TUT = (function(){
       (ed ? '' : todayBlock() + monthBlock() + (window.TC ? TC.tutorBlock() : '') + (window.PROF ? PROF.tutorTodo(data.prof) : '') + answersBlock() + toldBlock() + slipBlock() + noticesBlock() + clashesBlock() + comingBlock()) + cardsBlock() + (ed ? '' : saysBlock() + reqsBlock() + `
       <div class="h2">Logged today <em>${L.length}</em></div>${timeline(L)}
       ${G.length ? `<div class="h2">Still to log <em>${G.length}</em></div>${gapCard(G)}` : ''}
-      <div class="card">${[['#teach/cal','clock','Calendar','Your week from your tuition cards · clashes · times you can\'t teach'],['#teach/students','users','My students','Sessions had and remaining, make-ups'],['#teach/sra','restore','SRA tracker','Give, collect and print · next 7 days · by student'],['#exams','list','Exam timetable','Every Cambridge paper and its date'],...(data && data.kpiOn ? [['#teach/perf','rep','My performance','Your KPIs · Week and Month']] : []),['#teach/pay','cash','My pay','Payslips to check and sign'],['#teach/content','list','My content','Guides, SRAs and more to write · reviews'],['#teach/profile','user','My profile','Details, availability, qualifications'],['#teach/classes','users','Classes',`${(data.classes || []).length} official class${(data.classes || []).length === 1 ? '' : 'es'}`]].concat(tutorRole() ? [] : [['#teach/report','list','Daily report', rep ? 'Sent today' : 'Due before you leave']]).map(([h, i, b, s]) => `<a class="it" href="${h}"><span class="ico">${ic(i,18)}</span><span class="t"><b>${b}</b><small>${s}</small></span><span class="chev">${ic('chev',16,2)}</span></a>`).join('')}</div>`);
+      <div class="card">${[['#teach/cal','clock','Calendar','Your week from your tuition cards · clashes · times you can\'t teach'],['#teach/students','users','My students','Sessions had and remaining, make-ups'],['#teach/sra','restore','SRA tracker','Give, collect and print · next 7 days · by student'],['#exams','list','Exam timetable','Every Cambridge paper and its date'],...(data && data.kpiOn ? [['#teach/perf','rep','My performance','Your KPIs · Week and Month']] : []),['#teach/pay','cash','My pay','Payslips to check and sign'],['#teach/content','list','My content','Guides, SRAs and more to write · reviews'],['#teach/profile','user','My profile','Details, availability, qualifications'],['#teach/classes','users','Classes',`${(data.classes || []).length} official class${(data.classes || []).length === 1 ? '' : 'es'}`],['#how','list','How LHQ works','What LHQ expects of you, and what to expect from LHQ'],['#ask','users','Who to ask','The right person for each question']].concat(tutorRole() ? [] : [['#teach/report','list','Daily report', rep ? 'Sent today' : 'Due before you leave']]).map(([h, i, b, s]) => `<a class="it" href="${h}"><span class="ico">${ic(i,18)}</span><span class="t"><b>${b}</b><small>${s}</small></span><span class="chev">${ic('chev',16,2)}</span></a>`).join('')}</div>`);
   }
 
   /* students and a student's page */
@@ -1092,25 +1094,32 @@ window.TUT = (function(){
   /* ---------- the daily report ---------- */
   function reportPage(){
     const t = today(), rep = todayRep(), G = gaps(), L = dayLogs(t);
-    if(!rform) rform = rep && !rep._edit ? JSON.parse(JSON.stringify(Object.assign({req: [], flag: null, comment: '', rate: 0}, rep))) : {req: [{item:'', qty:'1', by:'', for:''}], flag: {st:'', why: [], text:''}, comment: '', rate: 0};
+    if(!rform) rform = rep && !rep._edit ? JSON.parse(JSON.stringify(Object.assign({req: [], flag: null, comment: '', rate: 0}, rep))) : {req: [], flag: {st:'', why: [], text:''}, comment: '', rate: 0};
     const f = rform; f.flag = f.flag || {st:'', why: [], text:''}; const ro = rep && !f.change;
     const seen = new Set(); let h = 0; live().filter(e => e.ty === 's' && e.d === t && taught(e.a)).forEach(e => { const g = e.grp || e.id; if(seen.has(g)) return; seen.add(g); h += hoursOf(e); });
     const S = [...new Map(items().map(it => [stuOf(it.k), it.st])).entries()];
     const dis = ro ? 'disabled' : '';
-    return (tutorRole() ? '' : backHome()) + head('Daily report', `${WEEKDAY[HD.parseISO(t).getDay()]} ${nice(t)} · one page`) +
+    return (tutorRole() ? '' : backHome()) + head('Daily report', `${WEEKDAY[HD.parseISO(t).getDay()]} ${nice(t)} · about a minute`) +
       (rep ? `<div class="t-banner ok"><span><b>Sent at ${hm(rep.sent)}</b>${ro ? 'LHQ has it. You can change it and send it again.' : 'Sending again replaces the report LHQ has.'}</span></div>` : '') + `
-      <div class="h2">Today so far <em>${Math.round(h * 10) / 10} h taught</em></div>${timeline(L, false)}${gapCard(G)}
-      <div class="card pad"><div class="cap">Requisition <small style="text-transform:none;letter-spacing:0">· items you need from LHQ</small></div>
+      ${(() => { /* D4 (Mockup 53): what the Hub already knows about today, instead of asking */
+        const D = live().filter(e => e.d === t), ses = D.filter(e => e.ty === 's' && taught(e.a)), stu = [...new Set(ses.map(e => short(e.st)))], fin = [...new Set(ses.flatMap(e => e.fin || []))];
+        const gv = D.filter(e => e.ty === 'g').length, mk0 = live().filter(e => e.ty === 'r' && e.v === 2 && e.d === t).length, mu = (data.makeups || []).filter(m => m.at && new Date(m.at + 7200000).toISOString().slice(0, 10) === t);
+        const fc = (l, v, s0) => `<div><small>${l}</small><b>${v}</b>${s0 ? `<em>${esc(s0)}</em>` : ''}</div>`;
+        return `<div class="h2">From the Hub <em>filled in</em></div><div class="t-fact">${fc('Sessions', new Set(ses.map(e => e.grp || e.id)).size, `${Math.round(h * 10) / 10} h${stu.length ? ' · ' + stu.slice(0, 4).join(', ') + (stu.length > 4 ? ' …' : '') : ''}`)}${fc('Topics finished', fin.length, fin.slice(0, 2).join(' · '))}${fc('SRAs', `${gv} given`, `${mk0} marked`)}${fc('Make-ups', `${mu.length} booked`, mu.slice(0, 2).map(m => short(m.st) + ' · ' + nice(m.d)).join(', '))}</div>`; })()}
+      ${gapCard(G)}
+      <details class="card" style="padding:0"><summary class="it" style="cursor:pointer"><span class="t"><b>Today's logs · ${L.length}</b><small>Each session, SRA and mark you logged</small></span></summary><div style="padding:0 8px 8px">${timeline(L, false)}</div></details>
+      <div class="card pad"><label class="f"><span>Anything LHQ should know?</span><textarea class="in" data-tin="comment" style="min-height:0;height:84px" placeholder="How the day went, a student you are worried about, what you need" ${dis}>${esc(f.comment)}</textarea></label>
+        <div class="cap">How was today? <small style="text-transform:none;letter-spacing:0">· optional</small></div>${one('rate', [1,2,3,4,5].map(n => [n, n]), f.rate || '', 'g5')}<p class="note">1 = a hard day · 5 = a great day</p></div>
+      ${ro || (f.req.length && f.flag.st) ? '' : `<div class="t-add">${f.req.length ? '' : '<button type="button" class="btn" data-taddreq>+ Ask LHQ for something</button>'}${f.flag.st || f.showFlag ? '' : '<button type="button" class="btn" data-tflagshow>+ Flag a student</button>'}</div>`}
+      ${f.req.length || ro ? `<div class="card pad"><div class="cap">Requisition <small style="text-transform:none;letter-spacing:0">· items you need from LHQ</small></div>
         ${f.req.map((q, i) => `<div class="t-req"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:13px">Item ${i + 1}</b>${ro ? '' : `<button class="t-x" type="button" aria-label="Remove item ${i + 1}" data-trmreq="${i}">×</button>`}</div>
           <label class="f"><span>What do you need?</span><input class="in" data-tin="req.${i}.item" value="${esc(q.item)}" placeholder="e.g. 10 copies of the Algebra Review 2 SRA" ${dis}></label>
           <div class="r2"><label class="f" style="margin:0"><span>How many</span><input class="in" inputmode="numeric" data-tin="req.${i}.qty" value="${esc(q.qty)}" ${dis}></label><label class="f" style="margin:0"><span>Needed by</span><input class="in" type="date" data-tin="req.${i}.by" value="${esc(q.by)}" min="${t}" ${dis}></label></div>
           <label class="f" style="margin:10px 0 0"><span>For (optional)</span><select class="in" data-tin="req.${i}.for" ${dis}><option value="">General</option>${S.map(([k, n]) => `<option value="${esc(k)}" ${q.for === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>`).join('') || (ro ? '<p class="empty" style="margin:0">Nothing requested.</p>' : '')}
-        ${ro ? '' : `<button class="btn full" type="button" data-taddreq>${ic('plus',14,2.4)} Add an item</button>`}</div>
-      <div class="card pad"><div class="cap">Flag a student <small style="text-transform:none;letter-spacing:0">· LHQ only · optional</small></div>
+        ${ro ? '' : `<button class="btn full" type="button" data-taddreq>${ic('plus',14,2.4)} Add an item</button>`}</div>` : ''}
+      ${f.flag.st || f.showFlag || (ro && f.flag.st) ? `<div class="card pad"><div class="cap">Flag a student <small style="text-transform:none;letter-spacing:0">· LHQ only · optional</small></div>
         <select class="in" data-tflag aria-label="Student to flag" ${dis}><option value="">Nobody to flag</option>${S.map(([k, n]) => `<option value="${esc(k)}" ${f.flag.st === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
-        ${f.flag.st ? `<div class="t-opts g2" style="margin-top:10px">${['Struggling','Not engaged','Absent again','Other'].map(w => tick('why:' + w, f.flag.why.includes(w), w)).join('')}</div><textarea class="in" style="margin-top:10px;min-height:0;height:72px" data-tin="flag.text" placeholder="${f.flag.why.includes('Other') ? 'Say what it is' : 'A few words (optional)'}" ${dis}>${esc(f.flag.text)}</textarea>` : ''}</div>
-      <div class="card pad"><label class="f"><span>Overall comment</span><textarea class="in" data-tin="comment" style="min-height:0;height:84px" placeholder="How the day went, anything LHQ should know" ${dis}>${esc(f.comment)}</textarea></label>
-        <div class="cap">How was today? <small style="text-transform:none;letter-spacing:0">· optional</small></div>${one('rate', [1,2,3,4,5].map(n => [n, n]), f.rate || '', 'g5')}<p class="note">1 = a hard day · 5 = a great day</p></div>
+        ${f.flag.st ? `<div class="t-opts g2" style="margin-top:10px">${['Struggling','Not engaged','Absent again','Other'].map(w => tick('why:' + w, f.flag.why.includes(w), w)).join('')}</div><textarea class="in" style="margin-top:10px;min-height:0;height:72px" data-tin="flag.text" placeholder="${f.flag.why.includes('Other') ? 'Say what it is' : 'A few words (optional)'}" ${dis}>${esc(f.flag.text)}</textarea>` : ''}</div>` : ''}
       ${!ro && window.COMMS ? COMMS.box('trep', ['Log a session','SRA tracker','Calendar','Report','My pay','Somewhere else']) : ''}
       ${ro ? `<button class="btn full" type="button" data-trchange>Change and send again</button>`
         : f.warn ? `<div class="t-warn">${G.length} thing${G.length > 1 ? 's' : ''} still to log. Sessions that aren't logged count as not taught.<div class="acts"><button class="btn" type="button" data-trnowarn>Go back</button><button class="btn n" type="button" data-trsend="force">Send anyway</button></div></div>`
@@ -1294,6 +1303,7 @@ window.TUT = (function(){
     on('[data-twpick]', el => { const v = el.dataset.twpick, w = pendingWa().find(x => x.id === v); wform = w ? fromPending(w) : {pend:'new', key:'', keys:[], ids:{}, tp:[], d:today(), mx:'', marks:{}, abs:{}, open:false, q:''}; render(); });
     const fl = document.querySelector('#main [data-tflag]'); if(fl) fl.onchange = () => { f.flag = {st: fl.value, why: [], text: ''}; render(); };
     on('[data-taddreq]', () => { f.req.push({item:'', qty:'1', by:'', for:''}); render(); });
+    on('[data-tflagshow]', () => { f.showFlag = 1; render(); });
     on('[data-trmreq]', el => { f.req.splice(+el.dataset.trmreq, 1); render(); });
     on('[data-trsend]', el => sendReport(el.dataset.trsend === 'force'));
     on('[data-trnowarn]', () => { f.warn = 0; render(); });

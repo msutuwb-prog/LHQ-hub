@@ -3,11 +3,12 @@
    This file holds LHQ's own text and the plain functions; the Director's edits are saved in the Hub (kv lhq_help) and
    replace a section here. Fill-ins in {braces} always show the current Settings. Shared by the page and the server. */
 (function(root){
-  const KINDS = [['student', 'Students'], ['parent', 'Parents'], ['tutor', 'Tutors'], ['admin', 'Admin'], ['accountant', 'Accountant'], ['tc', 'Tuition Coordinator'], ['lsc', 'L&S Coordinator'], ['bdo', 'BDO'], ['advisor', 'Advisor'], ['director', 'Director']];
+  const KINDS = [['student', 'Students'], ['parent', 'Parents'], ['tutor', 'Tutors'], ['admin', 'Admin'], ['accountant', 'Accountant'], ['tc', 'Tuition Coordinator'], ['lsc', 'L&S Coordinator'], ['bdo', 'BDO'], ['content', 'Content Coordinator'], ['advisor', 'Advisor'], ['director', 'Director']];
   const ACCEPT = ['student', 'parent'];   // these tick "I understand my part"; staff are shown it
   const kindOf = p => { p = p || {}; const P = p.perms || [];
     if(p.role === 'director') return 'director'; if(['tutor', 'student', 'parent'].includes(p.role)) return p.role;
     if(P.includes('lsc')) return 'lsc'; if(P.includes('tcoord')) return 'tc'; if(P.includes('advisor')) return 'advisor';
+    if(P.includes('content') && !P.includes('quotes') && !P.includes('receipts')) return 'content';
     if(P.includes('acct')) return 'accountant'; if(p.role === 'bdo' || (P.includes('bdo') && !P.includes('quotes') && !P.includes('receipts'))) return 'bdo'; return 'admin'; };
 
   /* ---------- LHQ's text ---------- */
@@ -32,7 +33,8 @@
     lsc: {v: 1, items: ['Take each new student through Welcome to LHQ in their first session', 'Check in with each student every 2 weeks; weekly when slipping', 'Log every session with a student, with next steps', 'Check reports, SRAs and study plans are kept up', 'Suggest help changes where families get stuck'].map(t => ({t}))},
     bdo: {v: 1, items: ['Log every enquiry the day it comes in', 'Follow up on the date you set', 'Send your weekly report', 'Keep partner and school visits up to date'].map(t => ({t}))},
     advisor: {v: 1, items: ['Read the figures each month', 'Comment on any figure; the Director replies'].map(t => ({t}))},
-    director: {v: 1, items: ['Decide what waits on you', 'Keep Settings and Help up to date', 'Check KPIs and Getting started'].map(t => ({t}))}
+    director: {v: 1, items: ['Decide what waits on you', 'Keep Settings and Help up to date', 'Check KPIs and Getting started'].map(t => ({t}))},
+    content: {v: 1, items: ['Keep the content map current', 'Review each resource against its syllabus before it is used', 'Keep syllabus topic names one name everywhere', 'Follow up tutors who are writing'].map(t => ({t}))}
   };
 
   /* the tour (Mockup 40, approved 9 Dec): it lights up the real menu, one item at a time, then the Edit Home pencil. Each stop is
@@ -78,12 +80,13 @@
     prep: {t: 'Open the latest report', see: /^#me\/report/}, ppay: {t: 'Check your payment dates', see: /^#me\/payments/},
     aquote: {t: 'Make your first quote'}, arcpt: {t: 'Record a payment'}, amoney: {t: 'Open Money in', see: /^#biz\/(in|moneyin)/},
     tcobs: {t: 'Open Tuition', see: /^#tutors/}, llsc: {t: 'Open a student\'s Learn & Study page', see: /^#lsc\/./}, benq: {t: 'Open Enquiries', see: /^#enq/},
-    dhelp: {t: 'Read Help content', see: /^#set\/helped/}
+    dhelp: {t: 'Read Help content', see: /^#set\/helped/},
+    howlhq: {t: 'How LHQ works', go: '#how'}
   };
   /* the tour first, then the Learn and Study System (Mockup 40); staff also choose their Home cards */
-  const SETUP = ['tour', 'welcome', 'push', 'install'], STAFFS = ['tour', 'welcome', 'cards', 'push', 'install'];
+  const SETUP = ['tour', 'welcome', 'push', 'install'], STAFFS = ['tour', 'welcome', 'howlhq', 'cards', 'push', 'install'];
   const STEPS = {student: [...SETUP, 'ssra', 'splan'], parent: [...SETUP, 'prep', 'ppay'], tutor: [...STAFFS, 'tlog', 'tmark'], admin: [...STAFFS, 'aquote', 'arcpt'], accountant: [...STAFFS, 'arcpt', 'amoney'],
-    tc: [...STAFFS, 'tcobs'], lsc: [...STAFFS, 'llsc'], bdo: [...STAFFS, 'benq'], advisor: ['tour', 'welcome'], director: [...STAFFS, 'dhelp']};
+    tc: [...STAFFS, 'tcobs'], lsc: [...STAFFS, 'llsc'], bdo: [...STAFFS, 'benq'], content: [...STAFFS], advisor: ['tour', 'welcome'], director: [...STAFFS, 'dhelp']};
 
   /* page help: key is the address without # (the page, or page/section); for: which accounts ([] = all) */
   const pg = (key, fr, t, what, how, more) => ({id: key + ':' + (fr.join('.') || 'all'), key, for: fr, t, what, how, more: more || ''});
@@ -193,11 +196,62 @@
   const ON = {};   // tour and Getting started shown to each account (on unless switched off)
 
   /* ---------- merging the Director's edits ---------- */
-  const DEF = {sys: SYS, part: PART, tour: TOUR, steps: STEPS, pages: PAGES, faq: FAQ, words: WORDS, on: ON};
+  /* How LHQ works (D4, Mockup 53): short cards for each staff role, what is expected of them and what to expect from LHQ.
+     First drafts from what the Hub expects of each role; the Director edits them in Settings › How LHQ works.
+     kind: 'kpi' shows the tutor KPIs and targets from Settings › Tutor KPIs; 'ask' shows Who to ask. */
+  const c = (id, t, x, kind) => Object.assign({id, t, x}, kind ? {kind} : {});
+  const ASKC = id => c(id, 'Who to ask', 'For each kind of question, the person who answers it. It follows People and access and Who does what, so it is always current.', 'ask');
+  const HOW = {
+    tutor: [
+      c('t1', 'Your week at LHQ', 'Your timetable comes from your students\' tuition cards: Calendar shows it, with any clashes and the times you said you can\'t teach.\n\nEach teaching day: teach, log every session the same day, and send your daily report before you leave.'),
+      c('t2', 'How you are measured', 'These are your KPIs over the last 4 weeks. Below target two weeks running, or several at once, and you are Falling short; one below target and you are Slipping. You see your own figures in My performance when LHQ switches it on.', 'kpi'),
+      c('t3', 'Logging and confirmation', 'Log each session the day it happens: who came, the times, topics finished. The student (or a parent) confirms it happened. If nobody answers, it confirms itself after 48 hours.\n\nIf a family says it wasn\'t right, you answer; LHQ settles it if you can\'t agree. A session that isn\'t logged counts as not taught.'),
+      c('t4', 'ARS and SRAs', '1. Mark a topic finished in the session it is completed: that day is its Learning Day (Review 1).\n2. Give the ARS and SRA at your last session before each review date. Couldn\'t? Move the date and say why.\n3. Mark them the day they come in, or the next day; ARS and SRA scored separately.\n4. Marks falling? Reteach, retest or a take-home sheet.'),
+      c('t5', 'Make-ups', 'A session a student missed is owed. Book the make-up from My students within 7 days; LHQ confirms it, or books one for you. A booked make-up shows on your Calendar.'),
+      c('t6', 'Pay and payslips', 'Your payslip is in the Hub each month, built from your logged sessions. Check it and sign it; if something is wrong, query it there and the accountant answers.'),
+      c('t7', 'What LHQ gives you', 'Printed ARS and SRA packs, guides and supplies: ask in your daily report.\n\nObservations with your scores and a note, a monthly review with 1–2 things to focus on, and a make-up slot when a student misses.'),
+      c('t8', 'Your monthly review', 'Each month the Director writes you a short note and picks 1–2 KPIs to focus on, with a date. Tap Seen so LHQ knows you have read it.'),
+      ASKC('t9')],
+    admin: [
+      c('a1', 'Your day', 'Start with Needs attention on Home and clear it every day. Your Today list shows the jobs for today; tick them as you go.'),
+      c('a2', 'Quotes, invoices and payments', 'Make quotes and invoices from a student\'s page. Record each payment the day it arrives, so families and the accountant see the same balance.'),
+      c('a3', 'Families', 'Tell families of every change: times, tutors, make-ups. Keep student and parent details up to date.'),
+      c('a4', 'Calendar · To decide', 'Disputed sessions, make-ups to confirm, clashes and move requests that are yours in Who does what. Decide them within a day.'),
+      c('a5', 'Today\'s report', 'Before you leave: the Hub fills in the day; you add anything the Director should know.'),
+      ASKC('a6')],
+    accountant: [
+      c('m1', 'Money in and payments', 'Record money in and out the day it happens. Check parents\' “Paid” messages in To check and record the receipt.'),
+      c('m2', 'Balances', 'Enter the day\'s balances for each account. Match the bank statement every month.'),
+      c('m3', 'Tutor pay and payslips', 'Work out tutor pay from the logs each month, prepare the payslips and answer queries.'),
+      c('m4', 'Requisitions', 'Price what tutors ask for; the Director approves; you buy it and record the cost.'),
+      ASKC('m5')],
+    tc: [
+      c('c1', 'Intake and placement', 'From yes to well taught: place each new student with a tutor, approve the plan, check the first week and review at 4 weeks.'),
+      c('c2', 'Tutors\' quality', 'Observe each tutor and review them every month. Check they start and finish on time and that SRAs are given and marked.'),
+      c('c3', 'Calendar · To decide', 'Make-ups, disputes and timetable changes that are yours in Who does what. Decide them within a day.'),
+      c('c4', 'Complaints and end-of-tuition reviews', 'Follow complaints about tutoring to the end, and write the review when tuition ends.'),
+      ASKC('c5')],
+    lsc: [
+      c('l1', 'Getting students started', 'Take each new student through Welcome to LHQ and the Learn & Study system in their first session.'),
+      c('l2', 'Keeping the system', 'Check in with each student every 2 weeks, weekly when slipping. Log every session with next steps.'),
+      c('l3', 'Is it working?', 'Check reports, SRAs and study plans are kept up, and suggest changes where families get stuck.'),
+      ASKC('l4')],
+    bdo: [
+      c('b1', 'Enquiries', 'Log every enquiry the day it comes in, with where they heard about LHQ, and follow up on the date you set.'),
+      c('b2', 'Partners and schools', 'Keep partner and school visits up to date in the Plan.'),
+      c('b3', 'Your week', 'Send your weekly report. Your scorecard shows your figures against the plan.'),
+      ASKC('b4')],
+    content: [
+      c('n1', 'The content map', 'What LHQ teaches and what each resource is: guides, ARS, SRAs, mark schemes. Keep it current as resources are written and reviewed.'),
+      c('n2', 'Syllabuses', 'One name per topic, used everywhere. Edit names in Settings › Syllabuses; link the topics tutors type.'),
+      c('n3', 'Reviews', 'Review each resource against its syllabus objectives before it is used, and send it back with notes when it needs work.'),
+      ASKC('n4')]};
+  TOUR.content = TOUR.content || JSON.parse(JSON.stringify(TOUR.admin || []));
+  const DEF = {sys: SYS, part: PART, tour: TOUR, steps: STEPS, pages: PAGES, faq: FAQ, words: WORDS, on: ON, how: HOW};
   const clone = o => JSON.parse(JSON.stringify(o));
   function content(c){ c = c || {}; const out = clone(DEF);
     if(c.sys) out.sys = c.sys;
-    ['part', 'tour', 'steps', 'on'].forEach(s => Object.assign(out[s], c[s] || {}));
+    ['part', 'tour', 'steps', 'on', 'how'].forEach(s => Object.assign(out[s], c[s] || {}));
     ['pages', 'faq', 'words'].forEach(s => { if(Array.isArray(c[s])) out[s] = c[s]; });
     out.stepT = Object.assign({}, c.stepT || {}); out.sysv = +c.sysv || 0; return out; }
   const version = (C, kind) => ((C.part[kind] || {}).v || 1) + (C.sysv || 0);
@@ -217,13 +271,13 @@
   const FILLS = ['{spacing}', '{reviews}', '{last}', '{secure}', '{cap}', '{excused}', '{late}', '{child}'];
 
   /* a section and key a suggestion or an edit points at; returns the value now in force */
-  const SECS = ['sys', 'part', 'tour', 'steps', 'on', 'pages', 'faq', 'words', 'stepT'];
-  function valueAt(C, sec, key){ if(sec === 'sys') return C.sys; if(['part', 'tour', 'steps', 'on'].includes(sec)) return (C[sec] || {})[key];
+  const SECS = ['sys', 'part', 'tour', 'steps', 'on', 'pages', 'faq', 'words', 'stepT', 'how'];
+  function valueAt(C, sec, key){ if(sec === 'sys') return C.sys; if(['part', 'tour', 'steps', 'on', 'how'].includes(sec)) return (C[sec] || {})[key];
     if(sec === 'stepT') return (C.stepT || {})[key]; return (C[sec] || []).find(x => x.id === key) || null; }
   /* apply an edit to the stored overrides (not the merged content): val null resets to LHQ's text */
   function applyTo(stored, sec, key, val, opt){ const o = clone(stored || {}); opt = opt || {}; const C = content(stored);
     if(sec === 'sys'){ if(val == null) delete o.sys; else o.sys = val; if(opt.ver) o.sysv = (+o.sysv || 0) + 1; return o; }
-    if(['part', 'tour', 'steps', 'on', 'stepT'].includes(sec)){ o[sec] = Object.assign({}, o[sec]);
+    if(['part', 'tour', 'steps', 'on', 'stepT', 'how'].includes(sec)){ o[sec] = Object.assign({}, o[sec]);
       if(val == null) delete o[sec][key]; else { if(sec === 'part'){ const was = (C.part[key] || {}).v || 1; val = Object.assign({}, val, {v: opt.ver ? was + 1 : was}); } o[sec][key] = val; } return o; }
     if(['pages', 'faq', 'words'].includes(sec)){ const L = (Array.isArray(o[sec]) ? o[sec] : C[sec]).slice(), i = L.findIndex(x => x.id === key);
       if(opt.del){ if(i >= 0) L.splice(i, 1); } else if(val){ const v = Object.assign({}, val, {id: key}); if(i >= 0) L[i] = v; else L.push(v); }
@@ -231,7 +285,10 @@
       return o; }
     return o; }
 
-  const api = {KINDS, ACCEPT, kindOf, STEP, SETUP, TIPS, PINS, tipsFor, DEF, content, version, isOn, pageFor, faqFor, stepsFor, fill, FILLS, SECS, valueAt, applyTo, and};
+  /* a card's fingerprint: read cards whose text changed since show "Updated" */
+  const hashOf = c => { const t = JSON.stringify([c.t, c.x, c.kind || '']); let h = 0; for(let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+  const howFor = (C, kind) => ((C.how || {})[kind] || []).filter(c => c && c.t);
+  const api = {KINDS, hashOf, howFor, ACCEPT, kindOf, STEP, SETUP, TIPS, PINS, tipsFor, DEF, content, version, isOn, pageFor, faqFor, stepsFor, fill, FILLS, SECS, valueAt, applyTo, and};
   if(typeof module !== 'undefined' && module.exports) module.exports = api;
   root.HELP = api;
 })(typeof window !== 'undefined' ? window : globalThis);
