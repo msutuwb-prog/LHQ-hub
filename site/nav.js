@@ -5,6 +5,9 @@
   const P = {home:'<path d="M4 11l8-7 8 7v9H4z"/>', students:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 3-6 6-6s6 2.5 6 6"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14c2 .8 3 3 3 6"/>',
     docs:'<path d="M8 3h8l4 4v12H8z"/><path d="M16 3v4h4"/><path d="M4 7v14h12"/>', reports:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', tsra:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/>', trep:'<path d="M8 3h8l4 4v14H4V3z"/><path d="M8 12h8M8 16h5"/>', teach:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9"/><path d="M21 7v6"/>', business:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/>',
     settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>', plus:'<path d="M12 5v14M5 12h14"/>', adv:'<path d="M4 11l8-7 8 7v9H4z"/>', advplan:'<path d="M3 20h18M6 16v-5M11 16V8M16 16v-9"/>', advrep:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>', advcmt:'<path d="M4 5h16v11H9l-5 4z"/>', lsc:'<path d="M4 19V6l8-3 8 3v13"/><path d="M9 21v-6h6v6"/>', strk:'<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',res:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>',pgm:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/>',trk:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M4 9h16M9 4v17"/>', activity:'<path d="M3 12h4l2-6 4 12 2-6h6"/>', me:'<path d="M4 11l8-7 8 7v9H4z"/>', mprac:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', mcal:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', mprog:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', mfocus:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>', mrep:'<path d="M8 3h8l4 4v14H4V3z"/><path d="M8 12h8M8 16h5"/>', mpay:'<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/>', more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>', tutors:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', tcal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', tc:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>'};
+  Object.assign(P, {enq: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>', ptn: P.students, cnt: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', syl: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    paid: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', school: '<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5M12 9v2"/>', box: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>'});
+  const icK = k => window.MENUS && MENUS.PAGES[k] ? MENUS.PAGES[k][2] : k;
   const ic = (n, s = 20, w = 1.8) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${P[n] || P.students}</svg>`;
   const ALL = [['home','Home','index.html#home'],['students','Students','index.html#students'],['docs','Documents','index.html#docs'],['business','Business','index.html#biz'],['reports','Reports','index.html#reports'],['settings','Settings','index.html#settings']];
   /* Business shows for the Director, and for an admin given spending or profit and loss */
@@ -25,7 +28,14 @@
   const lean = () => who().view !== 'full';
   /* every place a member of staff can open from the menu, in menu order */
   const HOME = ['home','Home','index.html#home'];
-  const pool = () => { const m = who(), L = [];
+  /* a fixed menu per staff role (Mockup 50): MENUS decides; the Director's own menu stays as it was */
+  const setts = () => { try{ return (typeof settingsKV === 'function' ? settingsKV() : null) || JSON.parse(localStorage.getItem('lhq_settings') || 'null') || {}; }catch(e){ return {}; } };
+  const okPage = k => k !== 'business' || bizOK();
+  const roleMenu = () => { const m = who(); return window.MENUS && m.role !== 'director' && m.role !== 'tutor' && !(m.perms || []).includes('advisor') ? MENUS.menuFor(m, setts(), okPage) : null; };
+  const asItem = k => { const p = MENUS.PAGES[k]; return [k, p[0], 'index.html' + p[1]]; };
+  const pool = () => { const R = roleMenu(); if(R) return (R.teach ? [['teach','Teaching','index.html#teach']] : []).concat(R.bar.map(asItem), R.more.map(asItem), [['settings','Settings','index.html#settings']]);
+    return pool0(); };
+  const pool0 = () => { const m = who(), L = [];
     if(m.tutor) L.push(['teach','Teaching','index.html#teach']);
     L.push(['students','Students','index.html#students'], ['docs','Documents','index.html#docs']);
     if(bizOK()) L.push(['business','Business','index.html#biz']);
@@ -42,7 +52,7 @@
   const DEF = () => (who().perms || []).includes('lsc') && who().role !== 'director' ? ['trk', 'students', 'calendar'] : (who().perms || []).includes('tcoord') && who().role !== 'director' ? ['tc', 'students', 'calendar'] : ['students', 'docs', bizOK() ? 'business' : 'reports'];
   /* the 3 places after Home in the bar and sidebar */
   /* fixed per role (Batch A3, decided 9 Dec): everyone in a role sees the same menu, so the tour, help and training match */
-  const chosenKeys = () => { const P = pool().map(x => x[0]); return DEF().filter(k => P.includes(k)).slice(0, 3); };
+  const chosenKeys = () => { const R = roleMenu(); if(R) return (R.teach ? ['teach'] : []).concat(R.bar).slice(0, 3); const P = pool().map(x => x[0]); return DEF().filter(k => P.includes(k)).slice(0, 3); };
   const chosen = () => { const P = pool(); return chosenKeys().map(k => P.find(x => x[0] === k)); };
   /* the rest, under More */
   const moreItems = () => { const c = chosenKeys(); return pool().filter(x => !c.includes(x[0])); };
@@ -60,8 +70,8 @@
     const side = document.getElementById('hnSide'), bar = document.getElementById('hnBar');
     if(side) side.innerHTML = `<a class="hn-logo" href="index.html#${{tutor:'teach', student:'me', parent:'me'}[who().role] || 'home'}"><img class="lhq-logo" src="${logo}" alt="LHQ Learning Solutions"></a>
       ${['tutor','student','parent'].includes(who().role) ? '' : `<a class="hn-new" data-nk="new" href="index.html#new">${ic('plus',18,2.4)}<span>New</span></a>`}
-      ${(SL => SL.map(([k,l,h]) => `<a class="hn-i ${onKey(SL)===k?'on':''}" data-nk="${k}" href="${h}">${ic(l === 'Home' ? 'home' : k,20)}<span>${l}</span></a>`).join(''))(sideItems())}`;
-    const BL = items(); if(bar) bar.innerHTML = BL.map(([k,l,h]) => `<a class="${onKey(BL)===k?'on':''}" data-nk="${k}" href="${h}">${ic(l === 'Home' ? 'home' : k,22)}<span class="hn-l">${l}</span></a>`).join('');
+      ${(SL => SL.map(([k,l,h]) => `<a class="hn-i ${onKey(SL)===k?'on':''}" data-nk="${k}" href="${h}">${ic(l === 'Home' ? 'home' : icK(k),20)}<span>${l}</span></a>`).join(''))(sideItems())}`;
+    const BL = items(); if(bar) bar.innerHTML = BL.map(([k,l,h]) => `<a class="${onKey(BL)===k?'on':''}" data-nk="${k}" href="${h}">${ic(l === 'Home' ? 'home' : icK(k),22)}<span class="hn-l">${l}</span></a>`).join('');
   }
   function mount(section){
     current = section;
@@ -114,5 +124,5 @@
   }
   /* a section opened from the menu starts a fresh trail, so it shows no back link */
   document.addEventListener('click', e => { if(e.target.closest && e.target.closest('#hnSide a, #hnBar a, .hn-top .hn-logo')){ try{ sessionStorage.setItem(TK, '[]'); }catch(err){} } }, true);
-  window.LHQNav = {pageOf, replaceHash, backTo, mount, refresh: () => draw(), layout, setLayout, lean, moreItems, pool, chosenKeys, DEF, section: s => { current = s; draw(); }, ic, visit, back, trail};
+  window.LHQNav = {pageOf, replaceHash, backTo, mount, refresh: () => draw(), layout, setLayout, lean, moreItems, pool, chosenKeys, DEF, section: s => { current = s; draw(); }, ic, icK, roleMenu, visit, back, trail};
 })();

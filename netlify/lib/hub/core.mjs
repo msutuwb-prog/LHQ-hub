@@ -273,6 +273,14 @@ export async function login(req) {
   return json({ token: newToken(p), me: pub(p) });
 }
 
+/* money on documents (D1, 11 Dec): quotes, invoices and receipts reach staff without money access with the amounts taken out,
+   so the Tuition Coordinator, the L&S Coordinator, the BDO and the Content Coordinator never receive them (they keep who,
+   what, the sessions and the dates). Before, this was hidden only on the screen. */
+const MONEY_PERMS = ["quotes", "receipts", "money", "acct", "pl", "spend", "tpay", "advisor"];
+export const moneyOK = me => isDirector(me) || MONEY_PERMS.some(k => can(me, k));
+const MONEY_FIELDS = ["total", "paid", "received", "prevPaid", "discValue", "discType", "balance", "amount", "fee", "plan", "instalments", "bank", "accNo", "payRef", "pd", "pref", "method"];
+export function redactDoc(d, me) { if (!d || !["quote", "invoice", "receipt"].includes(d.type) || moneyOK(me)) return d;
+  const x = Object.assign({}, d, { items: (d.items || []).map(i => ({ desc: i.desc, sessions: i.sessions, days: i.days })), redacted: 1 }); MONEY_FIELDS.forEach(f => delete x[f]); return x; }
 export async function state(req, me) {
   if (!staff(me)) return fail("Only LHQ admin can open documents.", 403);
   const q = new URL(req.url).searchParams, since = Number(q.get("since"));
@@ -281,7 +289,7 @@ export async function state(req, me) {
   const [{ data: idx }, docs, kvs] = await Promise.all([getIndex(), readAll("doc/"), Promise.all(KV_KEYS.map(k => store().get("kv/" + k, { type: "json" })))]);
   const kv = {}; KV_KEYS.forEach((k, i) => { if (kvs[i] != null && (!KV_READ[k] || KV_READ[k](me))) kv[k] = kvs[i]; });
   docs.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
-  return json({ rev: idx.rev, epoch: idx.epoch || "", docs, kv, me: pub(me) });
+  return json({ rev: idx.rev, epoch: idx.epoch || "", docs: docs.map(d => redactDoc(d, me)), kv, me: pub(me) });
 }
 /* only what changed after rev `since` */
 export async function delta(idx, since, me) {
@@ -295,7 +303,7 @@ export async function delta(idx, since, me) {
     if (KV_READ[k] && !KV_READ[k](me)) { hide.push(k); continue; }
     if (((idx.kvr || {})[k] || 0) > since) { const v = await s.get("kv/" + k, { type: "json" }); if (v != null) kv[k] = v; }
   }
-  return json({ delta: true, rev: late ? since : idx.rev, epoch: idx.epoch || "", docs, gone, kv, hide, me: pub(me) });
+  return json({ delta: true, rev: late ? since : idx.rev, epoch: idx.epoch || "", docs: docs.map(d => redactDoc(d, me)), gone, kv, hide, me: pub(me) });
 }
 
 export async function rev(req, me) { const { data } = await getIndex(); return json({ rev: data.rev, epoch: data.epoch || "", me: pub(me) }); }

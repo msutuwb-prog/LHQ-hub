@@ -128,7 +128,11 @@ window.PC = (function(){
 
   /* ---------- choosing, saving ---------- */
   const okNeed = c => !c.need || c.need.split('|').some(k => can(k));
-  function chosen(page){ const m = me().cards || {}, L = Array.isArray(m[page]) ? m[page] : DEF[page](); return L.filter(x => typeof x === 'object' ? x.k === 'chart' && can('pl') : LIB[page][x] && okNeed(LIB[page][x])); }
+  /* cards set per role by the Director (Mockup 50): only the Director keeps a choice of their own; Home stays personal for staff */
+  const roleKey = () => window.MENUS ? (MENUS.rolesOf(me())[0] || '') : '';
+  const own = () => isDir();
+  function roleList(page, rk){ const R = ((settingsKV().pageCards || {})[rk] || {})[page]; return Array.isArray(R) ? R : null; }
+  function chosen(page){ const m = me().cards || {}, L = own() ? (Array.isArray(m[page]) ? m[page] : DEF[page]()) : (roleList(page, roleKey()) || DEF[page]()); return L.filter(x => typeof x === 'object' ? x.k === 'chart' && can('pl') : LIB[page][x] && okNeed(LIB[page][x])); }
   async function save(page, list){
     const s = hub.session(); if(s && s.me){ s.me.cards = Object.assign({}, s.me.cards || {}, {[page]: list}); localStorage.setItem('lhq_session', JSON.stringify(s)); }
     render();
@@ -157,15 +161,15 @@ window.PC = (function(){
   function block(page, ctx, title){
     const L = chosen(page), ed = editing === page;
     const lib = Object.entries(LIB[page]).filter(([, c]) => okNeed(c));
-    const head = `<div class="h2 pc-h">${title || ''}<button class="btn sm${ed ? ' n' : ''}" data-pcedit="${page}" title="${ed ? 'Done' : 'Choose cards'}" aria-label="${ed ? 'Done' : 'Choose cards'}">${ed ? 'Done' : ic('edit', 15)}</button></div>`;
-    const grid = L.length ? `<div class="mcs pc-g" data-n="${L.length}">${L.map((x, i) => cardHTML(page, x, ctx, i, L.length)).join('')}</div>` : (ed ? '' : `<p class="note">No cards chosen. Tap the pencil to add some.</p>`);
+    const head = `<div class="h2 pc-h">${title || ''}${!own() ? '' : `<button class="btn sm${ed ? ' n' : ''}" data-pcedit="${page}" title="${ed ? 'Done' : 'Choose cards'}" aria-label="${ed ? 'Done' : 'Choose cards'}">${ed ? 'Done' : ic('edit', 15)}</button>`}</div>`;
+    const grid = L.length ? `<div class="mcs pc-g" data-n="${L.length}">${L.map((x, i) => cardHTML(page, x, ctx, i, L.length)).join('')}</div>` : (ed ? '' : `<p class="note">${own() ? 'No cards chosen. Tap the pencil to add some.' : 'No cards set for your role yet.'}</p>`);
     const add = ed ? `<div class="h2">Add a card</div><div class="card">${lib.map(([k, c]) => `<div class="it"><span class="ico">${ic(c.ic)}</span><span class="t"><b>${esc(c.t)}</b><small>${esc(c.d)}</small></span>${L.includes(k) ? '<span class="tag ok">Showing</span>' : `<button class="btn sm" data-pcadd="${page}:${k}" ${L.length >= 16 ? 'disabled' : ''}>+ Add</button>`}</div>`).join('')}
       ${page === 'biz' && can('pl') ? `<div class="it"><span class="ico">${ic('rep')}</span><span class="t"><b>A chart of your own</b><small>In Charts, set up a view and tap "Pin as a card".</small></span><a class="btn sm" href="#biz/charts">Charts</a></div>` : ''}</div>
       <p class="note">Only you see your choice, on any device.</p>` : '';
     return head + grid + add;
   }
   /* a page made of sections: the pencil sits in the page header; while editing, the page shows the chooser */
-  const pencil = page => `<button class="ib${editing === page ? ' on' : ''}" data-pcedit="${page}" title="${editing === page ? 'Done' : 'Choose sections'}" aria-label="${editing === page ? 'Done' : 'Choose sections'}">${editing === page ? '✓' : ic('edit', 17)}</button>`;
+  const pencil = page => !own() ? '' : `<button class="ib${editing === page ? ' on' : ''}" data-pcedit="${page}" title="${editing === page ? 'Done' : 'Choose sections'}" aria-label="${editing === page ? 'Done' : 'Choose sections'}">${editing === page ? '✓' : ic('edit', 17)}</button>`;
   function sections(page){
     const L = chosen(page), lib = Object.entries(LIB[page]).filter(([k, c]) => okNeed(c) && !L.includes(k));
     const row = (k, i) => { const c = LIB[page][k]; return `<div class="it"><span class="ico">${ic(c.ic)}</span><span class="t"><b>${esc(c.t)}</b></span><span class="pc-ctl"><button class="ib" ${i === 0 ? 'disabled' : ''} data-pcmv="${page}:${i}:-1" aria-label="Up">${ic('back',15,2.2)}</button><button class="ib" ${i === L.length - 1 ? 'disabled' : ''} data-pcmv="${page}:${i}:1" aria-label="Down">${ic('chev',15,2.2)}</button><button class="ib" data-pcrm="${page}:${i}" aria-label="Remove">✕</button></span></div>`; };
@@ -181,5 +185,5 @@ window.PC = (function(){
     on('[data-pcadd]', el => { const [p, k] = el.dataset.pcadd.split(':'), L = chosen(p).slice(); if(!L.includes(k)) L.push(k); save(p, L); });
   }
   function pinChart(name, c){ const L = chosen('biz').slice(); if(L.length >= 16){ toast('Remove a card first: 16 at most'); return; } L.push({k:'chart', n: name, c}); save('biz', L); toast('Pinned to Business'); }
-  return {block, sections, pencil, bind, pinChart, chosen, planned, rawLogs, curCards, LIB, BIZ_SECTIONS, isEditing: p => editing === p};
+  return {block, sections, pencil, bind, pinChart, chosen, roleList, DEF, okNeed, planned, rawLogs, curCards, LIB, BIZ_SECTIONS, isEditing: p => editing === p};
 })();

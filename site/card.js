@@ -562,9 +562,11 @@ function cardTopicNames(s){
     const tier = cardTier(s);
     cardEntries(set).forEach(e=>{
       if(e.kind==='group') return;
-      if(s.mode==='full'){ out.push(e.t); return; }
+      /* review topics are sub-topics (11 Dec): a whole chapter gives its sub-topics, so tutors, the tracker and the packs match */
+      if(s.mode==='full'){ if(e.kind==='chapter') cardSubsFor(e, tier).forEach(x=>out.push(x.t)); else out.push(e.t); return; }
       const v = (s.picks||{})[e.key]; if(!v) return;
-      if(e.kind==='topic' || v==='all') out.push(e.t);
+      if(e.kind==='topic') out.push(e.t);
+      else if(v==='all') cardSubsFor(e, tier).forEach(x=>out.push(x.t));
       else cardSubsFor(e, tier).filter(x=>v.includes(x.n)).forEach(x=>out.push(x.t));
     });
   }

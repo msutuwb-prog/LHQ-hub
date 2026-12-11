@@ -8,7 +8,9 @@ window.SOUNDS = (function(){
   const role = () => ((((window.hub && hub.session && hub.session()) || {}).me) || {}).role || '';
   const mine = () => role() === 'tutor' ? ['notice', 'decided', 'dispute', 'report'] : role() === 'parent' ? ['sra', 'change', 'answer', 'assess'] : role() === 'student' ? ['sra', 'handin', 'sreport', 'assess', 'change', 'answer', 'block', 'focus', 'brk'] : ['notice', 'dispute', 'decided'];
   const prefs = () => { try{ return JSON.parse(localStorage.getItem('lhq_sounds') || '{}'); }catch(e){ return {}; } };
-  const toneOf = k => { const p = prefs()[k]; return p === 'off' ? null : TONES[p] ? p : ((ALERTS.find(a => a[0] === k) || [0, 0, 'ping'])[2]); };
+  /* one switch (Mockup 50): off silences every alert; on, each alert keeps its own sound */
+  const on = () => !prefs().__off;
+  const toneOf = k => { if(!on()) return null; const p = prefs()[k]; return p === 'off' ? null : TONES[p] ? p : ((ALERTS.find(a => a[0] === k) || [0, 0, 'ping'])[2]); };
   let AC = null;
   function tone(name){ const t = TONES[name]; if(!t) return; try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume();
     let at = AC.currentTime + .02; t[1].forEach(f => { if(f){ const o = AC.createOscillator(), g = AC.createGain(); o.type = t[3]; o.frequency.value = f; g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.22, at + .01); g.gain.exponentialRampToValueAtTime(.0001, at + t[2] * 1.8); o.connect(g).connect(AC.destination); o.start(at); o.stop(at + t[2] * 2); } at += t[2]; }); }catch(e){} }
@@ -33,5 +35,6 @@ window.SOUNDS = (function(){
     document.querySelectorAll('[data-sndset]').forEach(b => b.onclick = () => { const [k, n] = b.dataset.sndset.split('|'), P = prefs(); P[k] = n; try{ localStorage.setItem('lhq_sounds', JSON.stringify(P)); }catch(e){} if(n !== 'off') tone(n); closeSheet(); render(); });
     if(!document.getElementById('sndCss')){ const s = document.createElement('style'); s.id = 'sndCss'; s.textContent = '.snd-p{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--accent);font-size:12px;flex:none;margin-right:6px}'; document.head.appendChild(s); }
   }
-  return {play, tone, page, bind, TONES};
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-sndall]'); if(!b) return; const P = prefs(); if(on()) P.__off = 1; else delete P.__off; try{ localStorage.setItem('lhq_sounds', JSON.stringify(P)); }catch(x){} b.classList.toggle('on', on()); b.setAttribute('aria-checked', on()); if(on()) tone('chime'); });
+  return {play, tone, page, bind, TONES, on};
 })();

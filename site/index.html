@@ -38,6 +38,7 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script src="sreport.js"></script>
 <script src="search.js"></script>
 <script src="marks.js"></script>
+<script src="menus.js"></script>
 <script src="nav.js"></script>
 <script>LHQ_S('schools')</script>
 <script>LHQ_S('business')</script>
@@ -72,6 +73,7 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script>LHQ_S('pgmadm')</script>
 <script>LHQ_S('strkui')</script>
 <script>LHQ_S('resui')</script>
+<script src="plusui.js"></script>
 <script>LHQ_S('sylui')</script>
 <script>LHQ_S('move')</script>
 <script src="push.js"></script>
@@ -737,7 +739,11 @@ function render(){
   LHQNav.section(sec);
   const m = $('main');
   m.className = 'main' + (['edithome','new','tutors','teach'].includes(route.page) ? ' narrow' : '');
-  m.innerHTML = (window.GATEUI && GATEUI.blocked()) || P[route.page](...route.args) || '';
+  /* a page taken out of a role's menu (Mockup 50) isn't opened from a link either */
+  const offK = {students: 'students', student: 'students', docs: 'docs', biz: 'business', activity: 'activity'}[route.page];
+  const offHtml = offK && window.MENUS && MENUS.pageOff(me(), settingsKV(), offK) ? `<div class="ph"><div class="tt"><h1>${esc(MENUS.PAGES[offK][0])}</h1></div></div><p class="empty">This page isn't part of your role. The Director sets each role's pages in Settings › Menus &amp; quick actions.</p>` : '';
+  m.innerHTML = (window.GATEUI && GATEUI.blocked()) || offHtml || P[route.page](...route.args) || '';
+  if(window.PLUSUI) PLUSUI.mount(route.page);
   if(!['new','makeups'].includes(route.page)) LHQNav.visit(pageLabel());
   bind();
   fillAsk();
@@ -1441,7 +1447,7 @@ const cfLine = e => { const st = HD.cfState(e), cf = e.cf || {};
   return st === 'waiting' ? `Confirms itself in ${Math.max(1, Math.round(HD.cfLeft(e) / 36e5))} h` : st === 'auto' ? 'No reply in 48 h' : st === 'confirmed' ? `By ${cf.by}${cf.how ? ' · ' + cf.how : ''}`
     : st === 'disputed' ? `${cf.from || 'The student'}: ${{late:'started ' + (cf.t1 || 'late'), early:'ended ' + (cf.t2 || 'early'), none:"didn't happen"}[cf.kind] || cf.note}${cf.kind && cf.kind !== 'other' && cf.note ? ' · ' + cf.note : ''}${cf.tutorNote ? ' · ' + (e.tutor || 'tutor') + ': ' + cf.tutorNote : ''}` : st === 'settled' ? (cf.out === 'keep' ? 'The tutor\'s times stand' : `${cf.lost} min taken off`) + ` · by ${cf.by}` : ''; };
 /* ---------- More (Lean): the places that aren't in the bar ---------- */
-P.more = () => `<div class="ph"><div class="tt"><h1>More</h1></div></div><div class="card">${LHQNav.moreItems().map(([k, l, h]) => `<a class="it" href="${h}"><span class="ico">${LHQNav.ic(k, 20)}</span><span class="t"><b>${l}</b></span><span class="chev">›</span></a>`).join('')}</div>`;
+P.more = () => `<div class="ph"><div class="tt"><h1>More</h1></div></div><div class="card">${LHQNav.moreItems().map(([k, l, h]) => `<a class="it" href="${h}"><span class="ico">${LHQNav.ic(LHQNav.icK ? LHQNav.icK(k) : k, 20)}</span><span class="t"><b>${l}</b></span><span class="chev">›</span></a>`).join('')}</div>`;
 
 /* ---------- sessions: tutors log, students confirm (Stage 2), LHQ oversees and settles disputes ---------- */
 const SF = {tutor:'', q:''};
@@ -1929,12 +1935,14 @@ P.exams = () => { EXUI.setMine(['student','parent'].includes(me().role) && windo
 P.rep = (kind, arg) => PERF.page(kind, arg);
 
 /* ================= settings ================= */
+const SETG = {'My account': 'user', 'People': 'users', 'Teaching': 'list', 'Money': 'cash', 'Messages': 'msg', 'Set-up': 'key'};   // the 6 groups (Mockup 50): name → the Hub's icon
 const SETS = [
-  ['Account', [['account','user','My account'],['appearance','layout','Appearance'],['notifications','bell','Notifications'],['bdays','user','Birthdays', () => staffRole()],['help','help','Help'],['problem','alert','Report a problem']]],
-  ['LHQ', [['people','users','People & access', () => isDir() || can('tutors')],['gsprog','users','Getting started', () => isDir() || can('tutors') || can('lsc') || can('tcoord')],['helped','help','Help content', () => isDir() || can('lsc') || can('tcoord')],['company','bank','Company & bank details', isDir],['payments','cash','Payments & due dates', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['kpi','users','Tutor KPIs', isDir],['teachset','list','Teaching', isDir],['syl','list','Syllabuses', () => isDir() || can('content')],['wsum','list','Weekly summary', isDir],['progs','list','Programmes', isDir],['res','list','Resources', isDir],['lessons','help','How it works', isDir],['years','list','Years we teach', isDir],['referrals','users','Referrals', isDir],['tsees','user','What tutors see', isDir],['tpay','cash','Tutor pay', isDir],['timetables','clock','Timetables', isDir],['features','key','Features', isDir],['losses','clock','Sessions and losses', isDir],['content','list','Content', () => isDir() || can('content')],['teamduties','users','Team duties', isDir],['who','users','Who does what', isDir],['obscrit','list','Observations', isDir],['maraset','list','Marathon', isDir],['advset','rep','Advisor', isDir],['lsset','list','Learn & Study', () => isDir() || can('lsc') || can('tcoord')],['trkset','list','Trackers', isDir],['sraset','list','SRAs and ARS', isDir],['exams','list','Exams', isDir],['tutorinfo','users','Tutors\' contacts', () => isDir() || can('tutors') || can('msgs')]]],
-  ['Documents', [['numbering','hash','Numbering', () => can('numbering')],['messages','msg','Messages', () => can('msgs')],['lists','list','Lists', () => can('msgs')]]],
-  ['Enrolment & sending', [['enrol','link','Student checklist', () => staffRole()],['sending','wa','Email & WhatsApp', () => staffRole()]]],
-  ['Data', [['sandbox','box','Sandbox', () => isDir() || (window.lhqSandbox && lhqSandbox())],['records.html','layout','Shared records', () => isDir()],['backup','box','Backup & restore', () => can('backup')],['move','box','Move pilot data', () => isDir()],['deleted','bin','Recently deleted', () => can('restore')],['demo','restore','Demo data (preview)', () => isDir() && PREVIEW]]],
+  ['My account', [['account','user','My account'],['appearance','layout','Appearance'],['notifications','bell','Notifications'],['bdays','user','Birthdays', () => staffRole()],['help','help','Help'],['problem','alert','Report a problem']]],
+  ['People', [['people','users','People & access', () => isDir() || can('tutors')],['menus','users','Menus & quick actions', isDir],['pagecards','layout','Cards on pages', isDir],['who','users','Who does what', isDir],['tutorinfo','users','Tutors\' contacts', () => isDir() || can('tutors') || can('msgs')],['tsees','user','What tutors see', isDir],['gsprog','users','Getting started', () => isDir() || can('tutors') || can('lsc') || can('tcoord')],['enrol','link','Student checklist', () => isDir() || can('quotes') || can('students') || can('bdo')],['referrals','users','Referrals', isDir]]],
+  ['Teaching', [['teachset','list','Teaching', isDir],['syl','list','Syllabuses', () => isDir() || can('content')],['sraset','list','SRAs and ARS', isDir],['trkset','list','Trackers', isDir],['exams','list','Exams', isDir],['kpi','users','Tutor KPIs', isDir],['obscrit','list','Observations', isDir],['timetables','clock','Timetables', isDir],['lsset','list','Learn & Study', () => isDir() || can('lsc') || can('tcoord')],['lessons','help','How it works', isDir],['content','list','Content', () => isDir() || can('content')],['maraset','list','Marathon', isDir]]],
+  ['Money', [['payments','cash','Payments & due dates', isDir],['tpay','cash','Tutor pay', isDir],['losses','clock','Sessions and losses', isDir],['res','list','Resources', isDir]]],
+  ['Messages', [['messages','msg','Messages', () => can('msgs')],['lists','list','Lists', () => can('msgs')],['sending','wa','Email & WhatsApp', () => isDir() || can('quotes') || can('receipts') || can('msgs')],['wsum','list','Weekly summary', isDir]]],
+  ['Set-up', [['company','bank','Company & bank details', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['years','list','Years we teach', isDir],['progs','list','Programmes', isDir],['numbering','hash','Numbering', () => can('numbering')],['features','key','Features', isDir],['helped','help','Help content', () => isDir() || can('lsc') || can('tcoord')],['advset','rep','Advisor', isDir],['backup','box','Backup & restore', () => can('backup')],['records.html','layout','Shared records', () => isDir()],['deleted','bin','Recently deleted', () => can('restore')],['sandbox','box','Sandbox', () => isDir() || (window.lhqSandbox && lhqSandbox())],['move','box','Move pilot data', () => isDir()],['demo','restore','Demo data (preview)', () => isDir() && PREVIEW]]]
 ];
 const setVis = ids => SETS.flatMap(([, items]) => items).filter(x => ids.includes(x[0]) && (!x[3] || x[3]()) && (!window.GATE || !GATE.ofSet(x[0]) || GATE.on(GATE.ofSet(x[0]), me())));
 const DETAILS = ['company','payments','hours','terms','bands','exams','kpi','teachset','tsees','progs','years','referrals','tpay','numbering','messages','sending','tutorinfo','enrol','timetables','features','losses','content','teamduties','who','obscrit','maraset','advset','lsset','trkset','sraset'], DATA = ['sandbox','records.html','backup','move','deleted','demo'];
@@ -1942,7 +1950,7 @@ const DETAILS = ['company','payments','hours','terms','bands','exams','kpi','tea
 const LEAN_SETS = () => [['Account', [['account','user','My account'],['appearance','layout','Appearance'],['notifications','bell','Notifications']].concat(setVis(['bdays']), [['help','help','Help'],['problem','alert','Report a problem']])],
   ['LHQ', setVis(['people','gsprog','helped']).concat(setVis(DETAILS).length ? [['details','bank','LHQ details']] : [], setVis(['lists']))],
   ['Data', setVis(DATA).length ? [['data','box','Data']] : []]];
-const allowed = id => SETS.some(([, items]) => items.some(x => x[0] === id && (!x[3] || x[3]()))) || (id === 'details' && setVis(DETAILS).length > 0) || (id === 'data' && setVis(DATA).length > 0);
+const allowed = id => (String(id || '').startsWith('grp-') && SETS.some(([g]) => g === decodeURIComponent(id.slice(4)))) || SETS.some(([, items]) => items.some(x => x[0] === id && (!x[3] || x[3]()))) || (id === 'details' && setVis(DETAILS).length > 0) || (id === 'data' && setVis(DATA).length > 0);
 const setList = ids => `<div class="card">${setVis(ids).map(([k, i, l]) => `<a class="it" href="${k.endsWith('.html') ? k : '#set/' + k}"><span class="ico">${ic(i, 18)}</span><span class="t"><b>${l}</b></span><span class="chev">›</span></a>`).join('')}</div>`;
 P.settings = () => setWrap(innerWidth >= 900 ? 'account' : null);   // wide screens: open the first section instead of an empty page
 P.set = id => setWrap(allowed(id) ? id : null);
@@ -1950,9 +1958,12 @@ P.person = id => setWrap('people', id);
 P.tprof = (name, setup) => window.PROF ? PROF.tutorPage(name || '', setup === 'setup') : '';
 window.lhqRender = () => render();
 function setWrap(id, person){
-  const onId = LEAN() ? (DETAILS.includes(id) ? 'details' : DATA.includes(id) ? 'data' : id) : id;
-  const navH = (LEAN() ? LEAN_SETS() : SETS).map(([g, items]) => { const vis = items.filter(x => !x[3] || x[3]()); return vis.length ? `<div class="g">${g}</div>${vis.map(([k, i, l]) => `<a class="${onId === k ? 'on' : ''}" href="${k.endsWith('.html') ? k : '#set/' + k}">${ic(i,18)}${l}</a>`).join('')}` : ''; }).join('');
-  const page = id ? (person ? personPage(person) : S[id]()) : '<h2 class="sec-h">Settings</h2><p class="sec-p">Choose a section.</p>';
+  /* Settings in 6 groups (Mockup 50): on a phone the index shows the groups; a group opens its sections; the sidebar lists them all */
+  const onId = id, vis0 = items => items.filter(x => (!x[3] || x[3]()) && (!window.GATE || !GATE.ofSet(x[0]) || GATE.on(GATE.ofSet(x[0]), me())));
+  const G0 = SETS.map(([g, items]) => [g, vis0(items)]).filter(x => x[1].length), grp = id && id.startsWith('grp-') ? G0.find(x => x[0] === decodeURIComponent(id.slice(4))) : null;
+  const navH = !id && innerWidth < 900 ? G0.map(([g, L]) => `<a href="#set/grp-${encodeURIComponent(g)}" style="align-items:flex-start;padding:12px 10px">${ic(SETG[g] || 'list', 18)}<span style="flex:1"><b style="display:block">${g}</b><small style="display:block;color:var(--muted);font-weight:500;white-space:normal">${L.map(x => x[2].replace(/\\'/g, "'")).join(', ')}</small></span></a>`).join('')
+    : G0.map(([g, vis]) => `<div class="g">${g}</div>${vis.map(([k, i, l]) => `<a class="${onId === k ? 'on' : ''}" href="${k.endsWith('.html') ? k : '#set/' + k}">${ic(i,18)}${l}</a>`).join('')}`).join('');
+  const page = grp ? `<h2 class="sec-h">${grp[0]}</h2>${setList(grp[1].map(x => x[0]))}` : id ? (person ? personPage(person) : S[id]()) : '<h2 class="sec-h">Settings</h2><p class="sec-p">Choose a section.</p>';
   return `${id ? '' : `<div class="ph"><div class="tt"><h1>Settings</h1><p>${esc(me().name || '')} · ${roleText(me())}</p></div></div>`}
   <div class="sw ${id ? 'page' : 'index'}"><nav class="snav">${navH}</nav><div class="spage">${id ? crumb(person ? '#set/people' : '#settings', person ? 'People & access' : 'Settings', person ? 'person/' : 'set/' + id) : ''}${page}</div></div>`;
 }
@@ -2051,7 +2062,7 @@ S.help = () => window.HELPUI ? HELPUI.helpPage() : '';
 S.helped = () => window.HELPUI ? HELPUI.editPage() : '';
 S.gsprog = () => window.HELPUI ? HELPUI.progPage() : '';
 P.welcome = () => window.HELPUI ? HELPUI.welcome() : '';
-S.who = () => window.TC ? TC.whoPage() : '';
+S.who = () => (window.TC ? TC.whoPage() : '') + (window.TEAM && isDir() ? `<div style="margin-top:22px">${TEAM.settingsPage()}</div>` : '');   // Team duties live here now (Mockup 50)
 S.obscrit = () => window.TC ? TC.critPage() : '';
 S.content = () => window.CONTENTUI ? CONTENTUI.settingsPage() : '';
 S.features = () => window.GATEUI ? GATEUI.settingsPage() : '';
@@ -2063,6 +2074,8 @@ window.PROGS = () => window.PGM ? PGM.list(settingsKV()) : PROG_DEF;
 window.progsFor = level => { const y = yearIx(level); return PROGS().filter(p => y < 0 || (yearIx(p.from) <= y && y <= yearIx(p.to))); };
 const PTYPE = {weekly:'Weekly', short:'Short course', exam:'Exam prep', activity:'Activity'}, PPER = {month:'per month', course:'per course', place:'per place', session:'per session'}, PMODE = {inp:'in-person', onl:'online', both:'in-person and online'};
 const MOS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+S.pagecards = () => window.PLUSUI ? PLUSUI.cardsPage() : '<p class="sec-p">Loading…</p>';
+S.menus = () => window.PLUSUI ? PLUSUI.setPage(route.args[1]) : '<p class="sec-p">Loading…</p>';
 S.res = () => window.RESUI ? RESUI.resPage(route.args[1]) : '<p class="sec-p">Loading…</p>';
 S.lessons = () => window.RESUI ? RESUI.lessonsPage(route.args[1]) : '<p class="sec-p">Loading…</p>';
 S.progs = () => window.PGMUI ? PGMUI.page(route.args[1]) : '<p class="sec-p">Loading…</p>';
@@ -2154,7 +2167,7 @@ S.account = () => { const m = me(), L = LHQNav.layout();
 
 /* Appearance: how the Hub looks. Theme, colour (staff only) and text size are per device; the menu is fixed per role; Lean or Full and Home cards follow the person */
 /* phone notifications (push.js): filled in once the server answers */
-S.notifications = () => { setTimeout(fillPush, 0); return `<h2 class="sec-h">Notifications</h2><div id="lpPage"><p class="note">Loading…</p></div>${window.SOUNDS ? '<div class="card" style="margin-top:12px"><a class="it" href="' + (me().role === 'tutor' ? '#teach/sounds' : me().role === 'student' || me().role === 'parent' ? '#me/sounds' : '#sounds') + '"><span class="t"><b>Sounds</b><small>While LHQ Hub is open</small></span><span class="chev">›</span></a></div>' : ''}`; };
+S.notifications = () => { setTimeout(fillPush, 0); return `<h2 class="sec-h">Notifications</h2><div id="lpPage"><p class="note">Loading…</p></div>${window.SOUNDS ? `<div class="card" style="margin-top:12px"><div class="it"><span class="t"><b>Sounds</b><small>A sound for alerts while LHQ Hub is open</small></span><button type="button" class="lp-sw${SOUNDS.on() ? ' on' : ''}" data-sndall role="switch" aria-checked="${SOUNDS.on()}" aria-label="Sounds"></button></div></div>` : ''}`; };
 async function fillPush(){ const el = $('lpPage'); if(!el || !window.LHQPush) return; el.innerHTML = await LHQPush.page(); LHQPush.bindPage(fillPush); }
 S.appearance = () => { const L = LHQNav.layout(), th = lhqTheme.choice(), tx = lhqTheme.text(), staffNav = !['tutor','student','parent'].includes(me().role);
   const seg = (attr, cur, opts) => `<div class="seg" style="margin-bottom:${attr === 'data-layout' || attr === 'data-view' ? 6 : 14}px">${opts.map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" ${attr}="${v}">${l}</button>`).join('')}</div>`;
