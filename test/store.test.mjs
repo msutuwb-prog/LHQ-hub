@@ -317,7 +317,7 @@ test("tutor's times: unavailable blocks, Got it / Can't make this time, taken of
   const av = await call("tutor", { action: "avail", blocks: [{ d: "Mo", s: "08:00", e: "13:00", note: "at school" }, { d: "Xx", s: "1", e: "2" }] }, tok);
   assert.deepEqual(av.j.avail, [{ d: "Mo", s: "08:00", e: "13:00", note: "at school" }], "bad blocks are dropped");
   const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-  await call("sync", { upserts: [{ doc: { id: "tc9", type: "card", number: "TC-0009", student: "Linga Shaba", periodStart: day(-3), periodEnd: day(25), where: "LHQ Centre",
+  await call("sync", { upserts: [{ doc: { id: "tc9", type: "card", tt: "ft", number: "TC-0009", student: "Linga Shaba", periodStart: day(-3), periodEnd: day(25), where: "LHQ Centre",
     subjects: [{ name: "Mathematics", tutor: "Emmanuel Mkwamba", days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], start: "14:00", end: "15:00" }] } }] }, DIR);
   let g = await call("tutor", null, tok, "GET");
   assert.ok(g.j.cards.some(c => c.id === "tc9")); assert.equal(g.j.acks.tc9, undefined, "not acknowledged yet");
@@ -327,7 +327,7 @@ test("tutor's times: unavailable blocks, Got it / Can't make this time, taken of
   const st = await call("state", null, DIR, "GET");
   assert.equal(st.j.kv.lhq_cardack["tc9|emmanuel mkwamba"].s, "cant", "staff see it"); assert.equal(st.j.kv.lhq_avail["emmanuel mkwamba"][0].note, "at school");
   // the card goes to another tutor: Emmanuel is told once
-  await call("sync", { upserts: [{ doc: { id: "tc9", type: "card", number: "TC-0009", student: "Linga Shaba", periodStart: day(-3), periodEnd: day(25), subjects: [{ name: "Mathematics", tutor: "Chisomo Banda", days: ["Tu"], start: "14:00", end: "15:00" }] } }] }, DIR);
+  await call("sync", { upserts: [{ doc: { id: "tc9", type: "card", tt: "ft", number: "TC-0009", student: "Linga Shaba", periodStart: day(-3), periodEnd: day(25), subjects: [{ name: "Mathematics", tutor: "Chisomo Banda", days: ["Tu"], start: "14:00", end: "15:00" }] } }] }, DIR);
   g = await call("tutor", null, tok, "GET");
   assert.deepEqual(g.j.gone.map(x => x.card), ["tc9"]);
   await call("tutor", { action: "ack", card: "tc9", s: "gone" }, tok);
@@ -335,7 +335,7 @@ test("tutor's times: unavailable blocks, Got it / Can't make this time, taken of
   assert.equal((await call("tutor", { action: "ack", card: "nope", s: "ok" }, tok)).status, 404);
   // the phone calendar link
   const link = g.j.calLink; assert.match(link, /^\/api\/hub\/cal\/p\w+\.[a-f0-9]{24}\.ics$/);
-  await call("sync", { upserts: [{ doc: { id: "tc10", type: "card", number: "TC-0010", student: "Kettie Gondwe", periodStart: day(-1), periodEnd: day(6), subjects: [{ name: "Physics", tutor: "Emmanuel Mkwamba", days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], start: "16:00", end: "17:00" }] } }] }, DIR);
+  await call("sync", { upserts: [{ doc: { id: "tc10", type: "card", tt: "ft", number: "TC-0010", student: "Kettie Gondwe", periodStart: day(-1), periodEnd: day(6), subjects: [{ name: "Physics", tutor: "Emmanuel Mkwamba", days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], start: "16:00", end: "17:00" }] } }] }, DIR);
   const r = await hub(new Request("http://x" + link), {}); const ics = await r.text();
   assert.equal(r.status, 200); assert.match(r.headers.get("content-type"), /text\/calendar/);
   assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 8, "a week of Kettie's sessions, nobody else's");
@@ -381,8 +381,8 @@ test("clashes: the tutor teaches them together, or moves a session to a free tim
   const other = (await call("signin", { id: "chisomo.banda", password: "Physics!2026x" })).j.token;
   const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   const line = { name: "Chemistry", tutor: "Emmanuel Mkwamba", days: ["Tu"], start: "11:00", end: "12:00" };
-  await call("sync", { upserts: [{ doc: { id: "cg1", type: "card", number: "TC-0101", student: "Natasha Chirwa", periodStart: day(-3), periodEnd: day(40), subjects: [line] } },
-    { doc: { id: "cg2", type: "card", number: "TC-0102", student: "Tadala Phiri", periodStart: day(-3), periodEnd: day(40), subjects: [line] } }] }, DIR);
+  await call("sync", { upserts: [{ doc: { id: "cg1", type: "card", tt: "ft", number: "TC-0101", student: "Natasha Chirwa", periodStart: day(-3), periodEnd: day(40), subjects: [line] } },
+    { doc: { id: "cg2", type: "card", tt: "ft", number: "TC-0102", student: "Tadala Phiri", periodStart: day(-3), periodEnd: day(40), subjects: [line] } }] }, DIR);
   const g = await call("tutor", null, tok, "GET");
   const c = g.j.clashes.find(x => x.kind === "group" && x.sub === "Chemistry");
   assert.ok(c, JSON.stringify(g.j.clashes).slice(0, 300)); assert.equal(c.text, "Natasha Chirwa and Tadala Phiri both have Chemistry with Emmanuel Mkwamba Tue 11:00");
@@ -418,7 +418,7 @@ test("students and parents: their own children only; the student confirms or say
     const c = await call("code", { code: add.j.code }); return (await call("password", { ticket: c.j.ticket, password: pw })).j.token; };
   const tok = (await call("signin", { id: "emmanuel.mkwamba", password: "Maths!2026x" })).j.token;
   const subj = { name: "Biology", tutor: "Emmanuel Mkwamba", days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], start: "09:00", end: "10:00", sessions: "8" };
-  await call("sync", { upserts: [{ doc: { id: "fc1", type: "card", number: "TC-0201", student: "Wezi Banda", periodStart: day(-5), periodEnd: day(20), subjects: [subj] } },
+  await call("sync", { upserts: [{ doc: { id: "fc1", type: "card", tt: "ft", number: "TC-0201", student: "Wezi Banda", periodStart: day(-5), periodEnd: day(20), subjects: [subj] } },
     { doc: { id: "fi1", type: "invoice", number: "INV-0201", student: "Wezi Banda", date: day(-6), dueDate: day(-1), total: 200000, paid: "50000" } },
     { doc: { id: "fi2", type: "invoice", number: "INV-0202", student: "Someone Else", date: day(-6), total: 99000 } }] }, DIR);
   const stu = await newAcct({ name: "Wezi Banda", role: "student" }, "Lilongwe#2026q");
@@ -482,7 +482,7 @@ test("student daily report: the student answers today's sessions; LHQ reads it; 
     const c = await call("code", { code: add.j.code }); return (await call("password", { ticket: c.j.ticket, password: pw })).j.token; };
   const tok = (await call("signin", { id: "emmanuel.mkwamba", password: "Maths!2026x" })).j.token;
   const subj = { name: "Chemistry", tutor: "Emmanuel Mkwamba", days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], start: "07:00", end: "08:00", sessions: "20" };
-  await call("sync", { upserts: [{ doc: { id: "rc1", type: "card", number: "TC-0301", student: "Tamanda Phiri", periodStart: day(-5), periodEnd: day(20), subjects: [subj] } }] }, DIR);
+  await call("sync", { upserts: [{ doc: { id: "rc1", type: "card", tt: "ft", number: "TC-0301", student: "Tamanda Phiri", periodStart: day(-5), periodEnd: day(20), subjects: [subj] } }] }, DIR);
   const stu = await newAcct({ name: "Tamanda Phiri", role: "student" }, "Lilongwe#2026t");
   const par = await newAcct({ name: "Esther Phiri", role: "parent", childNames: ["Tamanda Phiri"] }, "Lilongwe#2026u");
   const g = (await call("family", null, stu, "GET")).j.kids[0];
@@ -511,7 +511,7 @@ test("absence and late notices: the student or a parent tells the tutor and LHQ 
     const c = await call("code", { code: add.j.code }); return (await call("password", { ticket: c.j.ticket, password: pw })).j.token; };
   const tok = (await call("signin", { id: "emmanuel.mkwamba", password: "Maths!2026x" })).j.token;
   const subj = { name: "Biology", tutor: "Emmanuel Mkwamba", days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], start: "23:58", end: "23:59", sessions: "30" };
-  await call("sync", { upserts: [{ doc: { id: "nc1", type: "card", number: "TC-0401", student: "Chimwemwe Banda", periodStart: day(-3), periodEnd: day(25), subjects: [subj] } }] }, DIR);
+  await call("sync", { upserts: [{ doc: { id: "nc1", type: "card", tt: "ft", number: "TC-0401", student: "Chimwemwe Banda", periodStart: day(-3), periodEnd: day(25), subjects: [subj] } }] }, DIR);
   const stu = await newAcct({ name: "Chimwemwe Banda", role: "student" }, "Lilongwe#2026n");
   const par = await newAcct({ name: "Ruth Banda", role: "parent", childNames: ["Chimwemwe Banda"] }, "Lilongwe#2026p");
   const st = "chimwemwe banda";
@@ -546,7 +546,7 @@ test("phone notifications: devices, choices, events, quiet hours and the 07:00 s
   await call("push", { action: "prefs", off: {}, quiet: ["00:00", "00:00"], summary: false }, tok);
   await call("push", { action: "prefs", off: {}, quiet: ["00:00", "00:00"], summary: false }, DIR);
   const subj = { name: "Geography", tutor: "Emmanuel Mkwamba", days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], start: "23:58", end: "23:59", sessions: "30" };
-  await call("sync", { upserts: [{ doc: { id: "pc1", type: "card", number: "TC-0501", student: "Kettie Gondwe", periodStart: day(-3), periodEnd: day(25), subjects: [subj] } }] }, DIR);
+  await call("sync", { upserts: [{ doc: { id: "pc1", type: "card", tt: "ft", number: "TC-0501", student: "Kettie Gondwe", periodStart: day(-3), periodEnd: day(25), subjects: [subj] } }] }, DIR);
   const stu = await newAcct({ name: "Kettie Gondwe", role: "student" }, "Lilongwe#2026k");
   sent.length = 0;
   const r = await call("family", { action: "notice", st: "kettie gondwe", kind: "late", mins: 15, d: day(1), sub: "Geography" }, stu); assert.equal(r.status, 200, JSON.stringify(r.j));
@@ -612,12 +612,12 @@ test("phone notifications: devices, choices, events, quiet hours and the 07:00 s
   assert.equal((await hub(new Request("http://x" + cal.link), {})).status, 404, "the old link stops");
   ics = await (await hub(new Request("http://x" + c2.link), {})).text(); assert.match(ics, /SUMMARY:Swimming/, "blocks when chosen");
   /* ARS by objective: off until the Director turns it on; a topic's objectives are kept for every student of that subject */
-  let tj = (await call("tutor", null, tok, "GET")).j; assert.equal(tj.obj.on, false, "off by default");
+  let tj = (await call("tutor", null, tok, "GET")).j; assert.notEqual(tj.obj.def, false, "on by default (Settings › SRAs and ARS, 10 Dec)");
   const set1 = (await call("state", null, DIR, "GET")).j.kv.lhq_settings || {};
-  assert.equal((await call("sync", { kv: { lhq_settings: Object.assign({}, set1, { obj: { on: true, subs: ["Geography"] } }) } }, DIR)).status, 200);
+  assert.equal((await call("sync", { kv: { lhq_settings: Object.assign({}, set1, { obj: { def: true, by: { geography: true } } }) } }, DIR)).status, 200);
   assert.equal((await call("tutor", { action: "obj", sub: "Geography", tk: "Rivers", l: ["Erosion", " ", "Deposition"] }, tok)).status, 200);
   assert.equal((await call("tutor", { action: "obj", sub: "Latin", tk: "Verbs", l: ["Tenses"] }, tok)).status, 403, "only their own subjects");
-  tj = (await call("tutor", null, tok, "GET")).j; assert.equal(tj.obj.on, true); assert.deepEqual(tj.obj.L["geography|rivers"].l, ["Erosion", "Deposition"]);
+  tj = (await call("tutor", null, tok, "GET")).j; assert.equal(tj.obj.by.geography, true); assert.deepEqual(tj.obj.L["geography|rivers"].l, ["Erosion", "Deposition"]);
   /* follow-ups: the tutor sets one on a weak topic; a retest result closes it; take-home marks stand alone; earlier marks never change */
   const fa = await call("tutor", { action: "fu", op: "add", k: "kettie gondwe|geography", st: "Kettie Gondwe", sub: "Geography", tk: "Rivers", act: "retest", by: day(7), before: 48 }, tok); assert.equal(fa.status, 200, JSON.stringify(fa.j));
   assert.equal((await call("tutor", { action: "fu", op: "add", k: "someone|else", act: "retest", by: day(7) }, tok)).status, 403, "only their own students");
@@ -651,42 +651,16 @@ test("MK / $: the bank rate is fetched once a day, the first source that answers
   hubMod._setFxFetcher(null);
 });
 
-test("moving pilot data: the live Hub copies the pilot group; the test site moves it back; nothing doubles, passwords still work", async () => {
-  const callAt = async (ctx, body, token) => { const r = await hub(new Request("http://x/api/hub/move", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + token }, body: JSON.stringify(body) }), ctx);
-    return { status: r.status, j: await r.json() }; };
-  const LIVE = {}, TEST = { deploy: { context: "deploy-preview" } };
-  const tutorTok = (await call("signin", { id: "emmanuel.mkwamba", password: "Maths!2026x" })).j.token;
-  assert.equal((await callAt(LIVE, { op: "export", dir: "live-to-test", students: ["Wezi Banda"] }, tutorTok)).status, 403, "Director only");
-  assert.equal((await callAt(TEST, { op: "export", dir: "live-to-test", students: ["Wezi Banda"] }, DIR)).status, 409, "made on the live Hub");
-  const ex = await callAt(LIVE, { op: "export", dir: "live-to-test", students: ["Wezi Banda"] }, DIR); assert.equal(ex.status, 200, JSON.stringify(ex.j));
-  const names = ex.j.people.map(p => p.name).sort();
-  assert.ok(names.includes("Wezi Banda") && names.includes("Ruth Banda") && names.includes("Emmanuel Mkwamba"), names.join(", "));
-  assert.ok(!names.includes("Mphatso Kalua"), "only the pilot group"); assert.ok(ex.j.people.every(p => p.role !== "director"));
-  assert.ok(ex.j.docs.some(d => d.id === "fc1") && !ex.j.docs.some(d => d.id === "fi2"), "their documents only");
-  assert.ok(Object.values((ex.j.kv.lhq_logs || {}).e || {}).every(e => String(e.k).startsWith("wezi banda|")), "their log lines only");
-  assert.equal((await callAt(LIVE, { op: "import", dir: "live-to-test", part: "people", people: ex.j.people }, DIR)).status, 409, "added on the test site");
-  const before = (await q("SELECT count(*)::int AS n FROM people WHERE NOT del"))[0].n, logsBefore = Object.keys(((await call("state", null, DIR, "GET")).j.kv.lhq_logs || {}).e || {}).length;
-  const ip = await callAt(TEST, { op: "import", dir: "live-to-test", part: "people", people: ex.j.people, students: ex.j.students, guardians: ex.j.guardians }, DIR); assert.equal(ip.status, 200, JSON.stringify(ip.j));
-  for (const [k, v] of Object.entries(ex.j.kv)) assert.equal((await callAt(TEST, { op: "import", dir: "live-to-test", part: "kv", key: k, value: v }, DIR)).status, 200, k);
-  assert.equal((await callAt(TEST, { op: "import", dir: "live-to-test", part: "docs", docs: ex.j.docs }, DIR)).status, 200);
-  assert.equal((await q("SELECT count(*)::int AS n FROM people WHERE NOT del"))[0].n, before, "the same people: nobody doubled");
-  // back again at launch: teaching lists and accounts, never documents or settings
-  const back = await callAt(TEST, { op: "export", dir: "test-to-live" }, DIR); assert.equal(back.status, 200); assert.equal(back.j.docs.length, 0); assert.ok(!back.j.kv.lhq_settings && !back.j.kv.lhq_spend);
-  assert.equal((await callAt(LIVE, { op: "import", dir: "test-to-live", part: "kv", key: "lhq_settings", value: {} }, DIR)).status, 400, "settings stay with the live Hub");
-  assert.equal((await callAt(LIVE, { op: "import", dir: "test-to-live", part: "docs", docs: [] }, DIR)).status, 400);
-  assert.equal((await callAt(LIVE, { op: "import", dir: "test-to-live", part: "people", people: back.j.people, students: back.j.students, guardians: back.j.guardians }, DIR)).status, 200);
-  for (const [k, v] of Object.entries(back.j.kv)) assert.equal((await callAt(LIVE, { op: "import", dir: "test-to-live", part: "kv", key: k, value: v }, DIR)).status, 200, k);
-  assert.equal(Object.keys(((await call("state", null, DIR, "GET")).j.kv.lhq_logs || {}).e || {}).length, logsBefore, "log lines join by their ids");
-  assert.equal((await q("SELECT count(*)::int AS n FROM people WHERE NOT del"))[0].n, before);
-  assert.equal((await call("signin", { id: "wezi.banda", password: "Lilongwe#2026q" })).status, 200, "the student's password still works");
-  assert.equal((await call("family", null, (await call("signin", { id: "wezi.banda", password: "Lilongwe#2026q" })).j.token, "GET")).j.kids[0].name, "Wezi Banda", "and is still linked");
-  // a new account made on the test site arrives on the live Hub with its password
-  await q("INSERT INTO people (id, name, role, username, status, pw_salt, pw_hash, prefs) SELECT 'pmoved1', 'Tamara Phiri', 'tutor', NULL, status, pw_salt, pw_hash, '{}' FROM people WHERE username = 'wezi.banda'");
-  const nb = await callAt(TEST, { op: "export", dir: "test-to-live" }, DIR), tp = nb.j.people.find(p => p.id === "pmoved1"); assert.ok(tp);
-  await q("DELETE FROM people WHERE id = 'pmoved1'");
-  await callAt(LIVE, { op: "import", dir: "test-to-live", part: "people", people: [tp] }, DIR);
-  const row = await one("SELECT username, del, pw_hash IS NOT NULL AS pw FROM people WHERE id = 'pmoved1'"); assert.equal(row.del, false); assert.ok(row.pw);
-  assert.equal((await call("signin", { id: row.username, password: "Lilongwe#2026q" })).status, 200, "signs in with the same password");
+test("launch clean-up: counts first, needs CLEAN UP, removes old list copies and old ARS marks, keeps SRA marks", async () => {
+  const { q } = await import("../netlify/lib/db.mjs");
+  await q("INSERT INTO hub_kv (key, value, etag) VALUES ('bak/kv/lhq_ann', '{}'::jsonb, 'x') ON CONFLICT (key) DO NOTHING");
+  await q(`INSERT INTO logs (id, ty, body) VALUES ('cu1', 'r', '{"id":"cu1","ty":"r","sc":7,"mx":10,"ars":4,"ao":6}'::jsonb), ('cu2', 'r', '{"id":"cu2","ty":"r","sc":8,"mx":10,"ars":3,"ao":6,"qm":[1,2],"qx":[2,4]}'::jsonb) ON CONFLICT (id) DO NOTHING`);
+  const c = await call("cleanup", {}, DIR); assert.equal(c.status, 200); assert.ok(c.j.counts.lists >= 1 && c.j.counts.ars >= 1);
+  assert.equal((await call("cleanup", { op: "run", confirm: "yes" }, DIR)).status, 400);
+  const r = await call("cleanup", { op: "run", confirm: "CLEAN UP" }, DIR); assert.equal(r.status, 200);
+  const [a] = await q("SELECT body FROM logs WHERE id = 'cu1'"), [b] = await q("SELECT body FROM logs WHERE id = 'cu2'");
+  assert.equal(a.body.ars, undefined); assert.equal(a.body.sc, 7); assert.equal(b.body.ars, 3);
+  assert.equal((await q("SELECT count(*)::int AS n FROM hub_kv WHERE key LIKE 'bak/%'"))[0].n, 0);
 });
 
 test("student daily report: averages, the 4-week rule and LHQ's flags", async () => {

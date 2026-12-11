@@ -14,7 +14,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { fileURLToPath } from "node:url";
 import { SBX, can, dbMode, fail, getPeople, inSbx, isDirector, isPreview, json, login, people, recover, rev, secret, setSite, setStoreOnDb, setup, staff, state, store, sync, testSite, testStore, usesDbStore, whichSite, whoIs } from "./core.mjs";
 import { bdaysGet, flagDone, idsOfStaff, peopleWhere, picPost, picsGet, profPost, pushRoute, pushSafe, pushTick, wishPost } from "./push.mjs";
-import { demo, fxPost, isTutor, managePeople, masterGet, movePost, renameAll, reset, restore, sbxPost, trash, writeKv } from "./data.mjs";
+import { demo, fxPost, isTutor, managePeople, masterGet, renameAll, reset, restore, sbxPost, trash, writeKv } from "./data.mjs";
 import { NOT_ON, act, activityList, clashAction, decideMakeup, decideReq, familyGet, familyPost, gOn, gate, money, monthL, setConfirmer, stuView, ttPost } from "./people.mjs";
 import { asksPost, calFeed, cmpMine, cmpPost, placeGet, placePost, schoolPost, squeeze, tutorGet, tutorPost } from "./tc.mjs";
 import { contentGet, contentPost, maraFor, maraGet, maraPost, mpubGet, mpubPost, teamGet, teamPost } from "./team.mjs";
@@ -117,7 +117,7 @@ export async function handle(req, context) {
     /* the Sandbox: the Director only; it can be seen as one of the real staff or tutors */
     if (req.headers.get("x-lhq-sbx") === "1") {
       if (!inSbx()) { if (!isDirector(me)) return fail("The Sandbox is for the Director.", 403); return await SBX.run({ dir: me }, () => handle(req, context)); }
-      if (req.method === "POST" && ["people", "account", "move", "store", "demo", "restore", "setup", "password"].includes(path) && !(path === "people" && ((await req.clone().json().catch(() => ({}))).action === "list"))) return fail("Not in the Sandbox: this changes the real Hub.", 409);
+      if (req.method === "POST" && ["people", "account", "cleanup", "store", "demo", "restore", "setup", "password"].includes(path) && !(path === "people" && ((await req.clone().json().catch(() => ({}))).action === "list"))) return fail("Not in the Sandbox: this changes the real Hub.", 409);
       const as = req.headers.get("x-lhq-as");
       if (as && as !== me.id) { const p = (await getPeople()).find(x => x.id === as && x.active !== false && !["student", "parent", "director"].includes(x.role)); if (!p) return fail("That person can't be viewed in the Sandbox.", 404); me = Object.assign({}, p); }
     }
@@ -164,7 +164,7 @@ export async function handle(req, context) {
     if (req.method === "GET" && path === "trash") return await trash(req, me);
     if (req.method === "POST" && path === "restore") return await restore(req, me);
     if (req.method === "POST" && path === "demo") return await demo(req, me);
-    if (req.method === "POST" && path === "move") return await movePost(req, me);
+    if (req.method === "POST" && path === "cleanup") return await (await import("./data.mjs")).cleanupPost(req, me);
     if (req.method === "POST" && path === "fx") return await fxPost(req, me);
     if (req.method === "POST" && path === "reset") return await reset(req, me);
     if (req.method === "POST" && path === "store") return await hubStore(req, me);

@@ -76,7 +76,6 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script>LHQ_S('resui')</script>
 <script src="plusui.js"></script>
 <script>LHQ_S('sylui')</script>
-<script>LHQ_S('move')</script>
 <script src="push.js"></script>
 <script>LHQ_S('teach')</script>
 <script src="famdocs.js"></script>
@@ -2046,7 +2045,7 @@ const SETS = [
   ['Teaching', [['teachset','list','Teaching', isDir],['syl','list','Syllabuses', () => isDir() || can('content')],['sraset','list','SRAs and ARS', isDir],['trkset','list','Trackers', isDir],['exams','list','Exams', isDir],['kpi','users','Tutor KPIs', isDir],['obscrit','list','Observations', isDir],['timetables','clock','Timetables', isDir],['lsset','list','Learn & Study', () => isDir() || can('lsc') || can('tcoord')],['lessons','help','How it works', isDir],['content','list','Content', () => isDir() || can('content')],['maraset','list','Marathon', isDir]]],
   ['Money', [['payments','cash','Payments & due dates', isDir],['tpay','cash','Tutor pay', isDir],['losses','clock','Sessions and losses', isDir],['res','list','Resources', isDir]]],
   ['Messages', [['messages','msg','Messages', () => can('msgs')],['lists','list','Lists', () => can('msgs')],['sending','wa','Email & WhatsApp', () => isDir() || can('quotes') || can('receipts') || can('msgs')],['wsum','list','Weekly summary', isDir]]],
-  ['Set-up', [['company','bank','Company & bank details', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['years','list','Years we teach', isDir],['progs','list','Programmes', isDir],['numbering','hash','Numbering', () => can('numbering')],['features','key','Features', isDir],['helped','help','Help content', () => isDir() || can('lsc') || can('tcoord')],['advset','rep','Advisor', isDir],['backup','box','Backup & restore', () => can('backup')],['records.html','layout','Shared records', () => isDir()],['deleted','bin','Recently deleted', () => can('restore')],['sandbox','box','Sandbox', () => isDir() || (window.lhqSandbox && lhqSandbox())],['move','box','Move pilot data', () => isDir()],['demo','restore','Demo data (preview)', () => isDir() && PREVIEW]]]
+  ['Set-up', [['company','bank','Company & bank details', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['years','list','Years we teach', isDir],['progs','list','Programmes', isDir],['numbering','hash','Numbering', () => can('numbering')],['features','key','Features', isDir],['helped','help','Help content', () => isDir() || can('lsc') || can('tcoord')],['advset','rep','Advisor', isDir],['backup','box','Backup & restore', () => can('backup')],['records.html','layout','Shared records', () => isDir()],['deleted','bin','Recently deleted', () => can('restore')],['sandbox','box','Sandbox', () => isDir() || (window.lhqSandbox && lhqSandbox())],['demo','restore','Demo data (preview)', () => isDir() && PREVIEW]]]
 ];
 const setVis = ids => SETS.flatMap(([, items]) => items).filter(x => ids.includes(x[0]) && (!x[3] || x[3]()) && (!window.GATE || !GATE.ofSet(x[0]) || GATE.on(GATE.ofSet(x[0]), me())));
 const DETAILS = ['company','payments','hours','terms','bands','exams','kpi','teachset','tsees','progs','years','referrals','tpay','numbering','messages','sending','tutorinfo','enrol','timetables','features','losses','content','teamduties','who','obscrit','maraset','advset','lsset','trkset','sraset'], DATA = ['sandbox','records.html','backup','move','deleted','demo'];
@@ -2545,14 +2544,19 @@ S.sending = () => `<h2 class="sec-h">Email & WhatsApp</h2><p class="sec-p">Sendi
   <div class="card pad"><p class="svc" id="svcEmail"><i></i><span>Email: checking…</span></p><p class="svc" id="svcWa"><i></i><span>WhatsApp: checking…</span></p>
   </div>`;
 
-S.move = () => window.MOVE ? MOVE.page() : '';
 S.backup = () => { const last = store.get('lhq_lastBackup', 0), FB = store.get('lhq_bk', {}) || {};
   return `<h2 class="sec-h">Backup & restore</h2><p class="sec-p">Everything is stored online. A backup is one extra file of it all: keep it in a private Google Drive folder.</p>
   ${isDir() ? `<div class="card pad"><div class="cap">Full backup</div><p class="note" style="margin:0 0 10px">Everything the Hub keeps: documents, students, logs, SRAs, marks, pay, payslips, balances, payments, profiles and pictures, people (without passwords) and the activity record. Enough to rebuild the Hub on another service. Once a week.</p>
     <dl class="kv"><dt>Last full backup</dt><dd>${FB.at ? `${ago(FB.at)} · ${esc(FB.by || '')}` : 'Never'}</dd></dl><button class="btn n" id="bkFull" style="margin-top:10px">Download the full backup</button></div><div class="cap" style="margin:16px 2px 6px">Documents and settings only</div>` : ''}
   <div class="card pad"><dl class="kv"><dt>Last backup</dt><dd>${last ? ago(last) : 'Never'}</dd><dt>Documents</dt><dd>${saved.length}</dd>${window.lhqStorageUse ? `<dt>This device</dt><dd>${(lhqStorageUse() / 1048576).toFixed(1)} MB used of about 5 MB</dd>` : ''}</dl>
   <div class="acts" style="margin-top:12px"><button class="btn n" id="bkGo">Back up now</button><button class="btn" id="rsGo">Add from a backup</button></div>
-  <p class="note">Adds what's missing; the newer copy wins. Never deletes.</p></div>`; };
+  <p class="note">Adds what's missing; the newer copy wins. Never deletes.</p></div>
+  ${isDir() ? (() => { const fresh = FB.at && Date.now() - FB.at < 864e5, C = CLEAN.counts;
+    if(!C && !CLEAN.busy){ CLEAN.busy = 1; hub.api('cleanup', {method: 'POST', body: '{}'}).then(j => { CLEAN.counts = j.counts; CLEAN.busy = 0; render(); }).catch(() => { CLEAN.busy = 0; }); }
+    if(C && !C.lists && !C.ars) return '';
+    return `<div class="card pad" style="border-color:var(--am)"><div class="cap">Launch clean-up · once</div><p class="note" style="margin:0 0 10px">Removes ${C ? `${C.lists} old list cop${C.lists === 1 ? 'y' : 'ies'} and ${C.ars} old ARS mark${C.ars === 1 ? '' : 's'}` : 'old list copies and old ARS marks'}. SRA marks stay. Take a full backup first.</p>
+      ${fresh ? '<button class="btn" id="cuGo" style="color:var(--rd)">Clean up</button>' : '<p class="note" style="margin:0;color:var(--am)">Download a full backup today first.</p>'}</div>`; })() : ''}`; };
+const CLEAN = {counts: null, busy: 0};
 
 /* previews have their own storage; the Director can fill it with demo data */
 let PREVIEW = false; try{ PREVIEW = sessionStorage.getItem('lhq_preview') === '1'; }catch(e){}
@@ -2846,7 +2850,8 @@ function bind(){
       const B = Object.assign({}, store.get('lhq_bk', {}) || {}, {at: Date.now(), by: me().name}); try{ HD.store.setLocal ? HD.store.setLocal('lhq_bk', B) : localStorage.setItem('lhq_bk', JSON.stringify(B)); }catch(e){}
       toast(`Full backup downloaded · ${r.counts.records} records`); }
     catch(e){ toast(e.message || 'Couldn\'t make the backup'); } b.disabled = false; b.textContent = 'Download the full backup'; render(); };
-  if(window.MOVE && (document.querySelector('[data-mvs]') || $('mvAGo') || $('mvDGo') || $('mvCGo') || $('mvBGo'))) MOVE.bind();
+  if($('cuGo')) $('cuGo').onclick = async () => { const c = prompt('Type CLEAN UP to remove the old copies and old ARS marks'); if(c === null) return;
+    try{ const j = await hub.api('cleanup', {method: 'POST', body: JSON.stringify({op: 'run', confirm: c.trim()})}); CLEAN.counts = {lists: 0, ars: 0}; await hub.pull(); toast(`Done · ${j.done.lists} copies and ${j.done.ars} ARS marks removed`); render(); }catch(e){ toast(e.message); } };
   if($('pilotOn')) $('pilotOn').onclick = () => { saveSettings({pilot: true}); render(); };
   if($('pilotOff')) $('pilotOff').onclick = () => { if(prompt('Type PILOT OFF to unlock loading and emptying') !== 'PILOT OFF') return; saveSettings({pilot: false}); render(); };
   if($('demoGo')) $('demoGo').onclick = async () => {

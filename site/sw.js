@@ -8,7 +8,7 @@ const CORE = ['index.html', 'doc.html', 'reports.html', 'checklist.html', 'tutor
   'logo.png', 'logo-white.png', 'arrow.png', 'icon-32.png', 'icon-180.png', 'icon-192.png', 'icon-app-192.png', 'icon-app-512.png', 'badge-96.png',
   'manifest.webmanifest'];
 /* fetched and kept only when someone opens them (Batch A4): the staff pages' code and the PDF maker, so families don't download them */
-const LAZY = ['teach.js', 'stuview.js', 'sylui.js', 'move.js', 'business.js', 'balances.js', 'insights.js', 'moneyin.js', 'perf.js', 'cards.js', 'attn.js', 'kpi.js', 'kpiui.js', 'tpay.js', 'tpayui.js', 'plan.js', 'bdo.js', 'enrol.js', 'fam.js', 'sbx.js', 'srafig.js', 'master.js', 'lossui.js', 'kpix.js', 'content.js', 'contentui.js', 'team.js', 'bankp.js', 'bankimp.js', 'trkui.js', 'lsc.js', 'schools.js', 'advisor.js', 'lib/html2pdf.bundle.min.js'];
+const LAZY = ['teach.js', 'stuview.js', 'sylui.js', 'business.js', 'balances.js', 'insights.js', 'moneyin.js', 'perf.js', 'cards.js', 'attn.js', 'kpi.js', 'kpiui.js', 'tpay.js', 'tpayui.js', 'plan.js', 'bdo.js', 'enrol.js', 'fam.js', 'sbx.js', 'srafig.js', 'master.js', 'lossui.js', 'kpix.js', 'content.js', 'contentui.js', 'team.js', 'bankp.js', 'bankimp.js', 'trkui.js', 'lsc.js', 'schools.js', 'advisor.js', 'lib/html2pdf.bundle.min.js'];
 /* Checking for updates, cheaply (every request counts against Netlify's credits):
    - a release changes CACHE below, so the browser installs this worker again with fresh files and the page offers the new version;
    - as a safety net, once every 12 hours on a device the stored pages are compared with the online copies (about 50 small requests). */
