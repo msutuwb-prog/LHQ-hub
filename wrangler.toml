@@ -1,0 +1,39 @@
+# LHQ Hub on Cloudflare Workers: the test copy (branch "report"). The live Hub stays on Netlify until this is tried.
+# Secrets are set in the Cloudflare dashboard (Settings › Variables and secrets), never here.
+name = "lhq-hub-test"
+main = "cf/worker.mjs"
+compatibility_date = "2025-09-15"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[build]
+command = "node cf/build.mjs"
+
+[assets]
+directory = "./site"
+binding = "ASSETS"
+# Serve /index.html, /tutor.html… as they are: Cloudflare's default redirects them to /, /tutor…, and the service worker
+# refuses a redirect on a page load (that broke every "index.html#…" link). "/" itself is sent to index.html by the Worker.
+html_handling = "none"
+run_worker_first = ["/api/*"]
+
+[alias]
+"node:vm" = "./cf/stubs/vm.mjs"
+"@netlify/blobs" = "./cf/stubs/blobs.mjs"
+
+[vars]
+LHQ_CONTEXT = "branch-deploy"
+LHQ_SITE_NAME = "lhqhub-test-cf"
+LHQ_TEST = "yes"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[observability]
+enabled = true
+
+# The database: the test copy's Supabase (session pooler, port 5432) through Hyperdrive "lhq-test-db", caching off.
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id = "398147e26252418faed720db27df966b"
+localConnectionString = "postgres://lhq:lhq@127.0.0.1:5432/lhq_cf"

@@ -11,7 +11,7 @@ import { one, q, newId } from "./db.mjs";
 import { writeTx } from "./records.mjs";
 
 export const MAX_FAILS = 5, LOCK_MIN = 15, KEEP_DAYS = 30, SHORT_HOURS = 12, CODE_DAYS = 7;
-const secret = () => process.env.LHQ_SECRET || "test-secret";
+const secret = () => { const v = process.env.LHQ_SECRET || ""; if (!v) throw new Error("LHQ_SECRET is not set"); return v; };
 const b64 = b => Buffer.from(b).toString("base64url");
 export function sign(payload) { const body = b64(JSON.stringify(payload)); return body + "." + crypto.createHmac("sha256", secret()).update(body).digest("base64url"); }
 export function unsign(token) {
@@ -41,15 +41,17 @@ export function pwProblem(pw, p) {
   if (pw.length > 200) return "That password is too long.";
   return null;
 }
-const mkUsername = async (T, name) => {
+const mkUsername = async (T, name, taken) => {
   const base = nk(name).replace(/[^a-z ]/g, "").split(" ").filter(Boolean).join(".") || "user";
+  /* with the usernames already taken (saving many people at once), no trip to the database per name */
+  if (taken) { let u = base, i = 2; while (taken.has(u)) u = base + i++; taken.add(u); return u; }
   let u = base, i = 2; while (await T.one("SELECT 1 FROM people WHERE username = $1", [u])) u = base + i++; return u;
 };
 
 /* ---------- the people list for the current Hub's code (old shape <-> rows) ---------- */
 export function toOld(r) {
   return { id: r.id, name: r.name, role: r.role, perms: r.perms || [], tutor: r.role === "tutor" || !!r.also_tutor, active: r.status !== "off" && !r.del,
-    home: (r.prefs || {}).home || null, cards: (r.prefs || {}).cards || {}, view: (r.prefs || {}).view || null, nav: (r.prefs || {}).nav || null, seen: r.last_seen ? new Date(r.last_seen).getTime() : 0, pv: r.pv || 1,
+    home: (r.prefs || {}).home || null, cards: (r.prefs || {}).cards || {}, view: (r.prefs || {}).view || null, feat: (r.prefs || {}).feat || {}, nav: (r.prefs || {}).nav || null, seen: r.last_seen ? new Date(r.last_seen).getTime() : 0, added: r.created_at ? new Date(r.created_at).getTime() : 0, pv: r.pv || 1,
     admin: r.role === "director" || r.role === "admin", username: r.username || "", email: r.email || "", status: r.status, hasPw: !!r.pw_hash,
     locked: !!(r.locked_until && new Date(r.locked_until) > new Date()), salt: r.pin_salt, hash: r.pin_hash, auth: "password" };
 }
@@ -58,14 +60,15 @@ export async function listPeople() { return (await q("SELECT * FROM people WHERE
 export async function savePeople(list) {
   return writeTx(async T => {
     const rows = await T.q("SELECT * FROM people WHERE NOT del"), byId = new Map(rows.map(r => [r.id, r])), keep = new Set();
+    const taken = new Set((await T.q("SELECT username FROM people WHERE username IS NOT NULL")).map(r => r.username));
     for (const p of list) {
       keep.add(p.id);
-      const r = byId.get(p.id), prefs = Object.assign({}, r ? r.prefs : {}, { home: p.home || null, cards: p.cards || {} }, p.view ? { view: p.view } : {}, Array.isArray(p.nav) ? { nav: p.nav } : p.nav === null && r && r.prefs && r.prefs.nav ? { nav: null } : {});
+      const r = byId.get(p.id), prefs = Object.assign({}, r ? r.prefs : {}, { home: p.home || null, cards: p.cards || {} }, p.view ? { view: p.view } : {}, p.feat && typeof p.feat === "object" ? { feat: p.feat } : {}, Array.isArray(p.nav) ? { nav: p.nav } : p.nav === null && r && r.prefs && r.prefs.nav ? { nav: null } : {});
       const status = p.active === false ? "off" : (r && r.status !== "off" ? r.status : (r && r.pw_hash ? "active" : p.hash ? "pin" : "setup"));
       const set = { name: p.name, role: p.role, perms: JSON.stringify(p.role === "admin" ? (p.perms || []) : []), also_tutor: p.role !== "tutor" && !!p.tutor,
         prefs: JSON.stringify(prefs), status, pv: p.pv || 1, last_seen: p.seen ? new Date(p.seen).toISOString() : null };
       if (!r) {
-        Object.assign(set, { id: p.id, username: await mkUsername(T, p.name), pin_salt: p.salt || null, pin_hash: p.hash || null, status: p.active === false ? "off" : p.hash ? "pin" : "setup" });
+        Object.assign(set, { id: p.id, username: await mkUsername(T, p.name, taken), pin_salt: p.salt || null, pin_hash: p.hash || null, status: p.active === false ? "off" : p.hash ? "pin" : "setup" });
         const k = Object.keys(set); await T.q(`INSERT INTO people (${k.join(", ")}) VALUES (${k.map((_, i) => "$" + (i + 1)).join(", ")})`, k.map(x => set[x]));
         continue;
       }
@@ -186,15 +189,38 @@ export async function useCode({ code, ip }) {
   }).then(r => { if (r.err) throw r.err; return r; });
 }
 
-/* the Director's forgotten password */
+/* the Director's forgotten password (6 Dec): one-time recovery codes the Director makes in My account, kept as hashes.
+   Until the first set is made, the setup code (first 8 characters of LHQ_SECRET) still works; once codes exist it doesn't,
+   so the secret that signs every sign-in is never needed again. */
+const recHash = c => crypto.createHmac("sha256", secret()).update("rec:" + cleanCode(c)).digest("hex");
+export async function recoveryState() {
+  const row = await one("SELECT value FROM settings WHERE key = 'recovery' AND NOT del", []);
+  const L = (row && row.value && row.value.codes) || [];
+  return { made: !!L.length, left: L.filter(x => !x.used).length, at: (row && row.value && row.value.at) || null };
+}
+export async function makeRecovery(me) {
+  if (me.role !== "director") no("Only the Director makes recovery codes.", 403);
+  const codes = Array.from({ length: 8 }, () => { let c = ""; for (let i = 0; i < 8; i++) c += CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]; return c; });
+  const v = { codes: codes.map(c => ({ h: recHash(c), used: null })), at: new Date().toISOString(), by: me.id };
+  await writeTx(async T => {
+    const row = await T.one("SELECT id FROM settings WHERE key = 'recovery'");
+    if (row) await T.q("UPDATE settings SET value = $2, del = false WHERE id = $1", [row.id, JSON.stringify(v)]);
+    else await T.q("INSERT INTO settings (id, key, scope, value) VALUES ($1, 'recovery', 'staff', $2)", [newId("se"), JSON.stringify(v)]);
+  });
+  return { codes: codes.map(fmtCode), at: v.at };
+}
 export async function directorCode({ code, ip }) {
   return writeTx(async T => {
     const row = await T.one("SELECT * FROM settings WHERE key = 'recover_fails'"), f = (row && row.value) || { n: 0, until: 0 };
-    if (f.until > Date.now()) no(`Too many wrong setup codes. Try again in ${Math.ceil((f.until - Date.now()) / 60000)} minutes.`, 429);
-    const ok = same(String(code || "").trim(), secret().slice(0, 8));
+    if (f.until > Date.now()) no(`Too many wrong codes. Try again in ${Math.ceil((f.until - Date.now()) / 60000)} minutes.`, 429);
+    const rec = await T.one("SELECT * FROM settings WHERE key = 'recovery' AND NOT del"), L = (rec && rec.value && rec.value.codes) || [];
+    let ok = false, used = -1;
+    if (L.length) { const h = recHash(code); used = L.findIndex(x => !x.used && same(x.h, h)); ok = used >= 0; }
+    else ok = same(String(code || "").trim(), secret().slice(0, 8));
     const next = ok ? { n: 0, until: 0 } : (f.n + 1 >= MAX_FAILS ? { n: 0, until: Date.now() + LOCK_MIN * 60000 } : { n: f.n + 1, until: 0 });
     if (row) await T.q("UPDATE settings SET value = $2 WHERE id = $1", [row.id, JSON.stringify(next)]); else await T.q("INSERT INTO settings (id, key, scope, value) VALUES ($1, 'recover_fails', 'staff', $2)", [newId("se"), JSON.stringify(next)]);
-    if (!ok) return { err: new AuthError("That setup code is wrong. It's the first 8 characters of LHQ_SECRET in Netlify.", 403) };
+    if (!ok) return { err: new AuthError(L.length ? "That recovery code is wrong or already used." : "That setup code is wrong.", 403) };
+    if (used >= 0) { const v = Object.assign({}, rec.value, { codes: L.map((x, i) => i === used ? Object.assign({}, x, { used: new Date().toISOString() }) : x) }); await T.q("UPDATE settings SET value = $2 WHERE id = $1", [rec.id, JSON.stringify(v)]); }
     const p = await T.one("SELECT * FROM people WHERE role = 'director' AND NOT del ORDER BY created_at LIMIT 1");
     if (!p) no("There is no Director yet.", 404);
     return { ticket: ticket(p, "recover"), person: brief(p) };
@@ -239,9 +265,35 @@ export async function firstDirector({ name, username, password, code, keep, ua }
   });
 }
 
+/* a Study Tracker account (Mockup 41, C3): a student outside LHQ joins through an invite or an LHQ link. Always a new student
+   record: a name already on LHQ's list is refused, so nobody can sign up into an LHQ student's records. perms ["trk"] marks it;
+   it becomes a full LHQ account when a place is paid. */
+export async function trackerJoin({ name, year, school, phone, password, keep, ua }) {
+  name = String(name || "").trim().replace(/\s+/g, " ");
+  if (!name.includes(" ")) no("Write your first name and surname.");
+  if (name.length > 80) no("That name is too long.");
+  return writeTx(async T => {
+    const key = nk(name);
+    if (await T.one("SELECT 1 FROM students WHERE key = $1", [key]) || await T.one("SELECT 1 FROM people WHERE lower(name) = lower($1) AND NOT del", [name]))
+      no("That name is already on LHQ's list. If you're an LHQ student, ask LHQ for your setup code. If not, add a middle name or initial.", 409);
+    const p = { id: newId("p"), name, role: "student", username: await mkUsername(T, name), pv: 1 };
+    const bad = pwProblem(password, p); if (bad) no(bad);
+    const salt = crypto.randomBytes(16).toString("hex");
+    await T.q("INSERT INTO people (id, name, role, username, phone, status, perms, pw_salt, pw_hash) VALUES ($1, $2, 'student', $3, $4, 'active', $5, $6, $7)", [p.id, name, p.username, String(phone || "").slice(0, 40) || null, JSON.stringify(["trk"]), salt, hash(password, salt)]);
+    await T.q("INSERT INTO students (id, key, name, person_id, level, school) VALUES ($1, $2, $3, $4, $5, $6)", [newId("st"), key, name, p.id, String(year || "").slice(0, 20) || null, String(school || "").slice(0, 80) || null]);
+    await T.q("INSERT INTO activity (id, actor_id, action, area, entity, entity_id, summary) VALUES ($1, $2, 'person.join', 'people', 'people', $2, $3)", [newId("ac"), p.id, `Joined the Study Tracker · ${name}${year ? " · " + year : ""}`]);
+    const r = await T.one("SELECT * FROM people WHERE id = $1", [p.id]);
+    return Object.assign({ me: toOld(r), key }, await newSession(T, r, keep, ua));
+  });
+}
+/* a Study Tracker account becomes a full LHQ account */
+export async function trackerToLhq(personId) { await q("UPDATE people SET perms = '[]'::jsonb WHERE id = $1 AND role = 'student' AND perms ? 'trk'", [personId]); }
+
 /* ---------- my account ---------- */
 export async function account(me, b, ua) {
   const a = b.action;
+  if (a === "recovery") return recoveryState();
+  if (a === "newrecovery") return makeRecovery(me);
   if (a === "devices") return { devices: (await q("SELECT id, label, keep, last_used, created_at FROM devices WHERE person_id = $1 AND revoked_at IS NULL ORDER BY last_used DESC", [me.id])).map(d => Object.assign(d, { me: d.id === me.device })) };
   return writeTx(async T => {
     const p = await T.one("SELECT * FROM people WHERE id = $1", [me.id]);
@@ -297,6 +349,9 @@ export async function manage(me, b) {
       if (!mayManage(me, { role })) no(["admin", "bdo"].includes(role) ? "Only Wanangwa can add Admin and BDO accounts." : "You can't add people.", 403);
       const name = String(b.name || "").trim().replace(/\s+/g, " ");
       if (!name.includes(" ")) no("Type the full name (first and last).");
+      /* same name, same kind of account: a different person needs a middle name or initial (names link records across the Hub) */
+      if (role !== "parent" && !b.sameName && await T.one("SELECT 1 FROM people WHERE lower(name) = lower($1) AND (role = $2 OR ($2 IN ('tutor', 'admin', 'bdo') AND role IN ('tutor', 'admin', 'bdo', 'director'))) AND NOT del", [name, role]))
+        no(`There's already someone called ${name}. If it's a different person, add a middle name or initial.`, 409);
       const email = String(b.email || "").trim() || null;
       if (email && await T.one("SELECT 1 FROM people WHERE lower(email) = lower($1) AND NOT del", [email])) no("Someone already signs in with that email.");
       const kids = role === "parent" ? (Array.isArray(b.children) ? b.children.map(String) : []) : [];
@@ -317,7 +372,7 @@ export async function manage(me, b) {
         else await T.q("INSERT INTO students (id, key, name, person_id) VALUES ($1, $2, $3, $4)", [newId("st"), key, name, id]);
       }
       for (const sid of kids) await T.q("INSERT INTO guardians (id, parent_id, student_id) VALUES ($1, $2, $3) ON CONFLICT (parent_id, student_id) DO UPDATE SET del = false", [newId("gu"), id, sid]);
-      await T.q("INSERT INTO activity (id, actor_id, action, area, entity, entity_id, summary) VALUES ($1, $2, 'person.add', 'people', 'people', $3, $4)", [newId("ac"), me.id, id, `Added ${name} (${role}) · username ${username}`]);
+      await T.q("INSERT INTO activity (id, actor_id, action, area, entity, entity_id, summary) VALUES ($1, $2, 'person.add', 'people', 'people', $3, $4)", [newId("ac"), me.id, id, `New ${({ director: "Director", admin: "Admin", tutor: "tutor", student: "student", parent: "parent", bdo: "BDO" })[role] || role} account · ${name}`]);
       return Object.assign({ id, name, role, username }, await makeCode(T, me, id));
     }
     const p = await T.one("SELECT * FROM people WHERE id = $1 AND NOT del", [b.id]);

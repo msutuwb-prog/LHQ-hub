@@ -1,0 +1,35 @@
+/* LHQ Hub › Study Tracker for LHQ (Mockup 41 frame 8, approved 9 Dec 2026). Free accounts for students outside LHQ:
+   how many, how many used it this week, how many are now LHQ students; how they found it; LHQ's own links (made here, each with
+   a count, an on/off switch and an end date); top inviters and each one's trail. For the Director and the BDO. */
+window.STRKUI = (function(){
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], dt = at => { const d = new Date(at + 2 * 3600e3); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
+  let D = null, err = '', busy = false;
+  async function load(){ if(busy) return; busy = true; try{ D = await hub.api('strk'); err = ''; }catch(e){ err = e.message; } busy = false; render(); }
+  const url = c => location.origin + '/join.html#' + c;
+  function page(){
+    if(!D && !err){ load(); return '<div class="ph"><div class="tt"><h1>Study Tracker</h1></div></div><p class="empty">Loading…</p>'; }
+    if(err) return `<div class="ph"><div class="tt"><h1>Study Tracker</h1></div></div><p class="empty">${esc(err)}</p>`;
+    const tot = Math.max(1, D.n), bar = (l, n) => `<div style="margin:6px 0 10px"><div style="display:flex;justify-content:space-between;font-size:13.5px"><b>${esc(l)}</b><span>${n}</span></div><div style="height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px"><i style="display:block;height:100%;width:${Math.round(n / tot * 100)}%;background:var(--accent)"></i></div></div>`;
+    return `<div class="ph"><div class="tt"><h1>Study Tracker</h1><p>Free accounts for students outside LHQ</p></div></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">${[[D.n, 'accounts'], [D.week, 'used this week'], [D.lhq, 'now LHQ students']].map(([n, l]) => `<div class="card pad" style="margin:0"><b style="display:block;font-size:22px;color:var(--accent)">${n}</b><span class="note">${l}</span></div>`).join('')}</div>
+      <div class="h2"><span>How they found it</span></div><div class="card pad">${bar('Invited by students', D.src.inv)}${D.src.lhq.map(x => bar('LHQ link · ' + x.name, x.n)).join('')}</div>
+      <div class="h2"><span>LHQ’s own links</span><em>${D.links.length}</em></div><div class="card">${D.links.map(x => `<div class="it" style="flex-wrap:wrap"><span class="t"><b>${esc(x.name)}</b><small>${esc(url(x.code).replace(/^https?:\/\//, ''))} · ${x.n} joined${x.end ? ' · ends ' + esc(x.end) : ''}</small></span>${x.on ? '<span class="tag ok">On</span>' : '<span class="tag">Off</span>'}
+        <div style="display:flex;gap:6px;width:100%;margin-top:6px"><button type="button" class="btn sm" data-skcopy="${esc(x.code)}">Copy</button><button type="button" class="btn sm" data-skon="${esc(x.code)}" data-v="${x.off ? 1 : 0}">${x.off ? 'Switch on' : 'Switch off'}</button></div></div>`).join('')}
+        <button type="button" class="it" data-sknew style="color:var(--accent)"><span class="t"><b>+ New link</b><small>For a post, a school visit or an event</small></span></button></div>
+      ${D.inviters.length ? `<div class="h2"><span>Top inviters</span></div><div class="card">${D.inviters.map(x => `<button type="button" class="it" data-sktr="${esc(x.key)}"><span class="t"><b>${esc(x.name)}</b><small>${x.tracker ? 'Tracker user' : 'LHQ student'} · ${x.joined} joined${x.lhq ? ` · ${x.lhq} now LHQ student${x.lhq === 1 ? '' : 's'}` : ''}</small></span><span class="chev">›</span></button>`).join('')}</div>` : ''}
+      <div class="h2"><span>Accounts</span><em>${D.people.length}</em></div><div class="card">${D.people.map(m => `<div class="it"><span class="t"><b>${esc(m.name)}</b><small>${esc([m.year, m.school, 'joined ' + dt(m.at), m.via].filter(Boolean).join(' · '))}${m.par && m.par.phone ? ' · parent ' + esc(m.par.name || '') + ' ' + esc(m.par.phone) : ''}</small></span>${m.lhq ? '<span class="tag bl">LHQ student</span>' : m.used > Date.now() - 7 * 864e5 ? '<span class="tag ok">Active</span>' : '<span class="tag">Quiet</span>'}</div>`).join('') || '<p class="empty">Nobody yet. Make a link, or LHQ students invite friends from More › Invite a friend.</p>'}</div>
+      <p class="sec-p">Grades in enquiries from the tracker are self-reported. Enquiries go to Enquiries with the source “Study Tracker” and the trail.</p>`; }
+  /* someone's trail: who joined with their links, and who those friends brought */
+  function trail(key){ const P = D.people, kids = k => P.filter(m => m.viaKey === k), x = D.inviters.find(i => i.key === key) || {name: key};
+    const tree = (k, depth) => kids(k).map(m => `<div style="margin:8px 0"><b>${esc(m.name)}</b> · joined ${dt(m.at)}${m.year ? ' · ' + esc(m.year) : ''} ${m.lhq ? '<span class="tag bl">LHQ student</span>' : '<span class="tag ok">Joined</span>'}${depth < 3 && kids(m.key).length ? `<div style="border-left:2px solid var(--line);margin-left:10px;padding-left:12px">${tree(m.key, depth + 1)}</div>` : ''}</div>`).join('');
+    openSheet(`<div class="hx"><h3>${esc(x.name)}’s trail</h3><button class="ib" data-close>✕</button></div><div style="border-left:2px solid var(--line);margin-left:10px;padding-left:12px">${tree(key, 0) || '<p class="note">Nobody yet.</p>'}</div><p class="note">If LHQ runs a referral reward, it goes to the inviter’s family.</p>`); }
+  async function post(body, ok){ try{ const j = await hub.api('strk', {method: 'POST', body: JSON.stringify(body)}); toast(ok); D = null; load(); return j; }catch(e){ toast(e.message); } }
+  document.addEventListener('click', async e => { const b = e.target.closest && e.target.closest('[data-skcopy],[data-skon],[data-sknew],[data-sktr]'); if(!b || !D) return; e.preventDefault();
+    if(b.dataset.skcopy){ try{ await navigator.clipboard.writeText(url(b.dataset.skcopy)); toast('Copied'); }catch(err){ toast(url(b.dataset.skcopy)); } return; }
+    if(b.dataset.skon) return post({action: 'switch', code: b.dataset.skon, on: b.dataset.v === '1'}, b.dataset.v === '1' ? 'Switched on' : 'Switched off');
+    if(b.dataset.sktr) return trail(b.dataset.sktr);
+    openSheet(`<div class="hx"><h3>New link</h3><button class="ib" data-close>✕</button></div><label class="f"><span>Name</span><input class="in" id="skN" maxlength="60" placeholder="e.g. Facebook · December"></label><label class="f"><span>Ends (optional)</span><input class="in" type="date" id="skE"></label><button class="btn n full" id="skGo">Make the link</button><p class="note">Anyone with it can join the Study Tracker, Year 7 and up, until it ends or you switch it off. Each link counts who joined with it.</p>`);
+    document.getElementById('skGo').onclick = async () => { const name = document.getElementById('skN').value.trim(); if(!name) return toast('Name the link'); const j = await post({action: 'link', name, end: document.getElementById('skE').value}, 'Link made'); if(j) closeSheet(); }; });
+  return {page};
+})();

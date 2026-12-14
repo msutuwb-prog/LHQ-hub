@@ -157,6 +157,24 @@ test("the Director's forgotten password: the setup code from LHQ_SECRET", async 
   assert.equal((await signIn("wanangwa.msutu", "NewDirector#1")).status, 200);
 });
 
+test("recovery codes: once made, the setup code no longer resets the Director; each code works once; staff never receive them", async () => {
+  const D = (await signIn("wanangwa.msutu", "NewDirector#1")).j.token;
+  assert.equal((await call("account", { action: "recovery" }, D)).j.made, false);
+  const t = (await signIn("chisomo.banda", "Maths#2026")).j.token;
+  assert.equal((await call("account", { action: "newrecovery" }, t)).status, 403, "only the Director");
+  const r = await call("account", { action: "newrecovery" }, D);
+  assert.equal(r.status, 200); assert.equal(r.j.codes.length, 8); assert.match(r.j.codes[0], /^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.equal((await call("dircode", { code: "SETUP123" })).status, 403, "the setup code stops working");
+  const c = await call("dircode", { code: r.j.codes[2].toLowerCase() });
+  assert.equal(c.status, 200, "a code works, in any case");
+  assert.equal((await call("dircode", { code: r.j.codes[2] })).status, 403, "and only once");
+  assert.equal((await call("account", { action: "recovery" }, D)).j.left, 7);
+  const ch = await q("SELECT key FROM settings WHERE key LIKE 'recover%'"); assert.ok(ch.length >= 1);
+  const { visible } = await import("../netlify/lib/access.mjs");
+  assert.match(visible("settings", { role: "director", id: "x", perms: [] }), /recover%/, "never in the change feed");
+  await q("DELETE FROM settings WHERE key = 'recover_fails'");
+});
+
 test("my account: change password and email", async () => {
   const t = (await signIn("chisomo.banda", "Maths#2026")).j.token;
   assert.equal((await call("account", { action: "password", current: "nope", password: "Algebra#99" }, t)).status, 401);
@@ -174,7 +192,9 @@ test("wrong setup codes are counted too: 10 in 15 minutes wait", async () => {
 test("a name two people share needs the username", async () => {
   await q("DELETE FROM settings WHERE key = 'code_fails'");   // the test before locked wrong codes for a while
   const DIRt = (await signIn("wanangwa.msutu", "NewDirector#1")).j.token;
-  const a = await call("people", { action: "add", name: "Tiwonge Banda", role: "tutor" }, DIRt), b = await call("people", { action: "add", name: "Tiwonge Banda", role: "tutor" }, DIRt);
+  const a = await call("people", { action: "add", name: "Tiwonge Banda", role: "tutor" }, DIRt);
+  assert.equal((await call("people", { action: "add", name: "Tiwonge Banda", role: "tutor" }, DIRt)).status, 409, "the same name is questioned first");
+  const b = await call("people", { action: "add", name: "Tiwonge Banda", role: "tutor", sameName: true }, DIRt);
   for (const x of [a, b]) { const c = await call("code", { code: x.j.code }); await call("password", { ticket: c.j.ticket, password: "Teach#2026x" }); }
   assert.equal((await signIn("Tiwonge Banda", "Teach#2026x")).status, 401);
   assert.equal((await signIn(b.j.username, "Teach#2026x")).status, 200);

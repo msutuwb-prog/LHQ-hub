@@ -6,7 +6,7 @@ import { one } from "./db.mjs";
 import { writeTx, run } from "./records.mjs";
 import { addDays, weekday } from "../../site/shared/calc.mjs";
 
-const today = () => new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);   // Lilongwe
+const today = () => new Date(Date.now() + (globalThis.LHQ_TZ_MS || 7200000)).toISOString().slice(0, 10);   // Lilongwe
 
 /* in steps, so each request finishes well inside Netlify's time limit: 0 = people, students, groups, timetable;
    1-3 = one week of Chisomo's sessions each; 4 = confirmations, a make-up, requisitions, settings, pay. Call with step = next until more is false. */

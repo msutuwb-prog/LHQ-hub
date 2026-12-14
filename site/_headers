@@ -8,3 +8,7 @@
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: same-origin
+# pdf.js (reading bank statements) is loaded as a module: it must be served as JavaScript
+/lib/pdfjs/*
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: public, max-age=604800

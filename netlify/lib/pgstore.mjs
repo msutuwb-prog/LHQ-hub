@@ -9,7 +9,8 @@
      kv/lhq_logs       -> logs        (one row per logged line: session, SRA given or handed in, assessment marks)
      kv/lhq_treps      -> tutor_reports, kv/lhq_classes -> classes
      kv/lhq_settings, _templates, _counters, _repEdits, _tlinks, _budget -> settings (key hub:lhq_…)
-     everything else   -> hub_kv      (index, lists, logs: each moves to its own table in a later step)
+     kv/lhq_trk, _mbk, _makeups, _push and the 18 lists in ROWS2 -> hub_rows (one row per entry, keyed by store and id)
+     everything else   -> hub_kv      (index and the other lists)
    An etag changes on every write; a conditional write that loses the race returns { modified: false }, as Blobs does. */
 import crypto from "node:crypto";
 import { q, one, tx } from "./db.mjs";
@@ -33,6 +34,17 @@ const NS = [
   { prefix: "trash/", table: "doc_trash", cols: v => ({ deleted_at: num(v.deletedAt) == null ? null : Math.round(num(v.deletedAt)), deleted_by: v.deletedBy || null }), order: "id" }
 ];
 const nsOf = key => NS.find(n => String(key).startsWith(n.prefix));
+/* many rows in one statement (24 Nov): loading demo data or building the Sandbox one row per query took longer than a request may
+   run once the database is across a network. Rows go in groups of up to 200 (and under Postgres's limit on parameters). */
+async function upsertMany(Q, table, cols, rows, conflict, sets) {
+  if (!rows.length) return;
+  const per = Math.max(1, Math.min(200, Math.floor(30000 / cols.length)));
+  for (let i = 0; i < rows.length; i += per) {
+    const part = rows.slice(i, i + per), vals = [];
+    const ph = part.map(r => "(" + r.map(v => { vals.push(v); return "$" + vals.length; }).join(", ") + ")").join(", ");
+    await Q(`INSERT INTO ${table} (${cols.join(", ")}) VALUES ${ph} ON CONFLICT (${conflict}) DO UPDATE SET ${sets}`, vals);
+  }
+}
 const KV = { table: "hub_kv" };
 
 /* lists kept one row per entry: read as the whole {id: entry} list, written by saving only the entries that changed.
@@ -46,6 +58,9 @@ const MONEY = kind => ({
     ON CONFLICT (id) DO UPDATE SET kind = EXCLUDED.kind, entry_date = EXCLUDED.entry_date, cat = EXCLUDED.cat, amount = EXCLUDED.amount, del = EXCLUDED.del,
       added_by = EXCLUDED.added_by, body = EXCLUDED.body, rev = nextval('lhq_rev'), updated_at = now()`,
     [id, kind, day(e.date), e.cat || null, num(e.amount), !!e.del, e.by || null, JSON.stringify(e)]),
+  putMany: (T, L) => upsertMany(T.q, "money", ["id", "kind", "entry_date", "cat", "amount", "del", "added_by", "body"],
+    L.map(([id, e]) => [id, kind, day(e.date), e.cat || null, num(e.amount), !!e.del, e.by || null, JSON.stringify(e)]), "id",
+    "kind = EXCLUDED.kind, entry_date = EXCLUDED.entry_date, cat = EXCLUDED.cat, amount = EXCLUDED.amount, del = EXCLUDED.del, added_by = EXCLUDED.added_by, body = EXCLUDED.body, rev = nextval('lhq_rev'), updated_at = now()"),
   drop: null, all: T => T.q("DELETE FROM money WHERE kind = $1", [kind])
 });
 const sid = k => "st" + crypto.createHash("sha256").update(nk(k)).digest("hex").slice(0, 16);
@@ -56,7 +71,11 @@ const STUDENTS = {
     ON CONFLICT (key) DO UPDATE SET name = EXCLUDED.name, level = EXCLUDED.level, school = EXCLUDED.school, del = false,
       info = students.info || jsonb_build_object('hub', EXCLUDED.info->'hub', 'hubKey', EXCLUDED.info->'hubKey')`,
     [sid(k), nk(k), String(e.name || k).trim() || k, e.level || null, e.school || null, JSON.stringify({ hub: e, hubKey: k })]),
+  putMany: (T, L) => upsertMany(T.q, "students", ["id", "key", "name", "level", "school", "info"],
+    L.map(([k, e]) => [sid(k), nk(k), String(e.name || k).trim() || k, e.level || null, e.school || null, JSON.stringify({ hub: e, hubKey: k })]), "key",
+    "name = EXCLUDED.name, level = EXCLUDED.level, school = EXCLUDED.school, del = false, info = students.info || jsonb_build_object('hub', EXCLUDED.info->'hub', 'hubKey', EXCLUDED.info->'hubKey')"),
   drop: (T, k) => T.q("UPDATE students SET info = info - 'hub' - 'hubKey' WHERE coalesce(info->>'hubKey', key) = $1", [k]),
+  forStudents: keys => q("SELECT coalesce(info->>'hubKey', key) AS k, info->'hub' AS body FROM students WHERE info ? 'hub' AND NOT del AND key = ANY($1)", [keys]),
   all: T => T.q("UPDATE students SET info = info - 'hub' - 'hubKey' WHERE info ? 'hub'")
 };
 /* tutors' logs and daily reports: {e: {id: entry}, …}. The entries are rows; whatever else sits next to e (the record of
@@ -68,14 +87,36 @@ const ROWS = (table, cols) => ({
   put: (T, id, e) => { const c = cols(e), ks = Object.keys(c);
     return T.q(`INSERT INTO ${table} (id, ${ks.join(", ")}, body) VALUES ($1, ${ks.map((_, i) => "$" + (i + 2)).join(", ")}, $${ks.length + 2})
       ON CONFLICT (id) DO UPDATE SET ${ks.map(k => `${k} = EXCLUDED.${k}`).join(", ")}, body = EXCLUDED.body, rev = nextval('lhq_rev'), updated_at = now()`, [id, ...ks.map(k => c[k]), JSON.stringify(e)]); },
+  putMany: (T, L) => { if (!L.length) return; const ks = Object.keys(cols(L[0][1]));
+    return upsertMany(T.q, table, ["id", ...ks, "body"], L.map(([id, e]) => { const c = cols(e); return [id, ...ks.map(k => c[k]), JSON.stringify(e)]; }), "id",
+      ks.map(k => `${k} = EXCLUDED.${k}`).concat(["body = EXCLUDED.body", "rev = nextval('lhq_rev')", "updated_at = now()"]).join(", ")); },
   drop: null, all: T => T.q(`DELETE FROM ${table}`)
 });
 const LOGS = ROWS("logs", e => ({ ty: e.ty || null, student_key: skOf(e), subject: e.sub || null, day: day(e.d), tutor: e.tutor || null, del: !!e.x, at: num(e.at) == null ? null : Math.round(num(e.at)), confirm: (e.cf && e.cf.s) || null }));
 const TREPS = ROWS("tutor_reports", e => ({ tutor: e.tutor || null, day: day(e.d) }));
 const CLASSES = ROWS("classes", e => ({ tutor: e.tutor || null, name: e.name || null, del: !!e.del }));
-const MAPS = { "kv/lhq_spend": MONEY("spend"), "kv/lhq_income": MONEY("income"), "kv/lhq_students": STUDENTS, "kv/lhq_logs": LOGS, "kv/lhq_treps": TREPS, "kv/lhq_classes": CLASSES };
+/* one row per entry in hub_rows (Group B step 1): a removed entry is deleted */
+/* sk: the student a row belongs to (from its k, st or student, or the first part of an id like "ruth banda|physics|…"), so a
+   family's page reads only its own rows (Group B step 5) */
+const skRow = (store, id, e) => { const b = e && typeof e === "object" && !Array.isArray(e) ? e : {};
+  const v = nk(String(b.k || "").split("|")[0] || b.st || b.student || (store === "lhq_trk" && typeof b.key === "string" ? b.key : "") || (String(id).includes("|") ? String(id).split("|")[0] : "")); return v || null; };
+const ROWSET = store => ({
+  rows: T => T.q("SELECT id AS k, body FROM hub_rows WHERE store = $1 ORDER BY id", [store]),
+  etag: T => T.one("SELECT coalesce(max(rev), 0)::text || '-' || count(*)::text AS etag, count(*)::int AS n FROM hub_rows WHERE store = $1", [store]),
+  put: (T, id, e) => T.q(`INSERT INTO hub_rows (store, id, sk, body) VALUES ($1, $2, $3, $4)
+    ON CONFLICT (store, id) DO UPDATE SET sk = EXCLUDED.sk, body = EXCLUDED.body, rev = nextval('lhq_rev'), updated_at = now()`, [store, id, skRow(store, id, e), JSON.stringify(e)]),
+  putMany: (T, L) => upsertMany(T.q, "hub_rows", ["store", "id", "sk", "body"], L.map(([id, e]) => [store, id, skRow(store, id, e), JSON.stringify(e)]), "store, id",
+    "sk = EXCLUDED.sk, body = EXCLUDED.body, rev = nextval('lhq_rev'), updated_at = now()"),
+  drop: (T, id) => T.q("DELETE FROM hub_rows WHERE store = $1 AND id = $2", [store, id]),
+  all: T => T.q("DELETE FROM hub_rows WHERE store = $1", [store]),
+  forStudents: (keys) => q("SELECT id AS k, body FROM hub_rows WHERE store = $1 AND (sk = ANY($2) OR id = ANY($2)) ORDER BY id", [store, keys]),
+  like: (pre) => q("SELECT id AS k, body FROM hub_rows WHERE store = $1 AND id LIKE $2 ORDER BY id", [store, like(pre)])
+});
+/* Group B step 4 (9 Dec 2026): 18 more lists that grow with students and sessions, one row per entry */
+const ROWS2 = ["prof", "moves", "sradone", "sreports", "notices", "myexams", "asks", "sxp", "school", "fu", "focus", "plan", "ann", "mchg", "mask", "fb", "wish", "areps", "dreps"];
+const MAPS = { ...Object.fromEntries(ROWS2.map(k => ["kv/lhq_" + k, ROWSET("lhq_" + k)])), "kv/lhq_trk": ROWSET("lhq_trk"), "kv/lhq_mbk": ROWSET("lhq_mbk"), "kv/lhq_makeups": ROWSET("lhq_makeups"), "kv/lhq_push": ROWSET("lhq_push"), "kv/lhq_spend": MONEY("spend"), "kv/lhq_income": MONEY("income"), "kv/lhq_students": STUDENTS, "kv/lhq_logs": LOGS, "kv/lhq_treps": TREPS, "kv/lhq_classes": CLASSES };
 const WRAPPED = new Set(["kv/lhq_logs", "kv/lhq_treps"]);   // {e: {...}} with other fields beside e
-const MAPLOCK = { "kv/lhq_spend": 4711100, "kv/lhq_income": 4711101, "kv/lhq_students": 4711102, "kv/lhq_logs": 4711103, "kv/lhq_treps": 4711104, "kv/lhq_classes": 4711105 };
+const MAPLOCK = { ...Object.fromEntries(ROWS2.map((k, i) => ["kv/lhq_" + k, 4711120 + i])), "kv/lhq_trk": 4711106, "kv/lhq_mbk": 4711107, "kv/lhq_makeups": 4711108, "kv/lhq_push": 4711109, "kv/lhq_spend": 4711100, "kv/lhq_income": 4711101, "kv/lhq_students": 4711102, "kv/lhq_logs": 4711103, "kv/lhq_treps": 4711104, "kv/lhq_classes": 4711105 };
 const asTx = fn => tx(fn);
 async function mapGet(key) {
   return asTx(async T => {
@@ -98,7 +139,8 @@ async function mapPut(key, value, mode, match) {
     if (mode === "match" && (await tagNow()) !== match) return [];
     const old = new Map((await M.rows(T)).map(r => [r.k, canon(r.body)]));
     const whole = value && typeof value === "object" ? value : {}, next = W ? (whole.e && typeof whole.e === "object" ? whole.e : {}) : whole;
-    for (const [k, e] of Object.entries(next)) if (e && typeof e === "object" && old.get(k) !== canon(e)) await M.put(T, k, e);
+    const changed = Object.entries(next).filter(([k, e]) => e && typeof e === "object" && old.get(k) !== canon(e));
+    if (M.putMany && changed.length > 3) await M.putMany(T, changed); else for (const [k, e] of changed) await M.put(T, k, e);
     if (M.drop) for (const k of old.keys()) if (!(k in next)) await M.drop(T, k);
     if (W) { const rest = Object.assign({}, whole); delete rest.e;
       await T.q("INSERT INTO settings (id, key, scope, value) VALUES ($1, $1, 'staff', $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, del = false", [rkey, JSON.stringify(rest)]); }
@@ -107,7 +149,7 @@ async function mapPut(key, value, mode, match) {
 }
 
 /* single values in the settings table: lists, messages, numbering, report edits, tutor links, budgets */
-const SETTINGS = new Set(["kv/lhq_settings", "kv/lhq_templates", "kv/lhq_counters", "kv/lhq_repEdits", "kv/lhq_tlinks", "kv/lhq_budget", "kv/lhq_avail", "kv/lhq_cardack", "kv/lhq_makeups", "kv/lhq_reqs", "kv/lhq_clashes", "kv/lhq_moves", "kv/lhq_confirmer", "kv/lhq_sradone"]);
+const SETTINGS = new Set(["kv/lhq_settings", "kv/lhq_templates", "kv/lhq_counters", "kv/lhq_repEdits", "kv/lhq_tlinks", "kv/lhq_budget", "kv/lhq_avail", "kv/lhq_cardack", "kv/lhq_reqs", "kv/lhq_clashes", "kv/lhq_confirmer", "kv/lhq_targets", "kv/lhq_kpi", "kv/lhq_pay", "kv/lhq_calopt", "kv/lhq_obj", "kv/lhq_push", "kv/lhq_pushlog"]);
 const skey = key => "hub:" + key.slice(3);
 async function setGet(key) { return one("SELECT value AS v, ver::text AS etag FROM settings WHERE key = $1 AND NOT del", [skey(key)]); }
 async function setPut(key, value, mode, match) {
@@ -149,6 +191,53 @@ export const pgStore = {
     const e = tag(), r = await rowPut(key, value, e, o.onlyIfNew ? "new" : o.onlyIfMatch ? "match" : "", o.onlyIfMatch);
     return r.length ? { modified: true, etag: r[0].etag || e } : { modified: false };
   },
+  /* everything under a prefix, in a few statements (emptying a test copy or the Sandbox) */
+  async clear(prefix) {
+    for (const n of NS) if (n.prefix.startsWith(prefix)) await q(`DELETE FROM ${n.table}`);
+    await q("DELETE FROM hub_kv WHERE key LIKE $1", [like(prefix)]);
+    for (const k of Object.keys(MAPS)) if (k.startsWith(prefix)) await tx(async T => { await MAPS[k].all(T); if (WRAPPED.has(k)) await T.q("UPDATE settings SET del = true WHERE key = $1", ["hub:" + k.slice(3) + ":rest"]); });
+    for (const k of SETTINGS) if (k.startsWith(prefix)) await q("UPDATE settings SET del = true WHERE key = $1", [skey(k)]);
+  },
+  /* many documents or values at once (demo data, the Sandbox): one statement per group instead of one per row */
+  async setMany(pairs) {
+    const groups = new Map(), slow = [];
+    for (const [key, value] of [...new Map(pairs)]) {   // one row per key, the last one wins
+      if (MAPS[key] || SETTINGS.has(key)) { slow.push([key, value]); continue; }
+      const n = nsOf(key);
+      if (!n) { const g = groups.get("kv") || { kv: true, rows: [] }; g.rows.push([key, JSON.stringify(value), tag()]); groups.set("kv", g); continue; }
+      const c = n.cols(value || {}, key.slice(n.prefix.length)); if (n.table === "documents") delete c.rev;
+      const ks = Object.keys(c).filter(k => c[k] !== undefined), sig = n.table + ":" + ks.join(",");
+      const g = groups.get(sig) || { n, ks, rows: [] }; g.rows.push([key.slice(n.prefix.length), ...ks.map(k => c[k]), JSON.stringify(value), tag()]); groups.set(sig, g);
+    }
+    for (const g of groups.values()) {
+      if (g.kv) await upsertMany(q, "hub_kv", ["key", "value", "etag"], g.rows, "key", "value = EXCLUDED.value, etag = EXCLUDED.etag, updated_at = now()");
+      else await upsertMany(q, g.n.table, ["id", ...g.ks, "body", "etag"], g.rows, "id",
+        g.ks.map(k => `${k} = EXCLUDED.${k}`).concat(["body = EXCLUDED.body", "etag = EXCLUDED.etag"], g.n.table === "documents" ? ["rev = nextval('lhq_rev')", "updated_at = now()"] : []).join(", "));
+    }
+    for (const [key, value] of slow) await pgStore.setJSON(key, value);
+  },
+  /* not in Blobs: only what belongs to some students (a family's page): their documents (and receipts against their invoices),
+     their log lines, and their rows of a list kept as rows. Same shapes as get / getAll. */
+  async docsFor(keys) {
+    const K = [...new Set(keys.map(nk).filter(Boolean))]; if (!K.length) return [];
+    const L = (await q("SELECT body FROM documents WHERE student_key = ANY($1) ORDER BY saved_at DESC NULLS LAST, id", [K])).map(r => r.body);
+    const refs = [...new Set(L.filter(d => d && d.type === "invoice" && d.number).map(d => String(d.number).trim().toUpperCase()))], have = new Set(L.map(d => d && d.id));
+    if (refs.length) (await q("SELECT body FROM documents WHERE type = 'receipt' AND upper(trim(ref)) = ANY($1)", [refs])).forEach(r => { if (!have.has(r.body && r.body.id)) L.push(r.body); });
+    return L;
+  },
+  async logsFor(keys) {
+    const K = [...new Set(keys.map(nk).filter(Boolean))], e = {};
+    if (K.length) (await q("SELECT id, body FROM logs WHERE student_key = ANY($1) ORDER BY id", [K])).forEach(r => { e[r.id] = r.body; });
+    return { e };
+  },
+  async rowsFor(key, keys) {
+    const M = MAPS[key], K = [...new Set(keys.map(nk).filter(Boolean))];
+    if (!M || !M.forStudents) { const v = await pgStore.get(key); return v; }
+    const o = {}; if (K.length) (await M.forStudents(K)).forEach(r => { o[r.k] = r.body; }); return o;
+  },
+  async rowsLike(key, pre) { const M = MAPS[key]; if (!M || !M.like) { const v = (await pgStore.get(key)) || {}, o = {}; Object.keys(v).filter(k => k.startsWith(pre)).forEach(k => { o[k] = v[k]; }); return o; }
+    const o = {}; (await M.like(pre)).forEach(r => { o[r.k] = r.body; }); return o; },
+  canTarget(key) { return !!(MAPS[key] && MAPS[key].forStudents); },
   async delete(key) { if (MAPS[key]) { await tx(async T => { await MAPS[key].all(T); if (WRAPPED.has(key)) await T.q("UPDATE settings SET del = true WHERE key = $1", ["hub:" + key.slice(3) + ":rest"]); }); return; } if (SETTINGS.has(key)) { await q("UPDATE settings SET del = true WHERE key = $1", [skey(key)]); return; } const n = nsOf(key); if (!n) await q("DELETE FROM hub_kv WHERE key = $1", [key]); else await q(`DELETE FROM ${n.table} WHERE id = $1`, [key.slice(n.prefix.length)]); },
   async list({ prefix = "" } = {}) {
     const keys = [];

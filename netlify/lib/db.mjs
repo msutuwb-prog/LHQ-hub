@@ -1,9 +1,13 @@
 /* The database connection, transactions and migrations.
-   On Netlify: Netlify Database (Postgres) gives the connection through @netlify/database (NETLIFY_DB_URL).
-   Anywhere else (another Postgres such as Neon directly, or the tests): set DATABASE_URL. */
+   DATABASE_URL only: LHQ's Supabase database (free, no hourly charge), or a local Postgres for the tests.
+   Never Netlify Database: its hourly compute used up LHQ's credits twice. */
 import { MIGRATIONS } from "./schema.mjs";
 import crypto from "node:crypto";
 import pg from "pg";
+import { AsyncLocalStorage } from "node:async_hooks";
+/* Cloudflare Workers: a connection can't be shared between requests, so the Worker runs each request in its own scope with its
+   own pool (closed when the request ends), and gives the address it gets from Hyperdrive. Netlify and the tests never use this. */
+export const reqScope = new AsyncLocalStorage();
 
 let pool = null, ready = null;
 export function _setPool(p) { plainDates(pg.types); pool = p; ready = null; pool_isTest = true; }
@@ -11,17 +15,24 @@ export function _setPool(p) { plainDates(pg.types); pool = p; ready = null; pool
 /* dates and times come back as the text Postgres stores ('2026-10-30', '16:00:00'), never as JavaScript dates
    that shift with the server's time zone */
 function plainDates(types) { [1082, 1083, 1266].forEach(oid => types.setTypeParser(oid, v => v)); types.setTypeParser(1700, v => v == null ? v : Number(v)); types.setTypeParser(20, v => v == null ? v : Number(v)); }
+async function supabaseCa() {
+  try { return (await import("./supabase-ca.mjs")).default || process.env.LHQ_DB_CA || ""; } catch { return process.env.LHQ_DB_CA || ""; }
+}
 async function getPool() {
+  const sc = reqScope.getStore();
+  if (sc) { if (!sc.pool) { plainDates(pg.types); sc.pool = new pg.Pool({ connectionString: sc.url, max: 2, ssl: sc.ssl === false ? false : undefined }); } return sc.pool; }
   if (pool) return pool;
   plainDates(pg.types);
-  try { plainDates((await import("@neondatabase/serverless")).types); } catch {}
-  const url = process.env.DATABASE_URL || process.env.NETLIFY_DATABASE_URL;
-  if (url && !process.env.NETLIFY_DB_URL) {
-    pool = new pg.Pool({ connectionString: url, max: 3, ssl: /sslmode=require|neon\.tech/.test(url) ? { rejectUnauthorized: true } : undefined });
-  } else {
-    const { getDatabase } = await import("@netlify/database");
-    pool = getDatabase().pool;
-  }
+  /* Supabase only (agreed 24 Nov). Netlify Database bills every hour it's awake and twice used up LHQ's credits, so the Hub never
+     connects to it, even when Netlify provides one: without DATABASE_URL it stops and says so. */
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL isn't set: the Hub only uses the Supabase database.");
+  if (/\.supabase\.(com|co)\b/.test(url)) {
+    /* Supabase: its certificates are signed by Supabase's own authority, so the Hub checks them against that
+       (supabase-ca.mjs, a public certificate, in this folder). The sslmode in the address is taken out: it would override this. */
+    const ca = await supabaseCa(), cs = url.replace(/([?&])sslmode=[^&]*(&|$)/, (m, a, b) => b ? a : "").replace(/[?&]$/, "");
+    pool = new pg.Pool({ connectionString: cs, max: 3, ssl: ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: true } });
+  } else pool = new pg.Pool({ connectionString: url, max: 3, ssl: /sslmode=require/.test(url) ? { rejectUnauthorized: true } : undefined });
   return pool;
 }
 
@@ -44,10 +55,8 @@ export async function migrate() {
   } catch (e) { await c.query("ROLLBACK").catch(() => {}); throw e; }
   finally { c.release(); }
 }
-/* On Netlify, Netlify applies the migrations itself on every deploy (netlify/database/migrations, generated from
-   schema.mjs: see test/schema.test.mjs), so the functions never change tables. Anywhere else (another Postgres, tests)
-   the functions run them on first use. */
-export const netlifyApplies = () => !!process.env.NETLIFY_DB_URL && !pool_isTest;
+/* the functions run the migrations themselves on first use */
+export const netlifyApplies = () => false;
 let pool_isTest = false;
 export async function db() {
   if (!ready) ready = (netlifyApplies() ? Promise.resolve() : migrate()).catch(e => { ready = null; throw e; });

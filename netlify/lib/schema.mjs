@@ -441,4 +441,60 @@ DELETE FROM hub_kv WHERE key IN ('kv/lhq_logs', 'kv/lhq_treps', 'kv/lhq_classes'
 ALTER TABLE logs ADD COLUMN confirm text;
 UPDATE logs SET confirm = body->'cf'->>'s' WHERE body ? 'cf';
 CREATE INDEX ON logs (confirm) WHERE confirm IS NOT NULL;
+` },
+  /* Group B, step 1 (8 Dec 2026): the four lists that grow fastest get one row per entry instead of one big value
+     rewritten on every change: printed trackers, Marathon bookings, make-ups and phone-notification devices. */
+  { id: 8, name: "lists as rows", sql: `
+CREATE TABLE hub_rows (
+  store text NOT NULL,
+  id text NOT NULL,
+  rev bigint NOT NULL DEFAULT nextval('lhq_rev'),
+  body jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (store, id)
+);
+CREATE INDEX ON hub_rows (store, rev);
+INSERT INTO hub_rows (store, id, body)
+SELECT substr(k.key, 4), e.key, e.value FROM hub_kv k, jsonb_each(k.value) e
+WHERE k.key IN ('kv/lhq_trk', 'kv/lhq_mbk', 'kv/lhq_push') AND jsonb_typeof(k.value) = 'object' AND jsonb_typeof(e.value) = 'object'
+ON CONFLICT DO NOTHING;
+INSERT INTO hub_rows (store, id, body)
+SELECT 'lhq_makeups', e.key, e.value FROM settings s, jsonb_each(s.value) e
+WHERE s.key = 'hub:lhq_makeups' AND NOT s.del AND jsonb_typeof(s.value) = 'object' AND jsonb_typeof(e.value) = 'object'
+ON CONFLICT DO NOTHING;
+DELETE FROM hub_kv WHERE key IN ('kv/lhq_trk', 'kv/lhq_mbk', 'kv/lhq_push');
+UPDATE settings SET del = true WHERE key = 'hub:lhq_makeups';
+` },
+  /* Group B, step 4 (9 Dec 2026): 18 more lists that grow with students and sessions get one row per entry: SRAs handed in,
+     students' reports, notices, exams, move requests, school results, follow-ups, focus time, plans, announcements, and others.
+     Only entries that are objects or lists move (every entry these lists hold is one); the old values are kept (settings marked
+     deleted, hub_kv under bak/) until the launch clean-up. */
+  { id: 9, name: "more lists as rows", sql: `
+INSERT INTO hub_rows (store, id, body)
+SELECT substr(s.key, 5), e.key, e.value FROM settings s, jsonb_each(s.value) e
+WHERE s.key IN ('hub:lhq_moves', 'hub:lhq_sradone', 'hub:lhq_sreports', 'hub:lhq_notices', 'hub:lhq_myexams', 'hub:lhq_asks', 'hub:lhq_sxp', 'hub:lhq_school', 'hub:lhq_fu', 'hub:lhq_focus', 'hub:lhq_plan') AND NOT s.del AND jsonb_typeof(s.value) = 'object' AND jsonb_typeof(e.value) IN ('object', 'array')
+ON CONFLICT DO NOTHING;
+UPDATE settings SET del = true WHERE key IN ('hub:lhq_moves', 'hub:lhq_sradone', 'hub:lhq_sreports', 'hub:lhq_notices', 'hub:lhq_myexams', 'hub:lhq_asks', 'hub:lhq_sxp', 'hub:lhq_school', 'hub:lhq_fu', 'hub:lhq_focus', 'hub:lhq_plan');
+INSERT INTO hub_rows (store, id, body)
+SELECT substr(k.key, 4), e.key, e.value FROM hub_kv k, jsonb_each(k.value) e
+WHERE k.key IN ('kv/lhq_ann', 'kv/lhq_mchg', 'kv/lhq_mask', 'kv/lhq_fb', 'kv/lhq_wish', 'kv/lhq_areps', 'kv/lhq_dreps') AND jsonb_typeof(k.value) = 'object' AND jsonb_typeof(e.value) IN ('object', 'array')
+ON CONFLICT DO NOTHING;
+UPDATE hub_kv SET key = 'bak/' || key WHERE key IN ('kv/lhq_ann', 'kv/lhq_mchg', 'kv/lhq_mask', 'kv/lhq_fb', 'kv/lhq_wish', 'kv/lhq_areps', 'kv/lhq_dreps');
+` },
+  /* Group B, step 5 (9 Dec 2026): each row kept in hub_rows says which student it belongs to, so a family's page reads its own
+     rows instead of everyone's; profiles move to rows too */
+  { id: 10, name: "rows by student", sql: `
+ALTER TABLE hub_rows ADD COLUMN sk text;
+INSERT INTO hub_rows (store, id, body)
+SELECT 'lhq_prof', e.key, e.value FROM hub_kv k, jsonb_each(k.value) e
+WHERE k.key = 'kv/lhq_prof' AND jsonb_typeof(k.value) = 'object' AND jsonb_typeof(e.value) IN ('object', 'array')
+ON CONFLICT DO NOTHING;
+UPDATE hub_kv SET key = 'bak/' || key WHERE key = 'kv/lhq_prof';
+UPDATE hub_rows SET sk = nullif(lower(regexp_replace(trim(coalesce(
+  nullif(split_part(CASE WHEN jsonb_typeof(body) = 'object' THEN body->>'k' END, '|', 1), ''),
+  nullif(CASE WHEN jsonb_typeof(body) = 'object' THEN body->>'st' END, ''),
+  nullif(CASE WHEN jsonb_typeof(body) = 'object' THEN body->>'student' END, ''),
+  CASE WHEN store = 'lhq_trk' AND jsonb_typeof(body) = 'object' THEN nullif(body->>'key', '') END,
+  CASE WHEN position('|' in id) > 0 THEN split_part(id, '|', 1) ELSE '' END)), '\\s+', ' ', 'g')), '');
+CREATE INDEX ON hub_rows (store, sk);
 ` }];
