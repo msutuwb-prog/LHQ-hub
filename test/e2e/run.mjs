@@ -59,14 +59,14 @@ try {
   check(!q1.error && !i1.error, "Admin saves a quote and turns it into an invoice", JSON.stringify([q1, i1]).slice(0, 200));
   await pull(D); await go(D, "#biz/owed", 1500);
   check((await text(D)).includes(st), "the unpaid invoice shows in the Director's Owed to LHQ", (await text(D)).slice(0, 300));
-  await go(D, "", 1500); const homeBefore = await text(D, ".mcs");
+  await go(D, "", 1500); const homeBefore = await text(D, "main");
   const r1 = await api(A, "sync", { upserts: [{ doc: Object.assign({ id: "e2er1", type: "receipt", number: "RCT-0001", date: today, ref: "INV-0001", received: "120000", receivedAmt: 120000, method: "Airtel Money", receivedBy: "Catherine Mkwinda" }, base) },
     { doc: Object.assign({ id: "e2ei1", type: "invoice", number: "INV-0001", date: addD(-4), dueDate: addD(-1), ref: "Q-1001", paid: "120000" }, base) }] });
   const c1 = await api(A, "sync", { upserts: [{ doc: Object.assign({ id: "e2ec1", type: "card", number: "TC-0001", date: today, ref: "INV-0001", where: "LHQ Centre",
     subjects: [{ name: "Mathematics", tutor: "Emmanuel Mkwamba", days: ["Tu", "Th"], start: "14:00", end: "15:00", perWeek: "2", sessions: "8" }] }, base) }] });
   check(!r1.error && !c1.error, "Admin records the payment and makes the tuition card", JSON.stringify([r1, c1]).slice(0, 200));
-  await pull(D); await go(D, "", 1500); const homeAfter = await text(D, ".mcs");
-  const recv = t => { const m = /(?:Money this month|Money in)\s*MWK\s*([\d.,]+)(k|M)?/i.exec(t.replace(/\s+/g, " ")); return m ? +m[1].replace(/,/g, "") * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1) : NaN; };
+  await pull(D); await go(D, "", 1500); const homeAfter = await text(D, "main");
+  const recv = t => { const m = /(?:Money this month|Money in)(?: · \w+)?\s*MWK\s*([\d.,]+)(k|M)?/i.exec(t.replace(/\s+/g, " ")); return m ? +m[1].replace(/,/g, "") * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1) : NaN; };
   check(recv(homeAfter) - (recv(homeBefore) || 0) === 120000, "the Director's Home shows the MWK 120,000 received", `before ${recv(homeBefore)} after ${recv(homeAfter)}`);
   await go(D, "#biz/owed", 1500);
   check(!(await text(D)).includes(st), "the paid invoice leaves Owed to LHQ");
@@ -77,13 +77,13 @@ try {
   await Tt.evaluate(async () => { try { await TUT.refresh(); } catch (e) {} }); await go(Tt, "#teach", 2000);
   const its = await Tt.evaluate(() => TUT.items().map(x => x.k));
   check(its.includes("linga shaba|mathematics"), "the tutor sees only the student on their card", JSON.stringify(its));
-  const lg = await api(Tt, "tutor", { action: "entries", entries: [{ id: "e2es1x", ty: "s", k: "linga shaba|mathematics", st, sub: "Mathematics", d: today, a: "present", t1: "14:00", t2: "15:00", tp: ["Quadratics"], c: Date.now() },
-    { id: "e2es2x", ty: "s", k: "linga shaba|mathematics", st, sub: "Mathematics", d: addD(-2), a: "present", t1: "14:00", t2: "15:00", tp: ["Algebra"], c: Date.now() - 3 * 3600e3 }] });
+  const lg = await api(Tt, "tutor", { action: "entries", entries: [{ id: "e2es1x", ty: "s", k: "linga shaba|mathematics", st, sub: "Mathematics", d: today, a: "attended", t1: "14:00", t2: "15:00", tp: ["Quadratics"], c: Date.now() },
+    { id: "e2es2x", ty: "s", k: "linga shaba|mathematics", st, sub: "Mathematics", d: addD(-2), a: "attended", t1: "14:00", t2: "15:00", tp: ["Algebra"], c: Date.now() - 3 * 3600e3 }] });
   check(lg.ok, "the tutor logs two sessions", JSON.stringify(lg).slice(0, 200));
   await Tt.evaluate(async () => { try { await TUT.refresh(); } catch (e) {} }); await go(Tt, "#teach", 2000);
   { const tt = await text(Tt); check(/waiting for confirmation/.test(tt), "the tutor sees the session waiting for confirmation", tt.slice(0, 900)); }
-  await pull(A); await go(A, "#sessions", 1500);
-  check(/Linga Shaba · Mathematics[\s\S]{0,80}2 of 8 had/.test(await text(A)), "Admin's Sessions page counts 2 of 8 had for Linga", (await text(A)).slice(0, 400));
+  await pull(A); await go(A, "#student/" + encodeURIComponent(key), 1500);   // the Sessions page became Calendar (D2); the student's page counts them
+  check(/2 of 2 sessions attended/.test(await text(A)), "Admin sees Linga's 2 sessions on the student's page", (await text(A)).slice(0, 600));
   check((await api(A, "confirm", { action: "confirm", id: "e2es1x", how: "By phone" })).status === 403, "Admin doesn't confirm for the family: students do");
 
   /* 5. Stand-ins for Stage 2: the student confirms one and disputes the other; the Director settles it; the tutor can't change a confirmed one */
@@ -131,18 +131,19 @@ try {
   /* 6b. A make-up and a requisition: the tutor books and asks, LHQ decides, the cost lands in Spending */
   const mu = await api(Tt, "tutor", { action: "makeup", k: "linga shaba|mathematics", d: today, s: "16:00", e: "17:00", why: "Missed Tuesday" });
   check(mu.ok, "the tutor books a make-up", JSON.stringify(mu).slice(0, 200));
-  await pull(A); await go(A, "#bookings", 1200); await A.locator('[data-mu^="ok:"]').first().click(); await A.waitForTimeout(1500);
-  const muRow = await sql("SELECT value FROM settings WHERE key = 'hub:lhq_makeups'");
-  check(muRow.length && Object.values(muRow[0].value).some(m => m.status === "ok" && m.decidedBy === "Catherine Mkwinda"), "Admin confirms it on the Make-ups page");
+  await pull(A); await go(A, "#calendar/decide", 1500); if (!(await A.locator('[data-mu^="ok:"]').count())) console.log("DECIDE", (await text(A)).slice(0, 900)); await A.locator('[data-mu^="ok:"]').first().click({ timeout: 5000 }).catch(() => null); await A.waitForTimeout(1500);
+  const muRow = await sql("SELECT body FROM hub_rows WHERE store = 'lhq_makeups'");   // make-ups are rows since the move to the database
+  check(muRow.some(r => r.body && r.body.status === "ok" && r.body.decidedBy === "Catherine Mkwinda"), "Admin confirms it in Calendar › To decide", JSON.stringify(muRow).slice(0, 300));
   const rp = await api(Tt, "tutor", { action: "report", report: { d: today, req: [{ item: "Graph paper", qty: "2", by: "", for: "Linga Shaba" }], flag: null, comment: "", rate: 4, gaps: 0, hours: 1 } });
   check(rp.ok, "the tutor asks for graph paper in the daily report", JSON.stringify(rp).slice(0, 200));
   await pull(A); const rk = (await A.evaluate(() => reqList().map(r => r.key)))[0];
   check((await api(A, "req", { key: rk, action: "approve" })).status === 403, "Admin can't approve a requisition");
-  await pull(D); await go(D, "#reqs", 1200); await D.locator('[data-rq^="approve:"]').first().click(); await D.waitForTimeout(1500);
-  await pull(A); await go(A, "#reqs", 1200); await A.locator('[data-rq^="bought:"]').first().click(); await A.waitForTimeout(400);
-  await A.fill("#rqC", "4500"); await A.click("#rqGo"); await A.waitForTimeout(1800);
+  await pull(D); await go(D, "#reqs", 1200); await D.locator('[data-rq^="approve:"]').first().click(); await D.waitForTimeout(500);
+  await D.fill("#rqE", "2250"); await D.fill("#rqQ", "2"); await D.click("#rqGo"); await D.waitForTimeout(1500);   // not priced yet: the Director enters the price when approving
+  await pull(D); await go(D, "#reqs", 1200); await D.locator('[data-rq^="bought:"]').first().click(); await D.waitForTimeout(400);   // marking bought is the accountant's or the Director's (21 Nov)
+  await D.fill("#rqC", "4500"); await D.click("#rqGo"); await D.waitForTimeout(1800);
   const bought = await sql("SELECT amount, body->>'what' AS what FROM money WHERE kind = 'spend' AND body->>'what' LIKE 'Graph paper%'");
-  check(bought.length === 1 && +bought[0].amount === 4500, "the Director approves, Admin marks it bought, and MWK 4,500 is in Spending", JSON.stringify(bought));
+  check(bought.length === 1 && +bought[0].amount === 4500, "the Director approves and marks it bought, and MWK 4,500 is in Spending", JSON.stringify(bought));
   const tv2 = await api(Tt, "tutor", null, "GET");
   check(Object.values(tv2.reqs || {}).some(v => v.s === "bought") && (tv2.makeups || []).some(m => m.status === "ok"), "the tutor sees the make-up confirmed and the paper bought");
 

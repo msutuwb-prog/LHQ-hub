@@ -171,7 +171,8 @@ export async function mpubGet(req) {
     return { id: x.id, k: x.k, mode: x.mode, d: x.d, s: x.s, e: x.e, sub: x.sub, topic: x.topic, tutor: formalise(x.tutor, A, "t"), left: Math.max(0, M.capOf(r, x.mode) - ((P[x.id] || {}).paid || []).length),
       info: { title: ok ? pt.title || "" : "", ch, obj: ok ? pt.obj || [] : [], syl: pt ? pt.syl || [] : [], know: ok ? pt.know || "" : "", bring: ok ? pt.bring || "" : "", pam: pm ? pm.id : "", pages: ok ? pt.pages || "" : "" }, chg: pend[x.id] || null };
   });
-  return json({ runs, run: { id: r.id, name: r.name, lv: r.lv, sats: r.sats, pub: r.sats.filter(d => pw.has(d)), price: r.price || M.DEF.price, len: r.len, subs: (r.subs || []).map(x => x.sub),
+  await import("../../../site/schools.js"); const schools = globalThis.SCHOOLLIST ? globalThis.SCHOOLLIST.names(set || {}) : [];   // the one school list (15 Dec)
+  return json({ runs, schools, run: { id: r.id, name: r.name, lv: r.lv, sats: r.sats, pub: r.sats.filter(d => pw.has(d)), price: r.price || M.DEF.price, len: r.len, subs: (r.subs || []).map(x => x.sub),
     pams: (r.pams || []).map(x => ({ id: x.id, name: x.name, kind: x.kind, sub: x.sub, ch: x.ch, tks: x.tks || [], price: +x.price || M.DEF.pamPrice })) }, ses });
 }
 /* public: a booking makes an invoice straight away; paying holds the places. One session per time slot (all subjects run at once).
