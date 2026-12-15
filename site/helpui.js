@@ -92,6 +92,11 @@ window.HELPUI = (function(){
     const close = () => { box.remove(); S.me = Object.assign({}, S.me, {tips: Object.assign({}, (S.me || {}).tips, {[key]: Date.now()})}); save(); api({action: 'tip', k: key}).catch(() => {}); };
     box.querySelector('[data-htip]').onclick = close; box.querySelector('.hw-dim').onclick = close; }
 
+  /* a tip belongs to its page: it goes when the page changes (back button, a notification, a link) and comes back next time
+     that page opens; its numbered pins go when the page scrolls, since they no longer point at anything */
+  addEventListener('hashchange', () => { const b = document.getElementById('hwTip'); if(b) b.remove(); });
+  addEventListener('scroll', () => document.querySelectorAll('#hwTip .hw-pin').forEach(x => x.remove()), {passive: true, capture: true});
+
   /* ---------- Getting started ---------- */
   const NOTI = () => { try{ return 'Notification' in window && Notification.permission === 'granted'; }catch(x){ return false; } };
   const INST = () => { try{ return (window.lhqInstalled && lhqInstalled()) || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }catch(x){ return false; } };
