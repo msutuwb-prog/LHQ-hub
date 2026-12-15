@@ -87,6 +87,7 @@ export async function handle(req, context) {
     if (req.method === "POST" && path === "recover") return await recover(req);
     if (req.method === "GET" && /^cal\//.test(path)) return await calFeed(path);
     if (req.method === "GET" && path === "mpub") return await mpubGet(req);
+    if (req.method === "GET" && path === "privacy") return await (await import("./join.mjs")).privacyGet();
     if (req.method === "GET" && path === "join") return await (await import("./join.mjs")).joinGet(req);
     if (req.method === "POST" && path === "join") return await (await import("./join.mjs")).joinPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "", req.headers.get("user-agent") || "");
     if (req.method === "GET" && path === "rreqpub") return await (await import("./res.mjs")).pubGet(req);

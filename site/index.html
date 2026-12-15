@@ -51,6 +51,9 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script src="sra.js"></script>
 <script src="sread.js"></script>
 <script src="pgm.js"></script>
+<script src="schools.js"></script>
+<script src="signup.js"></script>
+<script src="signupui.js"></script>
 <script>LHQ_S('attn')</script>
 <script src="examdata.js"></script>
 <script src="exams.js"></script>
@@ -1296,7 +1299,7 @@ document.addEventListener('change', e => {
   el.insertAdjacentHTML('beforeend', ''); const o = document.createElement('option'); o.textContent = n; el.insertBefore(o, el.querySelector('option[value="__add"]')); el.value = n;
 });
 function levelSelect(id, v){ const L = lines(settingsKV().levels); if(v && !L.includes(v)) L.unshift(v); return `<select class="in" id="${id}"><option value="">Choose</option>${L.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`; }
-function schoolInput(id, v){ const L = (window.SCHOOLS || []).map(x => x.n || x.name || x); return `<input class="in" id="${id}" value="${esc(v)}" list="${id}_l" autocomplete="off"><datalist id="${id}_l">${L.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`; }
+function schoolInput(id, v){ const L = window.SCHOOLLIST ? SCHOOLLIST.names(settingsKV()) : (window.SCHOOLS || []).map(x => x.n || x.name || x); return `<input class="in" id="${id}" value="${esc(v)}" list="${id}_l" autocomplete="off"><datalist id="${id}_l">${L.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`; }
 
 function newStudentSheet(thenQuote){
   openSheet(`<div class="hx"><h3>New student</h3><button class="ib" data-close>✕</button></div><p class="sp">Saved once, then filled in on every document.</p>
@@ -2045,10 +2048,10 @@ const SETS = [
   ['Teaching', [['teachset','list','Teaching', isDir],['syl','list','Syllabuses', () => isDir() || can('content')],['sraset','list','SRAs and ARS', isDir],['trkset','list','Trackers', isDir],['exams','list','Exams', isDir],['kpi','users','Tutor KPIs', isDir],['obscrit','list','Observations', isDir],['timetables','clock','Timetables', isDir],['lsset','list','Learn & Study', () => isDir() || can('lsc') || can('tcoord')],['lessons','help','How it works', isDir],['content','list','Content', () => isDir() || can('content')],['maraset','list','Marathon', isDir]]],
   ['Money', [['payments','cash','Payments & due dates', isDir],['tpay','cash','Tutor pay', isDir],['losses','clock','Sessions and losses', isDir],['res','list','Resources', isDir]]],
   ['Messages', [['messages','msg','Messages', () => can('msgs')],['lists','list','Lists', () => can('msgs')],['sending','wa','Email & WhatsApp', () => isDir() || can('quotes') || can('receipts') || can('msgs')],['wsum','list','Weekly summary', isDir]]],
-  ['Set-up', [['company','bank','Company & bank details', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['years','list','Years we teach', isDir],['progs','list','Programmes', isDir],['numbering','hash','Numbering', () => can('numbering')],['features','key','Features', isDir],['helped','help','Help content', () => isDir() || can('lsc') || can('tcoord')],['advset','rep','Advisor', isDir],['backup','box','Backup & restore', () => can('backup')],['records.html','layout','Shared records', () => isDir()],['deleted','bin','Recently deleted', () => can('restore')],['sandbox','box','Sandbox', () => isDir() || (window.lhqSandbox && lhqSandbox())],['demo','restore','Demo data (preview)', () => isDir() && PREVIEW]]]
+  ['Set-up', [['company','bank','Company & bank details', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['years','list','Years we teach', isDir],['schools','list','Schools', isDir],['signup','list','Study Tracker sign-up', isDir],['privacy','key','Privacy', isDir],['progs','list','Programmes', isDir],['numbering','hash','Numbering', () => can('numbering')],['features','key','Features', isDir],['helped','help','Help content', () => isDir() || can('lsc') || can('tcoord')],['advset','rep','Advisor', isDir],['backup','box','Backup & restore', () => can('backup')],['records.html','layout','Shared records', () => isDir()],['deleted','bin','Recently deleted', () => can('restore')],['sandbox','box','Sandbox', () => isDir() || (window.lhqSandbox && lhqSandbox())],['demo','restore','Demo data (preview)', () => isDir() && PREVIEW]]]
 ];
 const setVis = ids => SETS.flatMap(([, items]) => items).filter(x => ids.includes(x[0]) && (!x[3] || x[3]()) && (!window.GATE || !GATE.ofSet(x[0]) || GATE.on(GATE.ofSet(x[0]), me())));
-const DETAILS = ['company','payments','hours','terms','bands','exams','kpi','teachset','tsees','progs','years','referrals','tpay','numbering','messages','sending','tutorinfo','enrol','timetables','features','losses','content','teamduties','who','obscrit','maraset','advset','lsset','trkset','sraset'], DATA = ['sandbox','records.html','backup','move','deleted','demo'];
+const DETAILS = ['company','schools','signup','privacy','payments','hours','terms','bands','exams','kpi','teachset','tsees','progs','years','referrals','tpay','numbering','messages','sending','tutorinfo','enrol','timetables','features','losses','content','teamduties','who','obscrit','maraset','advset','lsset','trkset','sraset'], DATA = ['sandbox','records.html','backup','move','deleted','demo'];
 /* Lean: 5 places. Things set once sit inside LHQ details; shared records, backups and the bin inside Data */
 const LEAN_SETS = () => [['Account', [['account','user','My account'],['appearance','layout','Appearance'],['notifications','bell','Notifications']].concat(setVis(['bdays']), [['help','help','Help'],['problem','alert','Report a problem']])],
   ['LHQ', setVis(['people','gsprog','helped']).concat(setVis(DETAILS).length ? [['details','bank','LHQ details']] : [], setVis(['lists']))],
@@ -2183,6 +2186,9 @@ S.res = () => window.RESUI ? RESUI.resPage(route.args[1]) : '<p class="sec-p">Lo
 S.lessons = () => window.RESUI ? RESUI.lessonsPage(route.args[1]) : '<p class="sec-p">Loading…</p>';
 S.how = () => window.HOWUI ? HOWUI.setPage(route.args[1]) : '';
 S.ask = () => window.HOWUI ? HOWUI.askSet(route.args[1]) : '';
+S.signup = () => window.SIGNUPUI ? SIGNUPUI.signupSet(route.args[1]) : '';
+S.privacy = () => window.SIGNUPUI ? SIGNUPUI.privacySet(route.args[1]) : '';
+S.schools = () => window.SIGNUPUI ? SIGNUPUI.schoolsSet(route.args[1]) : '';
 S.progs = () => window.PGMUI ? PGMUI.page(route.args[1]) : '<p class="sec-p">Loading…</p>';
 /* Years we teach: switches that keep the "Year and level" list in Lists in step; custom lines there stay */
 S.sandbox = () => window.SBX ? SBX.page() : '';

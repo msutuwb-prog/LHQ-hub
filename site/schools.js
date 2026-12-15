@@ -1,6 +1,6 @@
 /* Cambridge schools in Malawi, from "Cambridge Schools Malawi – LHQ Working Directory" (25 Oct 2026).
    Used for the School dropdowns. n = name shown, a = area, k = other names (found by search). Edit freely. */
-window.SCHOOLS = [
+(typeof window !== 'undefined' ? window : globalThis).SCHOOLS = [
  {a:'Lilongwe', n:'The Lilongwe Academy International School', k:'Lilongwe Academy'},
  {a:'Lilongwe', n:'Lilongwe Private School'},
  {a:'Lilongwe', n:'Sapitwa International School', k:'Sapitwa International Academy'},
@@ -41,5 +41,20 @@ window.SCHOOLS = [
  {a:'Other', n:'Jamia Islamia Secondary School (Boys)'},
  {a:'Other', n:'Jamia Islamia Secondary School (Girls)'}
 ];
-window.schoolMatch = (s, q) => { const t = (s.n + ' ' + (s.k||'') + ' ' + s.a).toLowerCase().replace(/[’']/g,'');
+(typeof window !== 'undefined' ? window : globalThis).schoolMatch = (s, q) => { const t = (s.n + ' ' + (s.k||'') + ' ' + s.a).toLowerCase().replace(/[’']/g,'');
   return String(q||'').toLowerCase().replace(/[’']/g,'').split(/\s+/).filter(Boolean).every(w=>t.includes(w)); };
+
+/* One school list for the whole Hub (Mockup 56 frame 4, approved 15 Dec 2026): the Director's list in Settings › Lists › Schools
+   (lhq_settings.schools.L), or the built-in list above until it is first edited. Every school field suggests from it; a school typed
+   that isn't on it waits for the Director to add it, or to mark it as the same as one on the list (the records then follow). */
+(function(G){
+  const nk = s => String(s || '').trim().toLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ');
+  const list = set => ((set && set.schools && Array.isArray(set.schools.L)) ? set.schools.L : G.SCHOOLS || []).filter(x => x && x.n);
+  const names = set => list(set).map(x => x.n);
+  const known = (set, name) => { const k = nk(name); return !k || list(set).some(x => nk(x.n) === k || (x.k && nk(x.k).split(/\s*,\s*/).includes(k))); };
+  /* typed schools not on the list: [{n, k, from: [{who, where}]}], from the given records ({school, who, where}) */
+  function pending(set, recs){ const ign = new Set(((set && set.schools) || {}).ign || []), by = new Map();
+    (recs || []).forEach(r => { const n = String(r.school || '').trim(), k = nk(n); if(!k || ign.has(k) || known(set, n)) return; if(!by.has(k)) by.set(k, {n, k, from: []}); by.get(k).from.push({who: r.who || '', where: r.where || ''}); });
+    return [...by.values()].sort((a, b) => b.from.length - a.from.length || a.n.localeCompare(b.n)); }
+  G.SCHOOLLIST = {nk, list, names, known, pending};
+})(typeof window !== 'undefined' ? window : globalThis);
