@@ -115,10 +115,10 @@ window.BIZ = (function(){
     const max = Math.max(1, ...F.filter(Boolean).map(f => Math.max(f.inc, f.exp)));
     const fxR = window.FX && FX.active() ? FX.now().rate : 0, niceU = v => { const p = Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= v); };   // in dollars: round dollar steps
     const step = fxR ? niceU(max / fxR / 4) * fxR : max > 20e6 ? 10e6 : max > 8e6 ? 5e6 : max > 2e6 ? 1e6 : 5e5, top = Math.ceil(max / step - 1e-9) * step;
-    const W = 720, H = 220, pl = 46, pr = 8, pt = 12, pb = 26, cw = (W - pl - pr) / 12, bw = cw * .3;
+    const ph = innerWidth < 700, W = ph ? 360 : 720, FS = ph ? 12 : 10.5, H = ph ? 240 : 220, pl = ph ? 40 : 46, pr = 8, pt = 12, pb = 26, cw = (W - pl - pr) / 12, bw = cw * .3;   // a phone draws its own narrower chart (16 Dec)
     const x = i => pl + cw * i + cw / 2, y = v => pt + (H - pt - pb) * (1 - v / top);
     let g = '';
-    for(let v = 0; v <= top; v += step) g += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line2)"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${window.FX && FX.active() ? FX.usdShort(v) : v >= 1e6 ? (v / 1e6) + 'M' : v ? (v / 1e3) + 'k' : 0}</text>`;
+    for(let v = 0; v <= top; v += step) g += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line2)"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="${FS}" fill="var(--muted)">${window.FX && FX.active() ? FX.usdShort(v) : v >= 1e6 ? (v / 1e6) + 'M' : v ? (v / 1e3) + 'k' : 0}</text>`;
     ms.forEach((m, i) => {
       const f = F[i], sel = period === m;
       if(sel) g += `<rect x="${x(i) - cw / 2 + 2}" y="${pt - 4}" width="${cw - 4}" height="${H - pt - pb + 4}" rx="6" fill="var(--hover)"/>`;
@@ -126,9 +126,9 @@ window.BIZ = (function(){
         g += `<rect x="${x(i) - bw - 1}" y="${y(f.inc)}" width="${bw}" height="${Math.max(0, y(0) - y(f.inc))}" rx="3" fill="var(--inc)"><title>${monthName(m)}: ${mk(f.inc)} in</title></rect>`;
         g += `<rect x="${x(i) + 1}" y="${y(f.exp)}" width="${bw}" height="${Math.max(0, y(0) - y(f.exp))}" rx="3" fill="var(--exp)"><title>${monthName(m)}: ${mk(f.exp)} spent</title></rect>`;
       }
-      g += `<a href="#biz/pl/${m}"><rect x="${x(i) - cw / 2}" y="0" width="${cw}" height="${H}" fill="transparent"/><text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="10.5" fill="${f ? 'var(--ink)' : 'var(--muted)'}" font-weight="${sel ? 800 : 500}">${monShort(m)}</text></a>`;
+      g += `<a href="#biz/pl/${m}"><rect x="${x(i) - cw / 2}" y="0" width="${cw}" height="${H}" fill="transparent"/><text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="${FS}" fill="${f ? 'var(--ink)' : 'var(--muted)'}" font-weight="${sel ? 800 : 500}">${ph && i % 2 ? '' : monShort(m)}</text></a>`;
     });
-    return `<div class="bz-scroll"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:540px" role="img" aria-label="Money in and payments by month, ${fyLabel(fy)}">${g}</svg></div>`;
+    return `<div><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Money in and payments by month, ${fyLabel(fy)}">${g}</svg></div>`;
   }
   const kpi = (l, v, s, cls = 'fl', href) => `<${href ? `a href="${href}"` : 'div'} class="kpi"><small>${l}</small><b>${v}</b>${s ? `<span class="${cls}">${s}</span>` : ''}</${href ? 'a' : 'div'}>`;
   const docsFor = (type, period) => `#docs/${type}/${isY(period) ? 'fy-' + period.slice(2) : isQ(period) ? 'q-' + period.slice(1) : 'm-' + period}`;
@@ -166,6 +166,8 @@ window.BIZ = (function(){
     ${!isM(period) ? monthTable(months(period)) : ''}`;
   }
   function monthTable(ms){
+    const val = (fn, m) => { const v = fn(figures([m])); return window.FX && FX.active() ? FX.usdShort(v) : `${v < 0 ? '−' : ''}${(Math.abs(v) / 1e6).toFixed(1)}M`; }, R = [['Money in', f => f.revenue], ['Payments', f => -f.exp], ['Profit', f => f.profit]];
+    if(innerWidth < 700) return `<div class="card pad"><div class="cap">Month by month</div><table class="bz-mt"><tr><th></th>${R.map(([l]) => `<th>${l}</th>`).join('')}</tr>${ms.map(m => `<tr><td><a href="#biz/pl/${m}">${monShort(m)}</a></td>${R.map(([l, fn]) => `<td${l === 'Profit' ? ' style="font-weight:800"' : ''}>${val(fn, m)}</td>`).join('')}</tr>`).join('')}</table></div>`;   // months down the side on a phone (16 Dec)
     return `<div class="card pad"><div class="cap">Month by month</div><div class="bz-scroll"><table class="bz-mt"><tr><th></th>${ms.map(m => `<th><a href="#biz/pl/${m}">${monShort(m)}</a></th>`).join('')}</tr>
       ${[['Money in', f => f.revenue], ['Payments', f => -f.exp], ['Profit', f => f.profit]].map(([l, fn]) => `<tr class="${l === 'Profit' ? 'tot' : ''}"><td>${l}</td>${ms.map(m => { const v = fn(figures([m])); return `<td>${window.FX && FX.active() ? FX.usdShort(v) : `${v < 0 ? '−' : ''}${(Math.abs(v) / 1e6).toFixed(1)}M`}</td>`; }).join('')}</tr>`).join('')}</table></div></div>`;
   }

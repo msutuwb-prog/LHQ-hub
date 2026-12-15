@@ -128,7 +128,7 @@ a{color:inherit}
 .main.narrow{max-width:800px}
 @media(min-width:1000px){.tlinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:none;border:0;overflow:visible}.tlinks>.it{background:var(--surface);border:1px solid var(--line)!important;border-radius:14px;padding:12px 14px}}
 .cg{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin:10px 0 8px}
-.cg-in{display:grid;grid-template-columns:56px repeat(var(--n),minmax(150px,1fr));min-width:calc(56px + var(--n) * 150px)}
+.cg-in{display:grid;grid-template-columns:56px repeat(var(--n),minmax(0,1fr))}
 .cg-h{padding:9px 10px;border-bottom:1px solid var(--line);border-left:1px solid var(--line2);position:sticky;top:0;background:var(--surface);z-index:1;min-width:0}.cg-h:first-child{border-left:0}.cg-h b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cg-h small{color:var(--muted);font-size:11.5px}
 .cg-tm{position:relative}.cg-tm span{position:absolute;right:8px;font-size:11px;color:var(--muted);transform:translateY(-1px)}
 .cg-c{position:relative;border-left:1px solid var(--line2);background-image:linear-gradient(to bottom,var(--line2) 1px,transparent 1px)}
@@ -320,7 +320,7 @@ table.says td.lo{color:var(--am);font-weight:800}table.says tr.all td{color:var(
 @media (min-width:700px){body.hn-L-side .hnew{display:none}}
 @media (min-width:1100px){body.hn-L-bottom .hnew{display:none}}
 .tabs a i{font-style:normal;font-size:11.5px;color:var(--muted);margin-left:4px}
-@media (max-width:699px){.x-ph{display:none}.tabs a{padding:10px 7px;font-size:13px}.ph h1{font-size:23px}}
+@media (max-width:699px){.x-ph{display:none}.tabs{flex-wrap:wrap;overflow:visible}.tabs a{padding:9px 7px;font-size:13px}.ph h1{font-size:23px}}
 /* forms */
 label.f{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 12px}
 label.f > span{display:block;margin-bottom:5px}
@@ -451,7 +451,7 @@ html.lean .mc .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-w
 .bz-pl tr.tot td{font-weight:800;font-size:15.5px;border-top:2px solid var(--line);color:var(--brand)}
 .bz-mt{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;min-width:100%}
 .bz-mt th,.bz-mt td{padding:7px 8px;text-align:right;border-top:1px solid var(--line2);white-space:nowrap}
-.bz-mt th{border-top:0;color:var(--muted);font-size:11.5px}.bz-mt th a{color:inherit}
+.bz-mtv{width:100%}.bz-mtv th{white-space:normal;vertical-align:bottom;line-height:1.25}.bz-mtv td:first-child{text-align:left}.bz-mt th{border-top:0;color:var(--muted);font-size:11.5px}.bz-mt th a{color:inherit}
 .bz-mt td:first-child{text-align:left;font-weight:700;position:sticky;left:0;background:var(--surface)}
 .bz-mt tr.tot td{font-weight:800;color:var(--brand)}
 /* performance report: the paper keeps its own light colours so the PDF looks the same in dark mode */
@@ -622,6 +622,8 @@ a.ins-row:hover b{text-decoration:underline;text-underline-offset:2px}
 .tm-view{display:flex;align-items:center;gap:10px;background:var(--am-bg,#fdf3d9);color:var(--am,#7a5400);border-radius:12px;padding:9px 12px;font-size:13px;font-weight:700;margin-bottom:12px;position:sticky;top:0;z-index:4}.tm-view button{margin-left:auto;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 .tm-dr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line2)}.card>.tm-dr:first-child{border-top:0}.tm-dr small{display:block;color:var(--muted);font-size:12px}.tm-dr .in{width:90px;text-align:right}
 .co-t{width:100%;border-collapse:collapse;font-size:13px}.co-t th{font-size:11px;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 4px;border-bottom:2px solid var(--brand)}.co-t td{padding:4px;border-bottom:1px solid var(--line2);vertical-align:middle}.co-t td small{display:block;color:var(--muted);font-size:11px}.co-t tr.g td{background:var(--surface2,#f2f4f7)}
+.co-pg{padding:10px 0;border-bottom:1px solid var(--line2)}.co-pg:last-child{border-bottom:0}.co-pg>small,.co-ps small{color:var(--muted);font-size:12px}.co-ps{margin:8px 0 0 10px;font-size:13.5px;font-weight:700}
+.co-pc{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 10px;margin-top:6px}.co-pc>div{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}.co-pc>div>small{color:var(--muted);font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.co-pn{font-weight:800;font-size:13px}
 .co-c{all:unset;box-sizing:border-box;cursor:pointer;display:block;min-width:56px;text-align:center;font-weight:800;border-radius:8px;padding:5px 4px;background:linear-gradient(90deg,var(--ok-bg,#e6f4ec) var(--p),transparent var(--p));border:1px solid var(--line)}.co-c small{display:block;font-weight:600;color:var(--muted);font-size:10.5px}
 .co-st button{all:unset;cursor:pointer;font-size:28px;color:var(--line);padding:0 2px}.co-st button.on{color:var(--gold,#f4b223)}
 .ls-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.ls-top b{font-size:17px}
@@ -1830,9 +1832,11 @@ P.calendar = (a = '', b = '') => {
       const ev = e => { const top = (e.a - s0) * PX, h = Math.max(26, ((e.b || e.a + 50) - e.a) * PX - 4), x = st(e);
         return `<a class="cg-e${e.mu ? ' mu' : ''}${e.clash && e.clash !== 'group' ? ' cl' : e.clash ? ' gp' : ''}${x === 'Absent' || x === 'Cancelled' ? ' off' : ''}" href="${href(e)}" style="top:${top}px;height:${h}px" title="${esc(e.s + '–' + (e.e || '') + ' · ' + e.student + ' · ' + e.sub + (e.clash ? ' · ' + (CW[e.clash] || '') : ''))}"><b>${esc(e.s)} ${esc(e.student)}</b><small>${esc(e.sub)}${e.mu ? ' · make-up' : ''}${x ? ' · ' + x : ''}${e.clash ? ' · ' + esc(CW[e.clash] || '') : ''}</small></a>`; };
       const hrs = []; for(let m = s0; m < e0; m += 60) hrs.push(m);
-      const grid = `<div class="cg" data-full style="--n:${T.length}"><div class="cg-in"><div class="cg-h"></div>${T.map(n => `<div class="cg-h"><b>${esc(n)}</b><small>${L.filter(e => (e.tutor || 'No tutor') === n).length} today</small></div>`).join('')}
+      /* as many tutors across as fit (at least 110 px each); more tutors make a second grid below, never a sideways scroll (16 Dec) */
+      const mw = (($('main') || {}).clientWidth || innerWidth) - 48 - 58, per = Math.max(3, Math.floor(mw / 110)), TG = []; for(let i = 0; i < T.length; i += per) TG.push(T.slice(i, i + per));
+      const grid = TG.map(T => `<div class="cg" data-full style="--n:${T.length}"><div class="cg-in"><div class="cg-h"></div>${T.map(n => `<div class="cg-h"><b>${esc(n)}</b><small>${L.filter(e => (e.tutor || 'No tutor') === n).length} today</small></div>`).join('')}
         <div class="cg-tm" style="height:${(e0 - s0) * PX}px">${hrs.map(m => `<span style="top:${(m - s0) * PX}px">${SCHED.hhmm(m)}</span>`).join('')}</div>
-        ${T.map(n => `<div class="cg-c" style="height:${(e0 - s0) * PX}px;background-size:100% ${60 * PX}px">${A.filter(e => (e.tutor || 'No tutor') === n).map(ev).join('')}</div>`).join('')}</div></div>`;
+        ${T.map(n => `<div class="cg-c" style="height:${(e0 - s0) * PX}px;background-size:100% ${60 * PX}px">${A.filter(e => (e.tutor || 'No tutor') === n).map(ev).join('')}</div>`).join('')}</div></div>`).join('');
       return calHead('day', dayT, acts) + strip('day') + pills + sum + fil() + lt + (DR.html && !CF.tutor && !CF.student ? `<div class="card">${DR.html}</div>` : '') + grid + `<p class="note">Red edge: a clash. Amber: a make-up. Private entries show as "Busy".</p>`; }
     return calHead('day', dayT, acts) + strip('day') + pills + sum + fil() + lt + `<div class="card">${CF.tutor || CF.student ? '' : DR.html}${L.map(row).join('') || (DR.html && !CF.tutor && !CF.student ? '' : '<p class="empty">Nothing on this day.</p>')}</div><p class="note">Private entries show as "Busy".</p>`;
   }

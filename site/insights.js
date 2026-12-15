@@ -78,7 +78,7 @@ window.INS = (function(){
   }
   /* a line or bar chart: series [{name, col, vals[]}], labels[] */
   function lineChart(labels, series, o = {}){
-    const W = 720, H = o.h || 230, pl = 52, pr = 10, pt = 14, pb = 28, n = labels.length;
+    const ph = innerWidth < 700, W = ph ? 360 : 720, FS = ph ? 12 : 10.5, H = o.h || (ph ? 250 : 230), pl = ph ? 44 : 52, pr = 10, pt = 14, pb = 28, n = labels.length;
     const all = series.flatMap(s => s.vals), max = Math.max(1, ...all), min = Math.min(0, ...all);
     /* axis steps of 1, 2, 2.5 or 5 × 10ⁿ, in dollars when MK / $ is on (a money chart: no fmt given) */
     const usd = !o.fmt && window.FX && FX.active() && (FX.now() || {}).rate, f = usd ? 1 / usd : 1;
@@ -87,19 +87,19 @@ window.INS = (function(){
     const x = i => pl + (n <= 1 ? (W - pl - pr) / 2 : (W - pl - pr) * i / (n - 1)), y = v => pt + (H - pt - pb) * (1 - (v - bot) / (top - bot || 1));
     const fmt = o.fmt || (usd ? (v => FX.usdShort(v)) : null) || (v => Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(Math.abs(v) >= 1e7 ? 0 : 1) + 'M' : Math.abs(v) >= 1e3 ? Math.round(v / 1e3) + 'k' : Math.round(v));
     let g = '';
-    for(let k = 0; k <= nT; k++){ const v = bot + step * k; g += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line2)"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10.5" style="fill:var(--muted)">${fmt(v)}</text>`; }
+    for(let k = 0; k <= nT; k++){ const v = bot + step * k; g += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line2)"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="${FS}" style="fill:var(--muted)">${fmt(v)}</text>`; }
     if(o.bars){
       const bw = Math.max(4, (W - pl - pr) / n * .6 / series.length);
       series.forEach((s, si) => s.vals.forEach((v, i) => { const cx = pl + (W - pl - pr) * (i + .5) / n - bw * series.length / 2 + si * bw;
         g += `<rect x="${cx}" y="${Math.min(y(v), y(0))}" width="${bw - 1}" height="${Math.abs(y(v) - y(0))}" rx="2" style="fill:${s.col}"><title>${esc(labels[i])}: ${esc(s.name)} ${mk(v)}</title></rect>`; }));
-      labels.forEach((l, i) => { if(n <= 13 || i % Math.ceil(n / 12) === 0) g += `<text x="${pl + (W - pl - pr) * (i + .5) / n}" y="${H - 9}" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">${esc(l)}</text>`; });
-      if(o.line != null) g += `<line x1="${pl}" x2="${W - pr}" y1="${y(o.line)}" y2="${y(o.line)}" style="stroke:var(--rd)" stroke-dasharray="5 4"/><text x="${W - pr}" y="${y(o.line) - 4}" text-anchor="end" font-size="10.5" style="fill:var(--rd)">budget</text>`;
+      labels.forEach((l, i) => { if(n <= (ph ? 7 : 13) || i % Math.ceil(n / (ph ? 6 : 12)) === 0) g += `<text x="${pl + (W - pl - pr) * (i + .5) / n}" y="${H - 9}" text-anchor="middle" font-size="${FS}" style="fill:var(--muted)">${esc(l)}</text>`; });
+      if(o.line != null) g += `<line x1="${pl}" x2="${W - pr}" y1="${y(o.line)}" y2="${y(o.line)}" style="stroke:var(--rd)" stroke-dasharray="5 4"/><text x="${W - pr}" y="${y(o.line) - 4}" text-anchor="end" font-size="${FS}" style="fill:var(--rd)">budget</text>`;
     } else {
       series.forEach(s => { g += `<polyline fill="none" style="stroke:${s.col}" stroke-width="2.4" stroke-linejoin="round" points="${s.vals.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/>` + s.vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" style="fill:${s.col}"><title>${esc(labels[i])}: ${esc(s.name)} ${o.fmtTip ? o.fmtTip(v) : mk(v)}</title></circle>`).join(''); });
-      labels.forEach((l, i) => { if(n <= 13 || i % Math.ceil(n / 12) === 0) g += `<text x="${x(i)}" y="${H - 9}" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">${esc(l)}</text>`; });
+      labels.forEach((l, i) => { if(n <= (ph ? 7 : 13) || i % Math.ceil(n / (ph ? 6 : 12)) === 0) g += `<text x="${x(i)}" y="${H - 9}" text-anchor="middle" font-size="${FS}" style="fill:var(--muted)">${esc(l)}</text>`; });
     }
     const legend = series.length > 1 ? `<div class="ins-leg">${series.map(s => `<span><i style="background:${s.col}"></i>${esc(s.name)}</span>`).join('')}</div>` : '';
-    return `${legend}<div class="bz-scroll"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:520px" role="img" aria-label="${esc(o.label || 'Chart')}">${g}</svg></div>`;
+    return `${legend}<div><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.label || 'Chart')}">${g}</svg></div>`;
   }
   /* the months of an earlier period to compare with: while a quarter or year is still running, only the same stretch of it */
   const pm = (period, k) => { const b = B(), ms = b.months(period), all = b.months(period, true), P = b.months(b.shift(period, k), true);
@@ -461,7 +461,7 @@ window.INS = (function(){
       <div class="f"><span style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px">Saved views</span><div class="acts">${saves.map((s, i) => `<button class="chip" data-chload="${i}">${esc(s.name)}</button>`).join('')}<button class="chip" id="chSave">+ Save this view</button>${window.PC ? '<button class="chip" id="chPin">Pin as a card on Business</button>' : ''}</div></div></div>
       ${D.allKeys.length > 1 && splits.length ? `<div class="cap">Include <small style="text-transform:none;letter-spacing:0;font-weight:600">(none ticked = the top 6)</small></div><div class="chips">${D.allKeys.slice(0, 24).map(k => `<button class="chip ${(c.inc || []).includes(k) ? 'on' : ''}" data-chinc="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}</div>
     <div class="card pad">${D.series.length ? lineChart(D.labels, D.series, {bars: c.over !== 'm' || D.labels.length <= 6, fmt: money ? undefined : v => Math.round(v), fmtTip: money ? undefined : v => Math.round(v * 10) / 10, label: meas[0]}) : '<p class="empty">Nothing to show for this choice.</p>'}
-      ${D.series.length ? `<div class="bz-scroll"><table class="bz-mt"><tr><th></th>${D.labels.map(l => `<th>${esc(l)}</th>`).join('')}<th>Total</th></tr>${D.series.map(s => `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${s.col};margin-right:6px"></i>${esc(s.name)}</td>${s.vals.map(v => `<td>${money ? mkShort(v).replace('MWK ', '') : Math.round(v * 10) / 10}</td>`).join('')}<td><b>${money ? mkShort(sum(s.vals)).replace('MWK ', '') : Math.round(sum(s.vals))}</b></td></tr>`).join('')}</table></div>` : ''}</div>`;
+      ${D.series.length ? `<div><table class="bz-mt bz-mtv"><tr><th></th>${D.series.map(s => `<th><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${s.col};margin-right:4px"></i>${esc(s.name)}</th>`).join('')}</tr>${D.labels.map((l, i) => `<tr><td>${esc(l)}</td>${D.series.map(s => { const v = s.vals[i]; return `<td>${money ? mkShort(v).replace('MWK ', '') : Math.round(v * 10) / 10}</td>`; }).join('')}</tr>`).join('')}<tr class="tot"><td>Total</td>${D.series.map(s => `<td><b>${money ? mkShort(sum(s.vals)).replace('MWK ', '') : Math.round(sum(s.vals))}</b></td>`).join('')}</tr></table></div>` : ''}</div>`;
   }
 
   /* ---------- Pots: money in split by percentage ---------- */

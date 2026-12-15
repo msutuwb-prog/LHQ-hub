@@ -58,7 +58,7 @@ window.MARKS = (function(){
     const hit = Math.max(16, (W - L - R) / Math.max(1, n - 1));
     const dots = w.map((x, i) => `<g><title>${dl(x.d)} · ${TY[akN(x.ak)]} · ${x.p}%</title><g fill="var(--accent)" stroke="${akN(x.ak) === 'p' ? 'var(--accent)' : 'var(--surface)'}" stroke-width="${akN(x.ak) === 'p' ? 2.6 : 1.5}">${shp(akN(x.ak), X(i), Y(x.p))}</g><rect x="${X(i) - hit / 2}" y="${T}" width="${hit}" height="${H - T - B}" fill="transparent"/></g>`).join('');
     const lx = X(n - 1), ly = Y(w[n - 1].p);
-    return `<svg class="mk-ln" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(s.sub)} assessments">${grid}<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}<text x="${lx - 8}" y="${ly - 10}" text-anchor="end" font-size="12" font-weight="800" fill="var(--ink)">${w[n - 1].p}%</text>${xl}</svg>`;
+    return `<svg class="mk-ln" viewBox="0 0 ${W} ${H}" width="100%" overflow="hidden" role="img" aria-label="${esc(s.sub)} assessments">${grid}<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}<text x="${lx - 8}" y="${ly - 10}" text-anchor="end" font-size="12" font-weight="800" fill="var(--ink)">${w[n - 1].p}%</text>${xl}</svg>`;
   }
   const step = v => v >= 85 ? 5 : v >= 70 ? 4 : v >= 55 ? 3 : v >= 40 ? 2 : 1;
   /* SRAs card: ARS average · SRA average · ARS with SRA (tap one), as a grid or a graph (not for ARS with SRA) */
