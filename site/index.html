@@ -73,6 +73,7 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script>LHQ_S('srafig')</script>
 <script src="fu.js"></script>
 <script>LHQ_S('stuview')</script>
+<script>LHQ_S('stulist')</script>
 <script>LHQ_S('pgmui')</script>
 <script>LHQ_S('pgmadm')</script>
 <script>LHQ_S('strkui')</script>
@@ -291,6 +292,22 @@ table.says td.lo{color:var(--am);font-weight:800}table.says tr.all td{color:var(
 .one .it .t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .one .it{padding:10px 0}
 /* Students: a table on wide screens */
+/* Students overview (Mockups 57, 57b) */
+.sl-bar0{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.sl-bar0 .btn.sm{margin:0}
+.sl-bar0 .in.sl-q{flex:1 1 220px;min-width:0;max-width:360px;width:auto}.sl-bar0 select.in.sl-sel{width:auto;flex:0 1 auto;max-width:100%;min-width:0;padding-right:34px}.sl-lab{font-size:12.5px;font-weight:700;color:var(--muted)}
+.sl-w{padding:0;overflow:hidden}.sl-t{width:100%;border-collapse:collapse;table-layout:fixed}
+.sl-t th{text-align:left;padding:0;border-bottom:1px solid var(--line);white-space:nowrap}.sl-t th button{all:unset;cursor:pointer;display:block;padding:11px 10px 9px;font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.sl-t th.on button{color:var(--text)}.sl-t th.r button{text-align:right}.sl-t th:first-child button,.sl-t td:first-child{padding-left:16px}
+.sl-t td{padding:10px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle;white-space:nowrap}.sl-t tr:last-child td{border-bottom:0}
+.sl-t td.w{white-space:normal;overflow-wrap:anywhere}.sl-t td{overflow:hidden;text-overflow:ellipsis}.sl-t td.r{text-align:right;font-variant-numeric:tabular-nums}.sl-t td.nm{white-space:normal;min-width:180px}.sl-t td.nm a{font-weight:800;color:var(--text);text-decoration:none}
+.sl-t td.nm small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.sl-t td.ch,.sl-t th.ch{color:var(--muted);padding:0 12px 0 0;text-align:right;text-overflow:clip}
+.sl-t tbody tr{cursor:pointer}.sl-t tbody tr:hover td{background:color-mix(in srgb,var(--text) 3%,transparent)}
+.sl-bar{display:inline-block;vertical-align:middle;width:56px;height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-right:8px}.sl-bar i{display:block;height:100%;background:var(--accent)}
+.sl-p{font-weight:800;font-size:13px}.sl-p.c-ok{color:var(--ok)}.sl-p.c-rd{color:var(--rd)}.sl-p.c-am{color:var(--am)}.sl-p.c-bl{color:var(--accent)}.sl-t .cl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sl-m{color:var(--muted);font-size:12px}
+.sl-ph .it .t small{white-space:normal}
+.sl-cks{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin:0 0 8px}.sl-ck{display:flex;gap:8px;align-items:center;padding:7px 0;font-size:14px;cursor:pointer}.sl-ck input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+.sl-or{padding-top:6px;padding-bottom:6px}
+@media (min-width:700px){.sheet.sl-side{left:auto;right:0;top:0;bottom:0;transform:none;width:min(380px,100vw);max-height:none;height:100dvh;border-radius:18px 0 0 18px}.sl-side .sl-cks{grid-template-columns:1fr}}
 .srow .c,.srow.sh{display:none}
 @container (min-width:860px){
   #slist .srow{display:grid;grid-template-columns:32px minmax(0,1.3fr) minmax(0,.8fr) minmax(0,.9fr) minmax(0,1.8fr) 100px 10px;gap:14px;align-items:center}
@@ -686,7 +703,7 @@ const ic = (n, s = 20, w = 1.8) => `<svg viewBox="0 0 24 24" width="${s}" height
 const inits = () => '';   // no initials: an empty .av shows a person outline (theme.js)
 function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3200); }
 window.hubToast = toast;
-function openSheet(html){ document.documentElement.classList.remove('lean-open'); const was = $('sheet').hidden; $('sheet').innerHTML = html; $('sheet').hidden = false; $('shbg').hidden = false; $('sheet').querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheet); const f = $('sheet').querySelector('input'); if(f && innerWidth > 700) setTimeout(() => f.focus(), 50); if(was && window.MOTION) MOTION.sheet(); }
+function openSheet(html){ document.documentElement.classList.remove('lean-open'); $('sheet').classList.remove('sl-side'); const was = $('sheet').hidden; $('sheet').innerHTML = html; $('sheet').hidden = false; $('shbg').hidden = false; $('sheet').querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheet); const f = $('sheet').querySelector('input'); if(f && innerWidth > 700) setTimeout(() => f.focus(), 50); if(was && window.MOTION) MOTION.sheet(); }
 function closeSheet(){ $('sheet').hidden = true; $('shbg').hidden = true; if(/^#(new|makeups)/.test(location.hash)) history.replaceState(null, '', '#home'); }
 $('shbg').onclick = closeSheet;
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
@@ -1170,25 +1187,10 @@ P.edithome = () => {
 };
 
 /* ================= students ================= */
-let sQ = '';
 const S_F = {all:['All', () => true], active:['Active', s => s.cur && (!s.cur.inv.periodEnd || s.cur.inv.periodEnd >= today())], over:['Overdue', s => s.status.k === 'over'], ending:['Ends soon', s => s.cur && s.cur.inv.periodEnd && s.cur.inv.periodEnd >= today() && dayDiff(today(), s.cur.inv.periodEnd) <= 7], quote:['Quote sent', s => s.status.k === 'quote'], ended:['Ended', s => s.status.k === 'ended'], new:['New this month', s => (s.firstInv || '').slice(0, 7) === today().slice(0, 7)],
   current:['In a tuition period now', s => s.cur && (!s.cur.inv.periodEnd || s.cur.inv.periodEnd >= today())], missing:['Details missing', s => !s.heard || !s.district || !s.phone]};
 const S_HIDE = ['current','missing'];   // opened from Home only, so the chips stay short
-P.students = (f = 'all') => {
-  const list = HD.students(); if(!S_F[f]) f = 'all';
-  return `${crumb(null, null, 'students')}<div class="ph"><div class="tt"><h1>Students</h1><p>${list.length} student${list.length === 1 ? '' : 's'}</p></div>${can('students') || can('quotes') ? `<button class="btn" id="addStu">${ic('plus',16,2.2)} Add student</button>` : ''}</div>
-  ${window.PC ? PC.block('students', {}, 'At a glance') : ''}
-
-  ${f === 'all' ? `<button class="btn sm flt-btn" data-flt style="margin:0 0 10px">${ic('list',14)} Filter</button>` : ''}<div class="chips ${f === 'all' ? 'flt' : ''}">${Object.entries(S_F).filter(([k]) => !S_HIDE.includes(k) || k === f).map(([k, [l, fn]]) => `<a class="chip ${f === k ? 'on' : ''}" href="#students/${k}">${l}<i>${list.filter(fn).length}</i></a>`).join('')}</div>
-  <div class="card one" id="slist">${studentRows(list, f)}</div>`;
-};
-function studentRows(list, f){
-  const q = sk(sQ);
-  const rows = list.filter(S_F[f || 'all'][1]).filter(s => !q || sk([s.name, s.parent, s.level, ...s.docs.map(d => d.number)].join(' ')).includes(q));
-  const per = s => s.cur ? range(s.cur.inv.periodStart, s.cur.inv.periodEnd) : '';
-  return (rows.length ? `<div class="it srow sh"><span></span><span>Name</span><span class="c">Year</span><span class="c">Period</span><span class="c">Subjects</span><span>Status</span></div>` : '') + rows.map(s => `<a class="it srow" href="${stuLink(s.key)}"><span class="av">${inits(s.name)}</span><span class="t"><b>${esc(s.name)}</b><small>${esc([s.level, per(s), subjectsOf(s)].filter(Boolean).join(' · '))}</small></span><span class="c">${esc(s.level || '–')}</span><span class="c">${esc(per(s) || '–')}</span><span class="c">${esc(subjectsOf(s) || '–')}</span><span class="tag ${s.status.cls}">${s.status.text}</span></a>`).join('')
-    || (list.length ? '<p class="empty">No students match.</p>' : teachEmpty('students', 'No students yet', 'Students come from accepted quotes. Make a quote for a family, or add a student straight away.', can('quotes') ? `<a class="btn n" href="#new/quote">${ic('plus', 16, 2.2)} New quote</a>` : ''));
-}
+P.students = (f = 'all') => window.STUL ? STUL.page(f) : '<p class="empty">Loading…</p>';   // the overview table (Mockups 57, 57b)
 function subjectsOf(s){
   const d = s.cur ? s.cur.card || s.cur.inv : s.openQuote || s.loneCard; if(!d) return '';
   return d.type === 'card' ? (d.subjects || []).map(x => x.name).filter(Boolean).join(', ') : (d.items || []).map(x => x.desc).filter(Boolean).join(', ');
@@ -2764,7 +2766,6 @@ function bind(){
   on('[data-mv]', el => { const [i, d] = el.dataset.mv.split(':').map(Number), a = myCards(); [a[i], a[i + d]] = [a[i + d], a[i]]; saveHome(a); });
   on('[data-rm]', el => { const a = myCards(); a.splice(+el.dataset.rm, 1); saveHome(a); });
   on('[data-add]', el => { const a = myCards(); if(a.length < 6) a.push(el.dataset.add); saveHome(a); });
-  if($('sq')) $('sq').oninput = e => { sQ = e.target.value; $('slist').innerHTML = studentRows(HD.students(), route.args[0]); };
   if($('dq')) $('dq').oninput = e => { dQ = e.target.value; $('dlist').innerHTML = docHead() + docRows(route.args[0] || 'all', route.args[1] || ''); };
   if($('addStu')) $('addStu').onclick = () => newStudentSheet(false);
   // student details
