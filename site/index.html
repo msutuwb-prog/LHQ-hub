@@ -2857,7 +2857,7 @@ function bind(){
   if($('demoGo')) $('demoGo').onclick = async () => {
     if(!confirm('Replace everything in this preview with demo data?')) return;
     $('demoGo').disabled = true; $('demoGo').textContent = 'Loading…';
-    try{ await loadScript('topics.js'); await loadScript('demo.js'); const d = LHQDemo.build();
+    try{ for(const f of ['topics.js', 'demo.js', 'marathon.js', 'pgm.js', 'lss.js', 'kpi.js', 'schedule.js', 'demo2.js']) await loadScript(f); const d = LHQDemoMore.add(LHQDemo.build());
       const r = await hub.api('demo', {method:'POST', body:JSON.stringify(d)}); await afterServerReplace(`Demo data loaded: ${r.docs} documents`); }
     catch(e){ toast(e.message); $('demoGo').disabled = false; $('demoGo').textContent = 'Load demo data'; }
   };
