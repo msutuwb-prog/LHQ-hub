@@ -11,11 +11,14 @@
     const S = G.SCHED, from = o.from || t.slice(0, 8) + '01', to = o.to || new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7), 0)).toISOString().slice(0, 10);
     const all = blank(), by = {}, B = n => { const k = nk(n) || '—'; if(!by[k]) by[k] = Object.assign(blank(), {tutor: n || 'No tutor'}); return by[k]; };
     const keep = n => !o.tutor || nk(n) === nk(o.tutor);
+    /* only logs of planned sessions count (15 Dec): a make-up or an extra session isn't "covered" against the plan, so covered can't pass planned */
+    const plan = new Map();
     S.sessions((cards || []).filter(c => c && !c.del && (c.type || 'card') === 'card'), from, to).filter(x => !x.cx && keep(x.tutor)).forEach(x => {
-      [all, B(x.tutor)].forEach(r => { r.planned++; if(x.date < t) r.expected++; }); });
-    (entries || []).filter(e => e && !e.x && e.ty === 's' && e.d >= from && e.d <= t && keep(e.tutor)).forEach(e => {
-      const k = TAUGHT.includes(e.a) ? 'covered' : (e.a === 'absent' || e.a === 'cancelled') ? 'missed' : null; if(!k) return;
-      [all, B(e.tutor)].forEach(r => { r[k]++; }); });
+      plan.set(x.k + '|' + x.date, x); [all, B(x.tutor)].forEach(r => { r.planned++; if(x.date < t) r.expected++; }); });
+    const seen = new Set();
+    (entries || []).filter(e => e && !e.x && e.ty === 's' && e.d >= from && e.d <= t).forEach(e => { const id = e.k + '|' + e.d, x = plan.get(id); if(!x || seen.has(id)) return;
+      const k = TAUGHT.includes(e.a) ? 'covered' : (e.a === 'absent' || e.a === 'cancelled') ? 'missed' : null; if(!k) return; seen.add(id);
+      [all, B(x.tutor)].forEach(r => { r[k]++; if(e.d === t) r.expected++; }); });
     const fin = r => { r.left = Math.max(0, r.planned - r.covered - r.missed); r.behind = Math.max(0, r.expected - r.covered); r.nolog = Math.max(0, r.expected - r.covered - r.missed); return r; };
     fin(all); Object.values(by).forEach(fin);
     return {all, by: Object.values(by).filter(r => r.planned || r.covered || r.missed).sort((a, b) => b.behind - a.behind || a.tutor.localeCompare(b.tutor)), month: from.slice(0, 7)};

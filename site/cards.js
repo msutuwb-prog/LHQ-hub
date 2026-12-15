@@ -116,6 +116,8 @@ window.PC = (function(){
     notutor: {t:'No tutor yet', ic:'alert', d:'Subjects on current cards without a tutor', f:() => { let n = 0; curCards().forEach(({card}) => (card.subjects || []).forEach(x => { if(!x.tutor) n++; }));
       return {href:'#tutors/none', v: String(n), lines:[[n ? 'subjects need a tutor' : 'Every subject has one', '', n ? 'warn' : '']]}; }},
     logged: {t:'Sessions logged', ic:'clock', d:'Sessions logged in the last 7 days, against those planned', f:() => { const t = today(), a = addDays(t, -6), E = rawLogs().filter(e => e.ty === 's' && e.d >= a && e.d <= t), pl = sum(curCards(), ({card}) => sum(card.subjects || [], x => planned(card, x, t) - planned(card, x, addDays(a, -1))));
+      const W = window.MONTH && window.SCHED ? MONTH.calc(curCards().map(x => x.card), rawLogs(), t, {from: a, to: t}).all : null;   // logs of planned sessions only (15 Dec): never more than planned
+      if(W) return {href:'#rep/tutor', v: `${W.covered + W.missed}<small> of ${W.expected}</small>`, lines:[['planned in the last 7 days']], bar: W.expected ? Math.min(100, pc(W.covered + W.missed, W.expected)) : null};
       return {href:'#rep/tutor', v: `${E.length}<small> of ${pl}</small>`, lines:[['planned in the last 7 days']], bar: pl ? Math.min(100, pc(E.length, pl)) : null}; }},
     quiet: {t:'Not logging', ic:'alert', d:'Tutors with students now but no logs in the last 7 days', f:() => { const t = today(), a = addDays(t, -6), T = new Set(); curCards().forEach(({card}) => (card.subjects || []).forEach(x => x.tutor && T.add(x.tutor)));
       const active = new Set(rawLogs().filter(e => e.d >= a).map(e => (e.tutor || '').toLowerCase())), q = [...T].filter(n => !active.has(n.toLowerCase()));

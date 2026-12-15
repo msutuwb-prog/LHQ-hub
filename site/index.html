@@ -125,6 +125,26 @@ a{color:inherit}
 [hidden]{display:none!important}
 .main{width:100%;max-width:1280px;margin:0 auto;padding:0 24px 60px}
 .main.narrow{max-width:800px}
+@media(min-width:1000px){.tlinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:none;border:0;overflow:visible}.tlinks>.it{background:var(--surface);border:1px solid var(--line)!important;border-radius:14px;padding:12px 14px}}
+.cg{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin:10px 0 8px}
+.cg-in{display:grid;grid-template-columns:56px repeat(var(--n),minmax(150px,1fr));min-width:calc(56px + var(--n) * 150px)}
+.cg-h{padding:9px 10px;border-bottom:1px solid var(--line);border-left:1px solid var(--line2);position:sticky;top:0;background:var(--surface);z-index:1;min-width:0}.cg-h:first-child{border-left:0}.cg-h b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cg-h small{color:var(--muted);font-size:11.5px}
+.cg-tm{position:relative}.cg-tm span{position:absolute;right:8px;font-size:11px;color:var(--muted);transform:translateY(-1px)}
+.cg-c{position:relative;border-left:1px solid var(--line2);background-image:linear-gradient(to bottom,var(--line2) 1px,transparent 1px)}
+.cg-e{position:absolute;left:4px;right:4px;border-radius:9px;padding:4px 7px;font-size:12px;line-height:1.25;background:color-mix(in srgb,var(--accent) 10%,var(--surface));border-left:3px solid var(--accent);color:var(--ink);text-decoration:none;overflow:hidden}
+.cg-e b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cg-e small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cg-e:hover{filter:brightness(.97);z-index:2}
+.cg-e.mu{background:var(--am-bg,#fdf3d9);border-left-color:var(--gold,#f4b223)}.cg-e.cl{background:var(--rd-bg,#fdecea);border-left-color:var(--rd,#a1261b)}.cg-e.gp{border-left-color:var(--gold,#f4b223)}.cg-e.off{opacity:.6}
+.cal-lt{margin:8px 0 0}
+.dc,.dth{display:none}
+@media(min-width:1100px){#dlist{padding:0;overflow:auto;max-height:none}
+  #dlist .dth,#dlist>.it{display:grid;grid-template-columns:34px minmax(110px,.9fr) minmax(150px,1.4fr) 90px 120px 130px 100px 14px;gap:0 12px;align-items:center;padding:10px 16px}
+  #dlist .dth{position:sticky;top:0;z-index:1;background:var(--surface);border-bottom:1px solid var(--line);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  #dlist .dth .r,#dlist .dc-a{text-align:right;font-variant-numeric:tabular-nums}
+  #dlist>.it .t small,#dlist>.it .dn{display:none}
+  #dlist>.it .ico{grid-column:1;grid-row:1}#dlist>.it .t{grid-column:2;grid-row:1}#dlist>.it .dc-n{grid-column:3;grid-row:1}#dlist>.it .dc-d{grid-column:4;grid-row:1}
+  #dlist>.it .dc-a{grid-column:5;grid-row:1}#dlist>.it .tag{grid-column:6;grid-row:1;justify-self:start}#dlist>.it .dc-b{grid-column:7;grid-row:1}#dlist>.it>.chev{grid-column:8;grid-row:1}
+  #dlist .dc{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}#dlist .dc-d,#dlist .dc-b{color:var(--muted)}
+  #dlist>.it:hover{background:var(--hover)}}
 .card.dlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:0}.card.dlist>:not(.it){grid-column:1/-1}.card.dlist>.it:nth-child(2){border-top:0}.card.dlist>.it:nth-child(odd){padding-right:16px;border-right:1px solid var(--line2)}.card.dlist>.it:nth-child(even){padding-left:16px}
 .dcol{column-count:2;column-gap:20px}.dblk{min-width:0;break-inside:avoid;display:flow-root}.dblk>.h2:first-child{margin-top:2px}
 @media (max-width:699px){.main{padding:0 16px 40px}}
@@ -363,7 +383,8 @@ html.lean .mc .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-w
 
 /* settings */
 .sw{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:start}
-.snav{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:none}.snav::-webkit-scrollbar{width:0;background:transparent}
+.snav{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}
+.snav .set-q{margin:0 0 6px;padding:8px 11px;font-size:13.5px}.snav .g-f{display:flex;width:calc(100% - 24px);padding:0;justify-content:space-between;align-items:center;background:none;border:0;font:inherit;cursor:pointer;text-align:left}.snav .gch{font-size:11px;color:var(--muted)}.snav [hidden]{display:none!important}.snav::-webkit-scrollbar{width:0;background:transparent}
 .snav:hover{scrollbar-width:thin;scrollbar-color:var(--line) transparent}.snav:hover::-webkit-scrollbar{width:6px}.snav:hover::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}   /* its own scroll, so the list stays put while the page scrolls (2 Dec) */
 .snav .g{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800;margin:14px 12px 4px}
 .snav .g:first-child{margin-top:0}
@@ -749,7 +770,7 @@ function render(){
   const sec = route.page === 'me' ? ({practice:'mprac', calendar:'mcal', progress:'mprog', sessions:'mprog', subject:'mprog', topic:'mprog', payments:'mpay', more:'more', habits: me().role === 'parent' ? 'more' : 'mprog', day:'mcal', week:'mcal', year:'mcal', blk:'mcal', review:'mprog', school:'mprog', reflect:'mprog', sounds:'more', sharing:'more', callink:'more', focus:'mfocus', report:'mrep', reminders:'more', bar:'more'}[route.args[0]] || 'me') : route.page === 'lsc' && !route.args[0] && window.LSC && LSC.isLSC() ? 'home' : route.page === 'adv' && window.ADV && ADV.isAdv() ? ({plan:'advplan', reports:'advrep', comments:'advcmt'}[route.args[0]] || 'adv') : route.page === 'board' && window.ADV && ADV.isAdv() ? 'advrep' : route.page === 'teach' && me().role === 'tutor' ? ({sra:'tsra', fu:'tsra', report:'trep', cal:'tcal', avail:'tcal', master:'tcal'}[route.args[0]] || 'teach') : {student:'students', bank:'business', trk:'lsc', set:'settings', person:'settings', new:'home', edithome:'home', biz:'business', perf:'reports', rep:'reports', srafig:'reports', fu:'reports', teach:'teach', tutors:'tutors', bookings:'tutors', reqs:'tutors', sessions:'tutors', confirm:'tutors', clashes:'tutors', content:'tutors', mara:'tutors', losses:'tutors', settle:'tutors', tmoney:'tutors', kpib:'tutors', master:'tutors', groups:'tutors', schoolcal:'tutors', calendar:'calendar', says:'tutors', more:'more', welcome: ['tutor'].includes(me().role) ? 'teach' : ['student','parent'].includes(me().role) ? 'me' : 'home'}[route.page] || route.page;
   LHQNav.section(sec);
   const m = $('main');
-  m.className = 'main' + (['edithome','new','tutors','teach'].includes(route.page) ? ' narrow' : '');
+  m.className = 'main' + (['edithome','new','teach'].includes(route.page) ? ' narrow' : '');   // Tutors full width since 15 Dec (Mockup 55)
   /* a page taken out of a role's menu (Mockup 50) isn't opened from a link either */
   const offK = route.page === 'activity' && route.args[1] ? null : {students: 'students', student: 'students', docs: 'docs', biz: 'business', activity: 'activity'}[route.page];   // a record's own History is open to staff
   const offHtml = offK && window.MENUS && MENUS.pageOff(me(), settingsKV(), offK) ? `<div class="ph"><div class="tt"><h1>${esc(MENUS.PAGES[offK][0])}</h1></div></div><p class="empty">This page isn't part of your role. The Director sets each role's pages in Settings › Menus &amp; quick actions.</p>` : '';
@@ -803,7 +824,7 @@ function deskCols(m){
   [...m.querySelectorAll(':scope > .card')].forEach(c => { if(c.closest('.dcol') || c.querySelector('table,.srow,canvas,svg.chart')) return;
     const rows = [...c.children].filter(x => x.matches('.it'));
     /* only lists of records (a line under each name), not menus; and only when the rows start the card */
-    if(rows.length >= 6 && rows.length >= c.children.length * 0.8 && c.children[0].matches('.it') && rows.filter(x => x.querySelector('small')).length >= rows.length * 0.8) c.classList.add('dlist'); });
+    if(rows.length >= 6 && rows.length >= c.children.length * 0.8 && c.children[0].matches('.it') && c.id !== 'dlist' && !c.classList.contains('tlinks') && rows.filter(x => x.querySelector('small')).length >= rows.length * 0.8) c.classList.add('dlist'); });
 }
 /* where you were on each page: a tap inside the same page keeps your place, a new page starts at the top, Back returns to your spot */
 const SCROLL = (() => { try{ return JSON.parse(sessionStorage.getItem('lhq_scroll') || '{}'); }catch(e){ return {}; } })();
@@ -854,8 +875,11 @@ function docRow(d, o = {}){
   const amt = t === 'card' ? (d.subjects||[]).map(x => x.name).filter(Boolean).join(', ') || 'Tuition card' : (can('tcoord') && !isDir() && !can('money') && !can('quotes') && !can('receipts')) ? '' : t === 'receipt' ? 'Received ' + mk(num(d.received)) : mk(d.total != null ? d.total : HD.total(d));
   const who = d.updatedBy || d.createdBy;
   const sub = o.sub || [nice(d.date), amt, who ? 'by ' + first(who) : '', d.savedAt && o.when ? ago(d.savedAt) : ''].filter(Boolean).join(' · ');
-  return `<a class="it" href="${openLink(d)}"><span class="ico">${ic(t)}</span><span class="t"><b>${esc(d.number || WORD[t])}${o.noName ? '' : ' · ' + esc(d.student || d.name || '(no name)')}</b><small>${esc(sub)}</small></span><span class="tag ${c}">${esc(s)}</span></a>`;
+  return `<a class="it" href="${openLink(d)}"><span class="ico">${ic(t)}</span><span class="t"><b>${esc(d.number || WORD[t])}${o.noName ? '' : `<span class="dn"> · ${esc(d.student || d.name || '(no name)')}</span>`}</b><small>${esc(sub)}</small></span><span class="tag ${c}">${esc(s)}</span>`
+    + `<span class="dc dc-n">${esc(d.student || d.name || '')}</span><span class="dc dc-d">${esc(nice(d.date))}</span><span class="dc dc-a">${esc(String(amt).replace(/^Received /, '').replace(/^MWK\s*/, ''))}</span><span class="dc dc-b">${esc(who ? first(who) : '')}</span></a>`;
 }
+/* Documents on a computer (Mockup 55): a table that reads top to bottom, amounts lined up; phones keep the list */
+const docHead = () => `<div class="dth"><span></span><span>Number</span><span>For</span><span>Date</span><span class="r">Amount (MWK)</span><span>Status</span><span>By</span><span></span></div>`;
 
 /* ================= home ================= */
 function attention(list){
@@ -1427,7 +1451,7 @@ P.docs = (type = 'all', f = '') => {
   <div class="tabs">${Object.entries(T).map(([k, l]) => `<a class="${type === k ? 'on' : ''}" href="#docs${k === 'all' ? '' : '/' + k}">${l} <span style="opacity:.6">${k === 'all' ? shownDocs(saved).length : saved.filter(d => typeOf(d) === k).length}</span></a>`).join('')}</div>
   ${F ? `<div class="fbar">${ic('list',16)}<span>${esc(T[type])}: <b>${esc(F.label)}</b> · ${fr.length}${filterTotal(type, fr)}</span><a href="#docs${type === 'all' ? '' : '/' + type}">Show all</a></div>` : ''}
 
-  <div class="card" id="dlist">${docRows(type, f)}</div>`;
+  <div class="card" id="dlist" data-full>${docHead()}${docRows(type, f)}</div>`;
 };
 function docList(type, f){
   const F = docFilter(type, f);
@@ -1792,7 +1816,21 @@ P.calendar = (a = '', b = '') => {
     const all = sess(date, date), L = all.filter(keep), DR = window.TODAY && TODAY.dayRows ? TODAY.dayRows(date) : {html: '', n: 0, leave: []};
     const nMu = all.filter(e => e.mu).length, nS = all.length - nMu, nCl = all.filter(e => e.clash && e.clash !== 'group').length, pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
     const sum = `<div class="cal-sum"><span>${pl(nS, 'session')}</span>${nMu ? `<span>${pl(nMu, 'make-up')}</span>` : ''}${DR.n ? `<span>${pl(DR.n, 'calendar entry').replace('entrys', 'entries')}</span>` : ''}${DR.leave.length ? `<span class="am">On leave: ${esc(DR.leave.join(', '))}</span>` : ''}${nCl ? `<span class="rd">${nCl} in a clash</span>` : ''}</div>`;
-    return calHead('day', dayT, acts) + strip('day') + pills + sum + fil() + `<div class="card">${CF.tutor || CF.student ? '' : DR.html}${L.map(row).join('') || (DR.html && !CF.tutor && !CF.student ? '' : '<p class="empty">Nothing on this day.</p>')}</div><p class="note">Private entries show as "Busy".</p>`;
+    /* a computer (Mockup 55): one column per tutor, time down the side; "List" keeps the list */
+    const wide = innerWidth >= 1100, cols = wide && !CF.dayList && L.some(e => e.a != null);
+    const lt = wide ? `<div class="seg cal-lt"><a class="${cols ? 'on' : ''}" href="#" data-caldl="0">By tutor</a><a class="${cols ? '' : 'on'}" href="#" data-caldl="1">List</a></div>` : '';
+    if(cols){ const T = [...new Set(L.map(e => e.tutor || 'No tutor'))].sort((x, y) => L.filter(e => (e.tutor || 'No tutor') === y).length - L.filter(e => (e.tutor || 'No tutor') === x).length || x.localeCompare(y));
+      const A = L.filter(e => e.a != null), H = (SCHED.OPEN || {})[SCHED.dayCode(date)] || [], s0 = Math.floor(Math.min(...A.map(e => e.a), H[0] ? SCHED.mins(H[0]) : 1440) / 60) * 60, e0 = Math.ceil(Math.max(...A.map(e => e.b || e.a + 60), H[1] ? SCHED.mins(H[1]) : 0) / 60) * 60, PX = 1.1;
+      const href = e => e.mu ? (e.mu.status === 'asked' ? '#calendar/decide' : '#owed/booked') : D('d=' + e.card);
+      const st = e => { const lg = logs.find(x => x.k === e.k && x.d === e.date); return lg ? (lg.a === 'absent' ? 'Absent' : lg.a === 'cancelled' ? 'Cancelled' : 'Logged') : ''; };
+      const ev = e => { const top = (e.a - s0) * PX, h = Math.max(26, ((e.b || e.a + 50) - e.a) * PX - 4), x = st(e);
+        return `<a class="cg-e${e.mu ? ' mu' : ''}${e.clash && e.clash !== 'group' ? ' cl' : e.clash ? ' gp' : ''}${x === 'Absent' || x === 'Cancelled' ? ' off' : ''}" href="${href(e)}" style="top:${top}px;height:${h}px" title="${esc(e.s + '–' + (e.e || '') + ' · ' + e.student + ' · ' + e.sub + (e.clash ? ' · ' + (CW[e.clash] || '') : ''))}"><b>${esc(e.s)} ${esc(e.student)}</b><small>${esc(e.sub)}${e.mu ? ' · make-up' : ''}${x ? ' · ' + x : ''}${e.clash ? ' · ' + esc(CW[e.clash] || '') : ''}</small></a>`; };
+      const hrs = []; for(let m = s0; m < e0; m += 60) hrs.push(m);
+      const grid = `<div class="cg" data-full style="--n:${T.length}"><div class="cg-in"><div class="cg-h"></div>${T.map(n => `<div class="cg-h"><b>${esc(n)}</b><small>${L.filter(e => (e.tutor || 'No tutor') === n).length} today</small></div>`).join('')}
+        <div class="cg-tm" style="height:${(e0 - s0) * PX}px">${hrs.map(m => `<span style="top:${(m - s0) * PX}px">${SCHED.hhmm(m)}</span>`).join('')}</div>
+        ${T.map(n => `<div class="cg-c" style="height:${(e0 - s0) * PX}px;background-size:100% ${60 * PX}px">${A.filter(e => (e.tutor || 'No tutor') === n).map(ev).join('')}</div>`).join('')}</div></div>`;
+      return calHead('day', dayT, acts) + strip('day') + pills + sum + fil() + lt + (DR.html && !CF.tutor && !CF.student ? `<div class="card">${DR.html}</div>` : '') + grid + `<p class="note">Red edge: a clash. Amber: a make-up. Private entries show as "Busy".</p>`; }
+    return calHead('day', dayT, acts) + strip('day') + pills + sum + fil() + lt + `<div class="card">${CF.tutor || CF.student ? '' : DR.html}${L.map(row).join('') || (DR.html && !CF.tutor && !CF.student ? '' : '<p class="empty">Nothing on this day.</p>')}</div><p class="note">Private entries show as "Busy".</p>`;
   }
   if(view === 'tutor'){
     const tu = CF.tutor && tutors.includes(CF.tutor) ? CF.tutor : tutors[0] || '', H = (SCHED.OPEN || {})[SCHED.dayCode(date)];
@@ -1917,7 +1955,7 @@ P.tutors = (show = '') => {
       mu = Object.values(store.get('lhq_makeups', {}) || {}).filter(m => m && m.status === 'asked').length, rq = reqList().filter(r => !r.dec.s || r.dec.s === 'approved').length;
       const r = (h, t, s) => `<a class="it" href="${h}"><span class="t"><b>${t}</b><small>${s}</small></span><span class="chev">›</span></a>`;
       const owedLine = () => { const X = LOSSUI.sum(); return r('#owed', 'Sessions owed', [X.owed + ' owed', X.booked + ' booked', X.behind ? X.behind + ' behind pace' : 'On pace'].join(' · ')); };
-      return LEAN() ? `<div class="card">${owedLine()}${!window.GATE || GATE.on('master', HD.me()) ? r('#calendar/master', 'Calendar · Master', 'Every session, one place') : ''}${r('#content', 'Content', 'The map, reviews, tutors writing')}${r('#mara', 'Marathon', 'Weekend sessions, bookings')}${window.KPIUI && KPIUI.may() ? r('#kpi', 'KPIs', 'Last 4 weeks') : ''}${window.TPAYUI && TPAYUI.may() ? r('#pay', 'Pay', 'This month') : ''}${store.get('lhq_sreports', null) ? r('#says', 'What students say', 'Last 4 weeks') : ''}${(n => r('#calendar/decide', 'Calendar · To decide', n ? n + ' to decide' : 'Nothing to decide'))(decideData().n)}${r('#reqs', 'Requisitions', rq ? rq + ' open' : 'None open')}</div><div class="h2">Teaching</div>` : ''; })() : ''}
+      return LEAN() ? `<div class="card tlinks" data-full>${owedLine()}${!window.GATE || GATE.on('master', HD.me()) ? r('#calendar/master', 'Calendar · Master', 'Every session, one place') : ''}${r('#content', 'Content', 'The map, reviews, tutors writing')}${r('#mara', 'Marathon', 'Weekend sessions, bookings')}${window.KPIUI && KPIUI.may() ? r('#kpi', 'KPIs', 'Last 4 weeks') : ''}${window.TPAYUI && TPAYUI.may() ? r('#pay', 'Pay', 'This month') : ''}${store.get('lhq_sreports', null) ? r('#says', 'What students say', 'Last 4 weeks') : ''}${(n => r('#calendar/decide', 'Calendar · To decide', n ? n + ' to decide' : 'Nothing to decide'))(decideData().n)}${r('#reqs', 'Requisitions', rq ? rq + ' open' : 'None open')}</div><div class="h2">Teaching</div>` : ''; })() : ''}
   ${window.PC ? PC.block('tutors', {}, 'At a glance') : ''}
   ${none.length ? `<div class="h2" id="none">No tutor yet <em>${none.length}</em></div><div class="card" style="border-color:var(--gold)">${none.map(row).join('')}</div>` : ''}
   ${(() => { const MM = can('tutors') || isDir() ? MONTH.calc(monthCtx().cards, monthCtx().entries, today()) : null; return list.map(([n, items]) => { const st = new Set(items.map(i => i.s.key)).size, open = show === encodeURIComponent(n) || show === n, mr = MM && MM.by.find(r => SCHED.nk(r.tutor) === SCHED.nk(n)), ms = mr && MONTH.status(mr);
@@ -2057,7 +2095,19 @@ const LEAN_SETS = () => [['Account', [['account','user','My account'],['appearan
   ['LHQ', setVis(['people','gsprog','helped']).concat(setVis(DETAILS).length ? [['details','bank','LHQ details']] : [], setVis(['lists']))],
   ['Data', setVis(DATA).length ? [['data','box','Data']] : []]];
 const allowed = id => (String(id || '').startsWith('grp-') && SETS.some(([g]) => g === decodeURIComponent(id.slice(4)))) || SETS.some(([, items]) => items.some(x => x[0] === id && (!x[3] || x[3]()))) || (id === 'details' && setVis(DETAILS).length > 0) || (id === 'data' && setVis(DATA).length > 0);
-const setList = ids => `<div class="card">${setVis(ids).map(([k, i, l]) => `<a class="it" href="${k.endsWith('.html') ? k : '#set/' + k}"><span class="ico">${ic(i, 18)}</span><span class="t"><b>${l}</b></span><span class="chev">›</span></a>`).join('')}</div>`;
+/* one icon per section (Mockup 55): the page's own icons, else the menu's */
+const SIC = {account:'user', appearance:'layout', notifications:'bell', bdays:'me', help:'help', problem:'alert', people:'users', menus:'more', pagecards:'card', who:'tc', how:'how', ask:'ask', tutorinfo:'tutors', tsees:'search', gsprog:'mprog', enrol:'link', referrals:'out',
+  teachset:'teach', syl:'docs', sraset:'tsra', trkset:'trk', exams:'trep', kpi:'reports', obscrit:'edit', timetables:'clock', lsset:'lsc', lessons:'mprac', content:'quote', maraset:'tcal', payments:'cash', tpay:'mpay', losses:'down', res:'res',
+  messages:'msg', lists:'list', sending:'wa', wsum:'mrep', company:'bank', hours:'calendar', terms:'mcal', bands:'rep', years:'students', schools:'home', signup:'strk', privacy:'privacy', progs:'pgm', numbering:'hash', features:'key', helped:'advcmt', advset:'adv',
+  backup:'box', 'records.html':'copy', deleted:'bin', sandbox:'settings', demo:'restore'};
+const sic = (k, i, z = 18) => { const n = SIC[k] || i; return ICP[n] ? ic(n, z) : window.LHQNav && LHQNav.ic ? LHQNav.ic(n, z) : ic(i, z); };
+const SFOLD = () => { try{ return JSON.parse(localStorage.getItem('lhq_setfold') || '[]'); }catch(e){ return []; } };
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-sfold]'); if(!b) return; const g = b.dataset.sfold, F = SFOLD(), body = b.nextElementSibling, open = body.hidden;
+  body.hidden = !open; b.classList.toggle('op', open); b.querySelector('.gch').textContent = open ? '▾' : '▸'; try{ localStorage.setItem('lhq_setfold', JSON.stringify(open ? F.filter(x => x !== g) : F.concat(g))); }catch(e){} });
+document.addEventListener('input', ev => { if(ev.target.id !== 'setQ') return; const q = ev.target.value.trim().toLowerCase(), nav = ev.target.closest('.snav');
+  nav.querySelectorAll('.g-b').forEach(b => { let n = 0; b.querySelectorAll('a').forEach(a => { const hit = !q || q.split(/\s+/).every(w => a.dataset.sk.includes(w)); a.hidden = !hit; if(hit) n++; });
+    b.hidden = q ? !n : !b.previousElementSibling.classList.contains('op'); b.previousElementSibling.hidden = !!q && !n; }); });
+const setList = ids => `<div class="card">${setVis(ids).map(([k, i, l]) => `<a class="it" href="${k.endsWith('.html') ? k : '#set/' + k}"><span class="ico">${sic(k, i)}</span><span class="t"><b>${l}</b></span><span class="chev">›</span></a>`).join('')}</div>`;
 P.settings = () => setWrap(innerWidth >= 900 ? 'account' : null);   // wide screens: open the first section instead of an empty page
 P.set = id => setWrap(allowed(id) ? id : null);
 P.person = id => setWrap('people', id);
@@ -2068,7 +2118,8 @@ function setWrap(id, person){
   const onId = id, vis0 = items => items.filter(x => (!x[3] || x[3]()) && (!window.GATE || !GATE.ofSet(x[0]) || GATE.on(GATE.ofSet(x[0]), me())));
   const G0 = SETS.map(([g, items]) => [g, vis0(items)]).filter(x => x[1].length), grp = id && id.startsWith('grp-') ? G0.find(x => x[0] === decodeURIComponent(id.slice(4))) : null;
   const navH = !id && innerWidth < 900 ? G0.map(([g, L]) => `<a href="#set/grp-${encodeURIComponent(g)}" style="align-items:flex-start;padding:12px 10px">${ic(SETG[g] || 'list', 18)}<span style="flex:1"><b style="display:block">${g}</b><small style="display:block;color:var(--muted);font-weight:500;white-space:normal">${L.map(x => x[2].replace(/\\'/g, "'")).join(', ')}</small></span></a>`).join('')
-    : G0.map(([g, vis]) => `<div class="g">${g}</div>${vis.map(([k, i, l]) => `<a class="${onId === k ? 'on' : ''}" href="${k.endsWith('.html') ? k : '#set/' + k}">${ic(i,18)}${l}</a>`).join('')}`).join('');
+    : `<input class="in set-q" id="setQ" placeholder="Search settings" autocomplete="off">` + G0.map(([g, vis]) => { const op = !SFOLD().includes(g) || vis.some(x => x[0] === onId);
+        return `<button type="button" class="g g-f${op ? ' op' : ''}" data-sfold="${esc(g)}"><span>${g}</span><span class="gch">${op ? '▾' : '▸'}</span></button><div class="g-b"${op ? '' : ' hidden'}>${vis.map(([k, i, l]) => `<a class="${onId === k ? 'on' : ''}" href="${k.endsWith('.html') ? k : '#set/' + k}" data-sk="${esc((l + ' ' + (SKW[k] || '')).toLowerCase())}">${sic(k, i)}${l}</a>`).join('')}</div>`; }).join('');
   const page = grp ? `<h2 class="sec-h">${grp[0]}</h2>${setList(grp[1].map(x => x[0]))}` : id ? (person ? personPage(person) : S[id]()) : '<h2 class="sec-h">Settings</h2><p class="sec-p">Choose a section.</p>';
   return `${id ? '' : `<div class="ph"><div class="tt"><h1>Settings</h1><p>${esc(me().name || '')} · ${roleText(me())}</p></div></div>`}
   <div class="sw ${id ? 'page' : 'index'}"><nav class="snav">${navH}</nav><div class="spage">${id ? crumb(person ? '#set/people' : '#settings', person ? 'People & access' : 'Settings', person ? 'person/' : 'set/' + id) : ''}${page}</div></div>`;
@@ -2611,6 +2662,7 @@ function bind(){
   if($('sfQ')) $('sfQ').oninput = e => { SF.q = e.target.value; const p = e.target.selectionStart; render(); const x = $('sfQ'); if(x){ x.focus(); x.setSelectionRange(p, p); } };
   if($('sfT')) $('sfT').onchange = e => { SF.tutor = e.target.value; render(); };
   on('[data-rq]', el => { const [a, ...k] = el.dataset.rq.split(':'); reqSheet(a, k.join(':')); });
+  on('[data-caldl]', (el, ev) => { if(ev) ev.preventDefault(); CF.dayList = el.dataset.caldl === '1'; render(); });
   on('[data-calbk]', el => { const [tutor, d, s0] = el.dataset.calbk.split('|'); muBookSheet({tutor, d, s: s0}); });
   on('[data-owbk]', el => muBookSheet({k: el.dataset.owbk}));
   on('[data-mu]', async el => { const [d, id] = el.dataset.mu.split(':');
@@ -2711,7 +2763,7 @@ function bind(){
   on('[data-rm]', el => { const a = myCards(); a.splice(+el.dataset.rm, 1); saveHome(a); });
   on('[data-add]', el => { const a = myCards(); if(a.length < 6) a.push(el.dataset.add); saveHome(a); });
   if($('sq')) $('sq').oninput = e => { sQ = e.target.value; $('slist').innerHTML = studentRows(HD.students(), route.args[0]); };
-  if($('dq')) $('dq').oninput = e => { dQ = e.target.value; $('dlist').innerHTML = docRows(route.args[0] || 'all', route.args[1] || ''); };
+  if($('dq')) $('dq').oninput = e => { dQ = e.target.value; $('dlist').innerHTML = docHead() + docRows(route.args[0] || 'all', route.args[1] || ''); };
   if($('addStu')) $('addStu').onclick = () => newStudentSheet(false);
   // student details
   document.querySelectorAll('[data-renamep]').forEach(b => b.onclick = () => { const from = b.dataset.renamep;
