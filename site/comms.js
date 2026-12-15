@@ -95,7 +95,7 @@
 
   /* ---------- announcements ---------- */
   let AN = null, anAt = 0, ANALL = null;
-  async function loadAnn(force){ if(!window.hub || !hub.session() || (!force && AN && Date.now() - anAt < 120000)) return; try{ const j = await hub.api('ann' + (mayAnn() && /^#ann/.test(location.hash) ? '?all=1' : '')); AN = j.items || []; if(j.all) ANALL = j.all; anAt = Date.now(); rerender(); if(window.lhqBellRefresh) lhqBellRefresh(); }catch(e){} }
+  let anBusy = false; async function loadAnn(force){ if(!window.hub || !hub.session() || anBusy || (!force && AN && Date.now() - anAt < 120000)) return; anBusy = true; try{ const j = await hub.api('ann' + (mayAnn() && /^#ann/.test(location.hash) ? '?all=1' : '')); AN = j.items || []; if(j.all) ANALL = j.all; anAt = Date.now(); rerender(); if(window.lhqBellRefresh) lhqBellRefresh(); }catch(e){} anBusy = false; }
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') anAt = 0; });
   const stripAnn = () => (AN || []).find(a => a.imp && !a.got);
   function after(){

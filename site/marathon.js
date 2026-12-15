@@ -25,7 +25,10 @@
      A cancelled box (r.cx["k|mode"]) has no session. */
   const topOf = (r, k, m) => { if((r.cx || {})[k + '|' + m]) return ''; const T = r.topm || {}; return Object.prototype.hasOwnProperty.call(T, k + '|' + m) ? T[k + '|' + m] || '' : (r.top || {})[k] || ''; };
   /* every time slot of a run per subject (k), with each mode's topic */
-  function sessions(r){ const out = [];
+  /* worked out once per run until the run changes (15 Dec): pages and payslips ask for the same run's sessions many times */
+  const SC = new WeakMap(), fp = r => JSON.stringify([r.sats, r.sat, r.sun, r.len, r.subs, r.topm, r.top, r.cx]);
+  function sessions(r){ const f = fp(r), c = SC.get(r); if(c && c.f === f) return c.out; const out = sessions0(r); SC.set(r, {f, out}); return out; }
+  function sessions0(r){ const out = [];
     days(r).forEach(D => slotsOf(r, D.w).forEach(s => (r.subs || []).forEach(x => { const k = key(D.d, s, x.sub), top = {ip: topOf(r, k, 'ip'), on: topOf(r, k, 'on')};
       out.push({k, d: D.d, w: D.w, s, e: hm(mins(s) + (+r.len || 50)), sub: x.sub, top, topic: top.ip || top.on, tip: x.tip || '', ton: x.ton || '', wk: (r.sats || []).indexOf(D.w === 'sat' ? D.d : addD(D.d, -1))}); })));
     return out; }
@@ -59,7 +62,14 @@
     its.forEach(i => { const p = priceOf(r, i.mode); if(left + 0.5 >= p){ out.add(i.k + '|' + i.mode); left -= p; } });
     return out; }
   /* places: per session and mode, who's held (paid) and who's booked but not paid */
-  function places(r, B, docs){ const P = {}; (B || []).filter(b => b && b.run === r.id && !b.del).forEach(b => { const H = held(r, b, docs);
+  /* what each invoice has had paid, for all invoices at once (one pass over the documents, not one per booking) */
+  function paidMap(docs){ const inv = new Map(), rc = new Map();
+    (docs || []).forEach(d => { if(!d || d.del) return; if(d.type === 'invoice') inv.set(nk(d.number), d); else if(d.type === 'receipt' && d.ref){ const k = nk(d.ref); rc.set(k, Math.max(rc.get(k) || 0, num(d.prevPaid) + num(d.received))); } });
+    return k => { const i = inv.get(nk(k)); return i ? Math.max(num(i.paid), rc.get(nk(k)) || 0) : 0; }; }
+  function places(r, B, docs){ const P = {}, pm = paidMap(docs), S = new Map(sessions(r).map(x => [x.k, x]));
+    const heldF = bk => { let left = pm(bk.inv); const its = (bk.items || []).filter(i => S.has(i.k)).slice().sort((a, b) => a.k.localeCompare(b.k)), out = new Set();
+      its.forEach(i => { const p = priceOf(r, i.mode); if(left + 0.5 >= p){ out.add(i.k + '|' + i.mode); left -= p; } }); return out; };
+    (B || []).filter(b => b && b.run === r.id && !b.del).forEach(b => { const H = heldF(b);
       (b.items || []).forEach(i => { const k = i.k + '|' + i.mode; P[k] = P[k] || {paid: [], unpaid: []}; (H.has(k) ? P[k].paid : P[k].unpaid).push(b); }); });
     return P; }
   const capOf = (r, mode) => +((r.cap || DEF.cap)[mode]) || 10;

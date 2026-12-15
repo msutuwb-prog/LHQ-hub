@@ -28,7 +28,8 @@ window.LOSSUI = (function(){
   const sOn = () => !window.GATE || GATE.on('settle', HD.me());
   const cOn = () => !window.GATE || GATE.on('counts', HD.me());
   /* what's owed (absent, cancelled, not logged, paid for but not on the timetable), less make-ups already booked */
-  function calc(){
+  function calc(){ return HD.memo ? HD.memo('owed', calc0) : calc0(); }
+  function calc0(){
     const C = ctx(), t = C.t, A = L().all(C), MU = Object.values(store.get('lhq_makeups', {}) || {}).filter(m => m && m.status !== 'no');
     const S = new Set(L().toSettle(C).map(x => x.key)), bk = k => MU.filter(m => m.k === k && m.d >= t).length;
     const O = A.filter(x => !x.st).map(x => { const n = x.owed + x.by.nolog + x.by.short, b = bk(x.it.k); return Object.assign(x, {n, bk: b, left: Math.max(0, n - b)}); })

@@ -152,7 +152,7 @@
 
   /* ---------- staff pay ---------- */
   let SP = null, spAt = 0;
-  async function loadSp(force){ if(!isStaff() || (!force && SP && Date.now() - spAt < 60000)) return; try{ SP = await hub.api('spay'); spAt = Date.now(); rerender(); }catch(e){} }
+  let spBusy = false; async function loadSp(force){ if(!isStaff() || spBusy || (!force && SP && Date.now() - spAt < 60000)) return; spBusy = true; try{ SP = await hub.api('spay'); spAt = Date.now(); rerender(); }catch(e){} spBusy = false; }
   const ST = {prepared:'Prepared · to approve', confirmed:'Approved · to receive', signed:'Received'};
   function slipLines(pid, ym){
     const cfg = ((SP && SP.cfg) || {})[pid] || {}, L = [{k:'sal', t:'Salary', s:'', amt: +cfg.salary || 0}];

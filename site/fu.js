@@ -41,7 +41,8 @@ window.FUP = (function(){
 
   /* ---------- Director: Reports › Follow-ups ---------- */
   let last = null;
-  function data(){
+  function data(){ return window.HD && HD.memo ? HD.memo('fuData', data0) : data0(); }   // kept until the data changes (15 Dec)
+  function data0(){
     const t = HD.today(), from = addD(t, -91), F = Object.values(store.get('lhq_fu', {}) || {}).filter(f => f && !f.x && f.set >= from);
     const E = Object.values(((store.get('lhq_logs', {e: {}}) || {}).e) || {}).filter(e => e && !e.x);
     return {t, F, E, open: F.filter(f => !after(f, E)), closed: F.filter(f => after(f, E))};

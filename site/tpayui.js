@@ -215,7 +215,8 @@ window.TPAYUI = (function(){
     return {tot, n: X.length, conf: X.filter(x => ['confirmed', 'signed'].includes(stOf(x))).length, sessions: X.reduce((a, x) => a + x.paid, 0)};
   }
   /* Home: payslips to prepare (last month, from the 25th this month too), to approve, and queries to answer */
-  function todo(){
+  function todo(){ return window.HD && HD.memo ? HD.memo('tpayTodo', todo0) : todo0(); }   // kept until the data changes (15 Dec)
+  function todo0(){
     const C = ctx(), m0 = ym(C.t), lm = addM(m0, -1), out = {m: lm, am: lm, label: P().ml(lm), prep: [], appr: [], q: []};
     [lm].concat(+C.t.slice(8) >= 25 ? [m0] : []).forEach(m => P().tutors(C).forEach(t => { const x = P().shown(C, t, m); if(!(x.lines.length || x.slip)) return;
       if(stOf(x) === 'draft' && m === lm) out.prep.push(t); }));

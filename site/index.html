@@ -1487,13 +1487,15 @@ P.more = () => `<div class="ph"><div class="tt"><h1>More</h1></div></div><div cl
 /* ---------- sessions: tutors log, students confirm (Stage 2), LHQ oversees and settles disputes ---------- */
 const SF = {tutor:'', q:''};
 /* take-home packs across LHQ: reviews after a student's last session, from the cards and the tutors' logs */
-function packsAll(){
+function packsAll(){ return window.HD && HD.memo ? HD.memo('packsAll', packsAll0) : packsAll0(); }   // kept until the data changes (15 Dec)
+function packsAll0(){
   if(!window.SRA || !window.SCHED) return [];
   const t = HD.today(), cards = saved.filter(d => typeOf(d) === 'card'), I = SCHED.items(cards, t, 45);
   const E = Object.values((store.get('lhq_logs', {e:{}}) || {}).e || {}).filter(e => e && !e.x);
   return SRA.packs(SRA.build(I, E, t), t, 7).map(p => Object.assign(p, {tutor: (I.find(i => i.k === p.k) || {}).tutor || ''}));
 }
-function sessionRows(){
+function sessionRows(){ return window.HD && HD.memo ? HD.memo('sessionRows', sessionRows0) : sessionRows0(); }   // kept until the data changes (15 Dec)
+function sessionRows0(){
   const t = today(), cards = saved.filter(x => typeOf(x) === 'card'), E = Object.values((store.get('lhq_logs', {e:{}}) || {}).e || {}).filter(Boolean);
   return SCHED.items(cards, t).map(it => ({it, T: SCHED.tally(it, E, t, HD.cfState)})).sort((p, q) => q.T.behind - p.T.behind || p.it.st.localeCompare(q.it.st) || p.it.sub.localeCompare(q.it.sub));
 }

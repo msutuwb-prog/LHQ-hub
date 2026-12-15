@@ -9,8 +9,10 @@
   const hhmm = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
   const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const parse = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
-  const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
-  const dayCode = s => DAYC[parse(s).getDay()];
+  /* added days and weekdays are asked for the same dates thousands of times a page: remembered (15 Dec) */
+  const AD = new Map(), DC = new Map();
+  const addDays = (s, n) => { const k = s + '|' + n; let r = AD.get(k); if(r === undefined){ const d = parse(s); d.setDate(d.getDate() + n); r = iso(d); if(AD.size > 50000) AD.clear(); AD.set(k, r); } return r; };
+  const dayCode = s => { let r = DC.get(s); if(r === undefined){ r = DAYC[parse(s).getDay()]; if(DC.size > 20000) DC.clear(); DC.set(s, r); } return r; };
   const timesOf = (x, day) => { const o = (x.times || {})[day]; const s = (o && o.s) || x.start || '', e = (o && o.s) ? (o.e || '') : (x.end || ''); return {s, e}; };
   /* LHQ's opening hours, for suggesting free times */
   const OPEN = {Mo:['08:00','17:00'], Tu:['08:00','17:00'], We:['08:00','17:00'], Th:['08:00','17:00'], Fr:['08:00','17:00'], Sa:['08:00','17:00'], Su:['14:00','17:00']};

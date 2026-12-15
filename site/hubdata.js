@@ -3,12 +3,16 @@
 (function(){
   /* who is signed in and the people list are read thousands of times a page (every permission check): parse them once per change */
   const RO = {lhq_session: 1, lhq_people: 1}, PC = {};
-  const store = { get(k, d){ try{ const v = localStorage.getItem(k); if(!v) return d; if(RO[k]){ const c = PC[k]; if(c && c.v === v) return c.o; const o = JSON.parse(v); PC[k] = {v, o}; return o; } return JSON.parse(v); }catch(e){ return d; } },
-                  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
+  /* and every big list too (15 Dec): with six months of records, parsing the logs and documents again on every read was a third of each
+     page's time. A list is parsed again only when its stored text changes (a save here, or a pull from the server). */
+  let VER = 0;
+  const store = { get(k, d){ try{ const v = localStorage.getItem(k); if(!v) return d; if(RO[k] || v.length > 2000){ const c = PC[k]; if(c && c.v === v) return c.o; const o = JSON.parse(v); PC[k] = {v, o}; VER++; return o; } return JSON.parse(v); }catch(e){ return d; } },
+                  set(k, v){ delete PC[k]; VER++; try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num = v => { const n = parseFloat(String(v ?? '').replace(/,/g,'')); return isNaN(n) ? 0 : n; };
-  const mk = (n, d) => window.FX && FX.active() ? FX.usd(+n || 0, d) : 'MWK ' + Math.round(n).toLocaleString('en-US');   // $ only on money pages, when the Director chose MK / $
-  const mkShort = (n, d) => { if(window.FX && FX.active()) return FX.usdShort(+n || 0, d); const a = Math.abs(n); return 'MWK ' + (a >= 1e6 ? (n/1e6).toFixed(2).replace(/\.?0+$/,'') + 'M' : a >= 1e4 ? Math.round(n/1e3) + 'k' : Math.round(n).toLocaleString('en-US')); };
+  const g3 = r => (r < 0 ? '-' : '') + String(Math.abs(r)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');   // 1,234,567 as toLocaleString('en-US') gives, much faster
+  const mk = (n, d) => window.FX && FX.active() ? FX.usd(+n || 0, d) : 'MWK ' + g3(Math.round(n));   // $ only on money pages, when the Director chose MK / $
+  const mkShort = (n, d) => { if(window.FX && FX.active()) return FX.usdShort(+n || 0, d); const a = Math.abs(n); return 'MWK ' + (a >= 1e6 ? (n/1e6).toFixed(2).replace(/\.?0+$/,'') + 'M' : a >= 1e4 ? Math.round(n/1e3) + 'k' : g3(Math.round(n))); };
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const isoOf = dt => dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
   const parseISO = iso => { const [y,m,d] = String(iso).split('-').map(Number); return new Date(y, m-1, d); };
@@ -99,7 +103,12 @@
   /* students: details kept once (lhq_students), filled in from their documents where missing */
   const DETAIL = ['name','level','school','dob','parent','phone','email','address','area','district','heard'];
   function studentRecords(){ const r = Object.assign({}, store.get('lhq_students', {})); Object.keys(r).forEach(k => { if(!r[k] || r[k].del) delete r[k]; }); return r; }
-  function students(){
+  /* a page-level result kept until the data changes: a big list re-read or saved, a document saved, or a new day (15 Dec) */
+  const verNow = () => { let m = 0, n = 0; try{ n = saved.length; for(let i = 0; i < n; i++){ const a = (saved[i] || {}).savedAt || 0; if(a > m) m = a; } }catch(e){}
+    ['lhq_logs', 'lhq_students', 'lhq_makeups', 'lhq_settings', 'lhq_settle', 'lhq_notices', 'lhq_moves', 'lhq_mbk', 'lhq_mara', 'lhq_clashes', 'lhq_treps', 'lhq_kpi', 'lhq_tt', 'lhq_groups', 'lhq_asks', 'lhq_prof'].forEach(k => store.get(k, null)); return VER + '|' + n + '|' + m + '|' + today() + new Date().getHours() + '|' + (window.VIEWAS ? VIEWAS.name || VIEWAS.id || 'v' : '') + '|' + ((store.get('lhq_session', {}) || {}).me || {}).id; };
+  const MEMO = {}; function memo(name, fn){ const v = verNow(), c = MEMO[name]; if(c && c.v === v) return c.r; const r = fn(); MEMO[name] = {v, r}; return r; }
+  function students(){ return memo('students', students0); }
+  function students0(){
     const recs = studentRecords(), map = new Map();
     saved.forEach(d => { const key = sk(d.student || d.name); if(!key) return; if(!map.has(key)) map.set(key, {key, docs:[]}); map.get(key).docs.push(d); });
     Object.keys(recs).forEach(key => { if(!map.has(key)) map.set(key, {key, docs:[]}); });
@@ -191,11 +200,12 @@
     return (now || Date.now()) - (e.c || e.at || 0) >= CONFIRM_MS ? 'auto' : 'waiting';
   }
   const cfLeft = e => Math.max(0, (e.c || e.at || 0) + CONFIRM_MS - Date.now());
-  function sessionsToConfirm(){
+  function sessionsToConfirm(){ return window.HD && HD.memo ? HD.memo('toConfirm', sessionsToConfirm0) : sessionsToConfirm0(); }   // kept until the data changes (15 Dec)
+  function sessionsToConfirm0(){
     const L = store.get('lhq_logs', {e:{}}), E = Object.values((L && L.e) || {});
     return E.filter(e => ['waiting', 'disputed'].includes(cfState(e))).sort((a, b) => (a.d || '').localeCompare(b.d || ''));
   }
-  window.HD = {store, cfState, cfLeft, sessionsToConfirm, esc, num, mk, mkShort, nice, range, ago, first, sk, same, today, addDays, dayDiff, parseISO, isoOf, MON, WORD, typeOf,
+  window.HD = {memo, store, cfState, cfLeft, sessionsToConfirm, esc, num, mk, mkShort, nice, range, ago, first, sk, same, today, addDays, dayDiff, parseISO, isoOf, MON, WORD, typeOf,
     me, isDir, can, ROLE, roleText, isAcct, load, get saved(){ return saved; }, get settings(){ return settings; }, total, invState, chainOf, docStatus, byDate,
     students, studentRecords, saveStudent, DETAIL, people, refreshPeople, makeups};
 })();

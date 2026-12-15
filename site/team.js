@@ -22,7 +22,7 @@ if(typeof window !== 'undefined') window.TEAM = (function(){
   const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const re = () => { if(typeof render === 'function') render(); }, D = () => window.TEAMD;
   let T = null, tAt = 0;
-  async function load(force){ if(!isDir() || (!force && T && Date.now() - tAt < 60000)) return; tAt = Date.now(); try{ T = await hub.api('team'); }catch(err){ T = {err: err.message}; } re(); }
+  async function load(force){ if(!isDir() || (!force && Date.now() - tAt < 60000)) return;   /* one request at a time (15 Dec) */ tAt = Date.now(); try{ T = await hub.api('team'); }catch(err){ T = {err: err.message}; } re(); }
   const ago = at => { if(!at) return 'not in the Hub yet'; const m = Math.round((Date.now() - at) / 60000); return m < 3 ? 'in the Hub now' : m < 60 ? `in the Hub ${m} min ago` : m < 1440 ? `in the Hub ${Math.round(m / 60)} h ago` : `last in ${new Date(at).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'})}`; };
   const ini = n => String(n || '').split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
   const mark = st => `<span class="tm-m ${st}">${st === 'ok' ? '✓' : st === 'bad' ? '!' : '…'}</span>`;

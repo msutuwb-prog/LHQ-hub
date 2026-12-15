@@ -19,7 +19,7 @@
      gets transport, and lunch when the hours taught that day reach the set hours; minutes lost taken off at the in-person fee. */
 (function(G){
   const DEF = {inp: 8000, onl: 7000, ginp: 14000, gonl: 12000, cap: 350000, after: '17:00', salary: 350000, transport: 10000, lunch: 5000, lunchH: 0, overtime: 7000, bankW: 4, lenTerm: 50, lenHol: 45, grace: 5, progs: [], trBy: {}, paye: {how: 'none', v: 0}};
-  const nk = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const NK = new Map(), nk = s => { s = String(s || ''); let r = NK.get(s); if(r === undefined){ r = s.trim().toLowerCase().replace(/\s+/g, ' '); if(NK.size > 20000) NK.clear(); NK.set(s, r); } return r; };
   const pad = n => String(n).padStart(2, '0');
   const mins = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : null; };
   const hm = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
@@ -28,7 +28,7 @@
   const dl = d => `${DAYS[wd(d)]} ${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]}`;
   const ml = m => `${['January','February','March','April','May','June','July','August','September','October','November','December'][+m.slice(5) - 1]} ${m.slice(0, 4)}`;
   const dim = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();
-  const n0 = n => Math.round(+n || 0).toLocaleString('en-US');
+  const n0 = n => { const r = Math.round(+n || 0); return (r < 0 ? '-' : '') + String(Math.abs(r)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };   // as toLocaleString('en-US'), without its cost (15 Dec)
   const rules = pay => Object.assign({}, DEF, (pay && pay.rules) || {});
   const placeOn = (pay, tutor, d) => { const L = (((pay || {}).place || {})[nk(tutor)] || []).filter(x => x.from <= d).sort((a, b) => b.from.localeCompare(a.from)); return L.length ? L[0].p : null; };
   const placeNow = (pay, tutor, t) => placeOn(pay, tutor, t) || 'part';

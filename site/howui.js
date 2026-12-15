@@ -25,7 +25,7 @@ window.HOWUI = (function(){
     if(!hub.session || !hub.session()) return; hub.api('help', {method: 'POST', body: JSON.stringify({action: 'howread', h, all: !!all})}).catch(() => {}); };
   /* ---------- the special cards ---------- */
   let ASKD = null, askAt = 0;
-  const loadAsk = force => { if(!force && ASKD && Date.now() - askAt < 120e3) return; askAt = Date.now(); hub.api('ask').then(j => { ASKD = j; re(); }).catch(err => { ASKD = {err: err.message, items: []}; re(); }); };
+  const loadAsk = force => { if(!force && Date.now() - askAt < 120e3) return; askAt = Date.now(); hub.api('ask').then(j => { ASKD = j; re(); }).catch(err => { ASKD = {err: err.message, items: []}; re(); }); };
   function kpiBlock(){ const K = window.KPI; if(!K) return ''; const A = K.active(SET()), W = K.shown(SET()).map(id => K.NAMES[id]).filter(Boolean);
     return `<div style="margin:4px 0 10px">${A.map(a => `<div class="hw-kl"><b>${e(a.name)}</b><span>${a.tg}%</span></div>`).join('')}</div>${W.length ? `<p>LHQ also watches: ${e(W.join(', ').toLowerCase())}.</p>` : ''}`; }
   const askRows = (L, fam) => L.map(x => { const msg = encodeURIComponent(`Hello LHQ, a question for ${x.name}${x.role ? ' (' + x.role + ')' : ''} about ${x.q.toLowerCase()}: `), num = x.phone ? String(x.phone).replace(/[^\d]/g, '').replace(/^0/, '265') : '';
@@ -57,7 +57,7 @@ window.HOWUI = (function(){
     return `<a class="crumb" href="#ask">‹ Who to ask</a><div class="ph"><div class="tt"><h1>Who's who</h1><p>LHQ staff · ${n} ${n === 1 ? 'person' : 'people'}</p></div></div>${Object.entries(W).filter(([, L]) => L.length).map(([g, L]) => `<div class="h2">${e(g)}${g === 'Tutors' ? ` <em>${L.length}</em>` : ''}</div><div class="card">${L.map(p => `<div class="it"><span class="t"><b>${e(p.name)}</b><small>${e(p.what)}</small></span></div>`).join('')}</div>`).join('')}`; }
   /* ---------- Settings › How LHQ works ---------- */
   let ED = null, PROG = null, progAt = 0;
-  const loadProg = force => { if(ME().role !== 'director' || (!force && PROG && Date.now() - progAt < 600e3)) return; progAt = Date.now(); hub.api('help?prog=all').then(j => { PROG = j.prog || []; if(window.HELPUI) HELPUI.state().c = j.c || HELPUI.state().c; re(); }).catch(() => {}); };
+  const loadProg = force => { if(ME().role !== 'director' || (!force && Date.now() - progAt < 600e3)) return; progAt = Date.now(); hub.api('help?prog=all').then(j => { PROG = j.prog || []; if(window.HELPUI) HELPUI.state().c = j.c || HELPUI.state().c; re(); }).catch(() => {}); };
   const saveHow = (k, L) => hub.api('help', {method: 'POST', body: JSON.stringify({action: 'save', sec: 'how', key: k, val: L})}).then(() => { if(window.HELPUI){ const S = HELPUI.state(); S.c = H().applyTo(S.c, 'how', k, L); } progAt = 0; loadProg(true); re(); toast('Saved'); }).catch(err => toast(err.message));
   function setPage(sub){ css(); if(ME().role !== 'director') return '<p class="empty">Director only.</p>'; loadProg(Date.now() - progAt > 20e3); const k = HOWK().includes(VK) ? VK : 'tutor', L = H().howFor(C(), k);
     if(sub != null && sub !== ''){ const i = sub === 'new' ? -1 : +sub, c0 = i >= 0 ? L[i] : {id: 'x' + Date.now().toString(36), t: '', x: ''}; if(!c0) return '<p class="empty">That card isn\'t there.</p>'; if(!ED || ED.id !== c0.id) ED = JSON.parse(JSON.stringify(c0));

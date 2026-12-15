@@ -8,7 +8,8 @@ window.KPIUI = (function(){
   const conf = () => K().conf(settingsKV());
   const may = () => isDir() || (conf().admin && can('tutors'));
   const terms = () => window.MIN ? MIN.terms() : (settingsKV().terms || []);
-  function ctx(){
+  function ctx(){ return window.HD && HD.memo ? HD.memo('kpiCtx', ctx0) : ctx0(); }   // kept until the data changes (15 Dec)
+  function ctx0(){
     const v = k => Object.values(store.get(k, {}) || {}), E = (store.get('lhq_logs', {e: {}}) || {}).e || {};
     return {cards: saved.filter(d => typeOf(d) === 'card'), entries: Object.values(E), treps: Object.values((store.get('lhq_treps', {e: {}}) || {}).e || {}), makeups: v('lhq_makeups'),
       sreports: store.get('lhq_sreports', {}) || {}, targets: store.get('lhq_targets', {}) || {}, kpi: store.get('lhq_kpi', {}) || {}, set: settingsKV(), t: HD.today()};
