@@ -221,11 +221,11 @@ export async function managePeople(req, me) {
   }
   if (b.action === "cards") {   // each person's own cards on Business, Students, a student's page, Tutors
     const page = String(b.page || "");
-    if (!/^(biz|students|student|tutors|teach|tstudent|money|scols)$/.test(page)) return fail("Unknown page.");
+    if (!/^(biz|students|student|tutors|teach|tstudent|money|scols|nl)$/.test(page)) return fail("Unknown page.");
     const ok = x => typeof x === "string" ? x.length <= 40 : x && typeof x === "object" && JSON.stringify(x).length <= 600;
-    const chosen = Array.isArray(b.cards) ? b.cards.filter(ok).slice(0, 16) : null;
+    const chosen = Array.isArray(b.cards) ? b.cards.filter(ok).slice(0, page === "nl" ? 80 : 16) : null;   // nl: notifications put off for later, handed on or not needed (Mockup 59)
     const p = find(me.id); p.cards = Object.assign({}, p.cards || {}, { [page]: chosen });
-    if (JSON.stringify(p.cards).length > 8000) return fail("Too many cards.");
+    if (JSON.stringify(p.cards).length > 40000) return fail("Too many cards.");
     await putPeople(list); return json({ ok: true, me: pub(p) });
   }
   if (!staff(me)) return fail("Only LHQ admin can manage people.", 403);

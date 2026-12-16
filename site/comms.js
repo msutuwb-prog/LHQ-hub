@@ -104,12 +104,12 @@
     const old = $('cmStrip'); if(old) old.remove();
     const a = stripAnn(); if(!a) return;
     const pf = $('pfStrip'); if(pf) pf.remove();   // one strip at a time: the announcement first, the birthday once it's read
-    m.insertAdjacentHTML('afterbegin', `<div class="cm-strip" id="cmStrip">📣<span class="t">${esc(a.t)}</span><button class="btn sm" data-annread="${esc(a.id)}">Read</button></div>`);
+    m.insertAdjacentHTML('afterbegin', `<div class="cm-strip" id="cmStrip">${ic('bell', 18)}<span class="t">${esc(a.t)}</span><button class="btn sm" data-annread="${esc(a.id)}">Read</button></div>`);
     if(!a.seen){ a.seen = true; hub.api('ann', {method:'POST', body: JSON.stringify({action:'seen', id: a.id})}).catch(() => {}); }
   }
   function annSheet(id){
     const a = (AN || []).find(x => x.id === id); if(!a) return;
-    openSheet(`<div class="hx"><h3>${a.imp ? '📣 ' : ''}${esc(a.t)}</h3><button class="ib" data-close>✕</button></div><p class="sp">${esc(a.byN)} · ${ago(a.at)}${a.until ? ' · until ' + nice(a.until) : ''}</p>${a.body ? `<div class="card pad" style="white-space:pre-wrap;margin-bottom:12px">${esc(a.body)}</div>` : ''}
+    openSheet(`<div class="hx"><h3>${a.imp ? ic('bell', 15) + ' ' : ''}${esc(a.t)}</h3><button class="ib" data-close>✕</button></div><p class="sp">${esc(a.byN)} · ${ago(a.at)}${a.until ? ' · until ' + nice(a.until) : ''}</p>${a.body ? `<div class="card pad" style="white-space:pre-wrap;margin-bottom:12px">${esc(a.body)}</div>` : ''}
       ${a.got ? '<p class="note">✓ Got it</p>' : `<button class="btn n full" data-anngot="${esc(a.id)}">Got it</button>`}`);
     if(!a.seen){ a.seen = true; hub.api('ann', {method:'POST', body: JSON.stringify({action:'seen', id})}).catch(() => {}); }
   }
@@ -124,7 +124,7 @@
     if(window.lhqBellRefresh) lhqBellRefresh();
   });
   /* the bell: Important not yet "Got it" needs you; the rest is news */
-  function bell(){ const L = AN || []; return {need: L.filter(a => a.imp && !a.got).map(a => ({t: '📣 ' + a.t, s: a.byN, href: '#annview/' + a.id})), info: L.filter(a => !a.imp || a.got).slice(0, 8).map(a => ({t: a.t, s: a.byN + ' · announcement', href: '#annview/' + a.id, at: a.at}))}; }
+  function bell(){ const L = AN || []; return {need: L.filter(a => a.imp && !a.got).map(a => ({t: a.t, s: a.byN, href: '#annview/' + a.id})), info: L.filter(a => !a.imp || a.got).slice(0, 8).map(a => ({t: a.t, s: a.byN + ' · announcement', href: '#annview/' + a.id, at: a.at}))}; }
   function markAllSeen(){ const ids = (AN || []).filter(a => !a.seen).map(a => a.id); if(ids.length){ (AN || []).forEach(a => a.seen = true); hub.api('ann', {method:'POST', body: JSON.stringify({action:'seen', ids})}).catch(() => {}); } }
   const AUD = {all:'Everyone', staff:'Staff', tutors:'Tutors', students:'Students', parents:'Parents', fams:'Some families'};
   function annNew(){
@@ -160,9 +160,9 @@
         <div class="kv3"><div><span>Seen</span><b>${a.seenN}</b><small>of ${a.n}</small></div><div><span>Got it</span><b>${a.gotN}</b><small>tapped</small></div><div><span>Emailed</span><b>${a.email ? a.email.n : '–'}</b><small>${a.email ? 'of ' + a.email.reach + ' with email' : 'not emailed'}</small></div></div>
         <div class="h2">Not seen yet <em>${a.notSeen.length}</em></div><div class="card one">${a.notSeen.map(p => `<div class="it"><span class="t"><b>${esc(p.name)}</b><small>${esc(p.role)}</small></span></div>`).join('') || '<p class="empty">Everyone has seen it. ✓</p>'}</div>`; }
     return `<a class="crumb" href="#reports/staff">‹ Reports</a><div class="ph"><div class="tt"><h1>Announcements</h1><p>${L.length} sent</p></div><div class="acts"><button class="btn n" data-annnew>+ New</button></div></div>
-      <div class="card one">${L.map(a => `<a class="it" href="#ann/${esc(a.id)}"><span class="t"><b>${a.imp ? '📣 ' : ''}${esc(a.t)}</b><small>${AUD[a.aud]} · seen ${a.seenN} of ${a.n}${a.imp ? ` · got it ${a.gotN}` : ''} · ${ago(a.at)}${a.until && a.until < tday() ? ' · ended' : ''}</small></span></a>`).join('') || `<p class="empty">${ANALL ? 'None yet.' : 'Loading…'}</p>`}</div>`;
+      <div class="card one">${L.map(a => `<a class="it" href="#ann/${esc(a.id)}"><span class="t"><b>${a.imp ? ic('bell', 15) + ' ' : ''}${esc(a.t)}</b><small>${AUD[a.aud]} · seen ${a.seenN} of ${a.n}${a.imp ? ` · got it ${a.gotN}` : ''} · ${ago(a.at)}${a.until && a.until < tday() ? ' · ended' : ''}</small></span></a>`).join('') || `<p class="empty">${ANALL ? 'None yet.' : 'Loading…'}</p>`}</div>`;
   }
-  const annMine = () => `<div class="ph"><div class="tt"><h1>Announcements</h1></div></div><div class="card one">${(AN || []).map(a => `<button class="it" data-annopen="${esc(a.id)}" style="width:100%;text-align:left"><span class="t"><b>${a.imp ? '📣 ' : ''}${esc(a.t)}</b><small>${esc(a.byN)} · ${ago(a.at)}${a.got ? ' · ✓' : ''}</small></span></button>`).join('') || '<p class="empty">None.</p>'}</div>`;
+  const annMine = () => `<div class="ph"><div class="tt"><h1>Announcements</h1></div></div><div class="card one">${(AN || []).map(a => `<button class="it" data-annopen="${esc(a.id)}" style="width:100%;text-align:left"><span class="t"><b>${a.imp ? ic('bell', 15) + ' ' : ''}${esc(a.t)}</b><small>${esc(a.byN)} · ${ago(a.at)}${a.got ? ' · ✓' : ''}</small></span></button>`).join('') || '<p class="empty">None.</p>'}</div>`;
   function annView(id){ loadAnn(); setTimeout(() => annSheet(id), 50); return annMine(); }
 
   /* ---------- staff reports ---------- */

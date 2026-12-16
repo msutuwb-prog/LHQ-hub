@@ -151,13 +151,13 @@ window.STUL = (function(){
   function commit(){
     const L = ed.L.filter(k => C[k]).slice(0, MAX);
     if(ed.who === 'me'){
-      const s = hub.session(); if(s && s.me){ s.me.cards = Object.assign({}, s.me.cards || {}, {scols: L}); localStorage.setItem('lhq_session', JSON.stringify(s)); }
+      const s = hub.session(); if(s && s.me){ s.me.cards = Object.assign({}, s.me.cards || {}, {scols: L}); store.set('lhq_session', s); }
       clearTimeout(saveT); saveT = setTimeout(() => hub.api('people', {method: 'POST', body: JSON.stringify({action: 'cards', page: 'scols', cards: L})}).catch(() => toast('Couldn’t save your columns online. They look like this on this device.')), 700);
     } else { const all = Object.assign({}, settingsKV().scols || {}); all[ed.who] = L; saveSettings({scols: all}); }
     render(); colsSheet();
   }
   function reset(){
-    if(ed.who === 'me'){ const s = hub.session(); if(s && s.me){ const c = Object.assign({}, s.me.cards || {}); delete c.scols; s.me.cards = c; localStorage.setItem('lhq_session', JSON.stringify(s)); }
+    if(ed.who === 'me'){ const s = hub.session(); if(s && s.me){ const c = Object.assign({}, s.me.cards || {}); delete c.scols; s.me.cards = c; store.set('lhq_session', s); }
       hub.api('people', {method: 'POST', body: JSON.stringify({action: 'cards', page: 'scols', cards: null})}).catch(() => {}); ed.L = chosen(); }
     else { const all = Object.assign({}, settingsKV().scols || {}); delete all[ed.who]; saveSettings({scols: all}); ed.L = DEF[ed.who].slice(); }
     render(); colsSheet(); toast('Back to the default');

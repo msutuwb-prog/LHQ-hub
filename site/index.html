@@ -52,6 +52,7 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script src="sread.js"></script>
 <script src="pgm.js"></script>
 <script src="schools.js"></script>
+<script src="nlater.js"></script>
 <script src="signup.js"></script>
 <script src="signupui.js"></script>
 <script>LHQ_S('attn')</script>
@@ -730,9 +731,9 @@ const LEAN = () => me().view !== 'full';
 const staffRole = () => ['director','admin'].includes(me().role);
 /* ---------- the bell, on every account: what needs you (counted) and news ---------- */
 const BELL_SEEN = 'lhq_bell_seen';
-function bellItems(){
-  const B = bellItems0(), C = window.COMMS ? COMMS.bell() : {need: [], info: []};
-  return {need: C.need.concat(B.need), info: C.info.concat(B.info)};
+function bellItems(all){
+  const B = bellItems0(), C = window.COMMS ? COMMS.bell() : {need: [], info: []}, need = C.need.concat(B.need);
+  return {need: all || !window.NL ? need : NL.visible(need), all: need, info: C.info.concat(B.info)};   // put off for later, handed on or not needed: off the list (Mockup 59)
 }
 function bellItems0(){
   const r = me().role;
@@ -750,14 +751,25 @@ function bellCount(){
   b.onclick = bellOpen;
 }
 window.lhqBellRefresh = bellCount;
+async function earlierSheet(L){
+  let R = L;
+  if(staffRole() && can('tutors')){ try{ const j = await hub.api('activity?from=' + encodeURIComponent(new Date(Date.now() - 30 * 864e5).toISOString())); const clr = NL.clearedAt();
+    const T0 = new Set(L.map(x => x.t)); R = L.concat((j.rows || []).filter(x => x.who !== me().name).map(x => ({t:x.summary, s:x.who + ' · ' + nice(String(x.created_at).slice(0, 10)), at:new Date(x.created_at).getTime(), href:x.href || ''})).filter(x => x.at <= clr && !T0.has(x.t))).slice(0, 80); }catch(e){} }
+  openSheet(`<div class="hx"><h3>Earlier</h3><button class="ib" data-close>✕</button></div><p class="sp">For your info, cleared · last 30 days</p>
+    <div class="card one">${R.map(x => `<${x.href ? `a href="${esc(x.href)}" data-close` : 'div'} class="it"><span class="ico" style="color:var(--muted)">${ic('clock')}</span><span class="t"><b style="font-weight:600">${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></${x.href ? 'a' : 'div'}>`).join('') || '<p class="empty">Nothing cleared yet.</p>'}</div>`);
+}
 async function bellOpen(){
   if(window.COMMS) COMMS.markAllSeen();
   const B = bellItems(), seen = +(localStorage.getItem(BELL_SEEN) || 0);
+  const clr = window.NL ? NL.clearedAt() : 0, info0 = () => B.info.slice().sort((a, b) => (b.at || 0) - (a.at || 0));
   if(staffRole() && can('tutors')){ try{ const j = await hub.api('activity?from=' + encodeURIComponent(new Date(Date.now() - 3 * 864e5).toISOString())); window.BELLINFO = (j.rows || []).filter(x => x.who !== me().name).slice(0, 12).map(x => ({t:x.summary, s:x.who + ' · ' + ago(new Date(x.created_at).getTime()), at:new Date(x.created_at).getTime(), href:'#activity'})); B.info = B.info.concat(window.BELLINFO); }catch(e){} }
-  const row = (x, need) => `<a class="it" href="${esc(x.href || '#')}" data-close><span class="ico" style="color:var(${need ? '--am' : '--bl'})">${ic(need ? 'alert' : 'clock')}</span><span class="t"><b style="${!need && (x.at || 0) <= seen ? 'font-weight:600' : ''}">${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span><span class="chev">›</span></a>`;
+  const row = (x, need) => `<a class="it" href="${esc(x.href || '#')}" data-close><span class="ico" style="color:var(${need ? '--am' : '--bl'})">${ic(need ? 'alert' : 'clock')}</span><span class="t"><b style="${!need && (x.at || 0) <= seen ? 'font-weight:600' : ''}">${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>${need && window.NL ? NL.dots(x) : '<span class="chev">›</span>'}</a>`;
+  B.info = bellItems().info; const cl = x => window.NL ? NL.isCleared(x) : false, INF = info0().filter(x => !cl(x)), OLD = info0().filter(cl);
   openSheet(`<div class="hx"><h3>Notifications</h3><button class="ib" data-close>✕</button></div>
-    <div class="h2">Needs you <em>${B.need.length}</em></div><div class="card">${B.need.slice(0, 30).map(x => row(x, true)).join('') || '<p class="empty">Nothing. ✓</p>'}</div>
-    <div class="h2">For your info</div><div class="card">${B.info.sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 20).map(x => row(x, false)).join('') || '<p class="empty">Nothing new.</p>'}</div>`);
+    <div class="h2">Needs you <em>${B.need.length}</em></div><div class="card">${B.need.slice(0, 30).map(x => row(x, true)).join('') || '<p class="empty">Nothing. ✓</p>'}${window.NL ? NL.offLine(B.all) : ''}</div>
+    <div class="h2">For your info${INF.length ? '<button type="button" class="btn sm" id="bellClr">Clear all</button>' : ''}</div><div class="card">${INF.slice(0, 20).map(x => row(x, false)).join('') || '<p class="empty">Nothing new.</p>'}${OLD.length ? `<button type="button" class="it" id="bellOld"><span class="ico">${ic('box')}</span><span class="t"><b style="font-size:13.5px">Earlier</b><small>Cleared · last 30 days</small></span><span class="chev">›</span></button>` : ''}</div>`);
+  if($('bellClr')) $('bellClr').onclick = () => { NL.clearInfo(INF); bellOpen(); };
+  if($('bellOld')) $('bellOld').onclick = () => earlierSheet(OLD);
   try{ localStorage.setItem(BELL_SEEN, String(Date.now())); }catch(e){}
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-leanmore]'); if(b){ e.preventDefault(); document.documentElement.classList.add('lean-open'); }
@@ -1104,10 +1116,12 @@ function attRows(att){
     if(!done[x.g]){ done[x.g] = 1; out.push({grp:x.g, items:L, x}); } });
   return out;
 }
-const attRow = (x, sub) => `<div class="it" data-go="${x.href}" style="cursor:pointer${sub ? ';padding-left:42px' : ''}"><span class="ico" style="color:var(${x.col})">${ic(x.ico)}</span><span class="t"><b>${esc(x.s.name)}</b><small>${esc(x.sub)}</small></span>${x.btn ? `<a class="btn sm" href="${x.btn[1]}">${x.btn[0]}</a>` : ''}</div>`;
+/* a Needs attention line as the bell shows it, so Later / Not needed match in both (Mockup 59) */
+const attItem = r => r.grp ? {t:`${r.items.length} ${GL[r.grp] || 'items'}`, s:'', href:'#home'} : {t:r.x.s.name, s:r.x.sub, href:r.x.href};
+const attRow = (x, sub) => `<div class="it" data-go="${x.href}" style="cursor:pointer${sub ? ';padding-left:42px' : ''}"><span class="ico" style="color:var(${x.col})">${ic(x.ico)}</span><span class="t"><b>${esc(x.s.name)}</b><small>${esc(x.sub)}</small></span>${x.btn ? `<a class="btn sm" href="${x.btn[1]}">${x.btn[0]}</a>` : ''}${!sub && window.NL ? NL.dots(attItem({x})) : ''}</div>`;
 function attGroup(r){
   const L = r.items, open = attG[r.grp], names = [...new Set(L.map(x => x.s.name.replace(/ (hasn't seen|can't make) .*/, '')))];
-  return `<button class="it" data-attg="${r.grp}"><span class="ico" style="color:var(${r.x.col})">${ic(r.x.ico)}</span><span class="t"><b>${L.length} ${GL[r.grp] || 'items'}</b><small>${esc(names.slice(0, 2).join(', '))}${names.length > 2 ? ` and ${names.length - 2} more` : ''}</small></span><span class="chev" style="${open ? 'transform:rotate(90deg)' : ''}">${ic('chev', 16, 2)}</span></button>${open ? L.map(x => attRow(x, true)).join('') : ''}`;
+  return `<button class="it" data-attg="${r.grp}"><span class="ico" style="color:var(${r.x.col})">${ic(r.x.ico)}</span><span class="t"><b>${L.length} ${GL[r.grp] || 'items'}</b><small>${esc(names.slice(0, 2).join(', '))}${names.length > 2 ? ` and ${names.length - 2} more` : ''}</small></span>${window.NL ? NL.dots(attItem(r)) : ''}<span class="chev" style="${open ? 'transform:rotate(90deg)' : ''}">${ic('chev', 16, 2)}</span></button>${open ? L.map(x => attRow(x, true)).join('') : ''}`;
 }
 const PREVIEW_OR_DB = () => true;
 let attAll = false, attOpen = true; try{ attOpen = localStorage.getItem('lhq_attOpen') !== '0'; }catch(e){}
@@ -1136,7 +1150,7 @@ function heroHTML(big, m){
   return `<div class="hero ${big.length === 2 ? 'two' : ''}">${big.map(k => k === 'money' ? money : owed).join('')}</div>`;
 }
 P.home = () => {
-  const list = HD.students(), att = attention(list).filter(x => !(bdoOnly() && ['over','grace','nocard','quote','end','muend'].includes(x.g))), AR = attRows(att.filter(x => !x.job)), m = metrics(list), cards = myCards();
+  const list = HD.students(), att = attention(list).filter(x => !(bdoOnly() && ['over','grace','nocard','quote','end','muend'].includes(x.g))), AR0 = attRows(att.filter(x => !x.job)), AR = window.NL ? AR0.filter(r => !NL.hidden(attItem(r))) : AR0, m = metrics(list), cards = myCards();
   /* Money first (Mockup 22, agreed 25 Nov): Money in and Owed, when on Home and the person has money access, are the big pair; the other cards are compact */
   const big = can('money') ? cards.filter(k => k === 'money' || k === 'owed') : [], rest = cards.filter(k => !big.includes(k));
   const h = new Date().getHours(), greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening', d = new Date();
@@ -1152,7 +1166,7 @@ P.home = () => {
   <div class="h3c"><div class="h3c-t">
   ${window.TODAY ? TODAY.block({hub: att.filter(x => x.job).map(x => ({key:x.job, t:x.s.name, sub:x.sub, href:x.btn ? x.btn[1] : x.href})).concat(window.BDO && !(window.TC && TC.isTC()) ? BDO.enqJobs() : [], window.FAMS && !(window.TC && TC.isTC()) ? FAMS.famJobs() : [], window.ADV ? ADV.todayJobs() : [], window.LSC ? LSC.todayJobs() : [], window.COMMS ? COMMS.arepJob() : [], window.PLAN && isDir() ? (PLAN.load(), PLAN.boardDue()) : []), ready: hub.session() && saved.length > 0}) : ''}
   </div><div><div class="h2">Needs attention <span class="acts" style="align-items:center"><em>${AR.length || ''}</em><button class="btn sm" id="attTog">${attOpen ? 'Hide' : 'Show'}</button></span></div>
-  ${attOpen ? `<div class="card one">${AR.slice(0, attAll ? 999 : 15).map(r => r.grp ? attGroup(r) : attRow(r.x)).join('') || '<p class="empty">Nothing needs attention. ✓</p>'}${AR.length > 15 && !attAll ? `<button class="it" id="attAll" style="justify-content:center"><b>Show all ${AR.length}</b></button>` : ''}</div>`
+  ${attOpen ? `<div class="card one">${AR.slice(0, attAll ? 999 : 15).map(r => r.grp ? attGroup(r) : attRow(r.x)).join('') || '<p class="empty">Nothing needs attention. ✓</p>'}${window.NL ? NL.offLine(AR0.map(attItem)) : ''}${AR.length > 15 && !attAll ? `<button class="it" id="attAll" style="justify-content:center"><b>Show all ${AR.length}</b></button>` : ''}</div>`
     : `<p class="note" style="margin:-2px 2px 18px">${att.length} item${att.length === 1 ? '' : 's'} hidden. Needs attention always stays on Home so nothing is missed.</p>`}
   </div><div><div class="h2">Recent <a class="btn sm" href="#docs">All documents</a></div>
   <div class="card one">${recent.map(x => docRow(x, {when:true})).join('') || '<p class="empty">Nothing saved yet. Tap New to start with a quote.</p>'}</div></div></div>`;
