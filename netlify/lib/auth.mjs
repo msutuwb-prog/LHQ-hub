@@ -363,8 +363,9 @@ export async function manage(me, b) {
       }
       if (role === "parent" && !kids.length) no("Tick at least one child.");
       const id = newId("p"), username = await mkUsername(T, name);
-      await T.q("INSERT INTO people (id, name, role, username, email, status, perms) VALUES ($1, $2, $3, $4, $5, 'setup', $6)",
-        [id, name, role, username, email, JSON.stringify(role === "admin" ? ["quotes", "receipts", "cards", "delete", "restore", "students", "tutors", "msgs", "classes", "spend"] : [])]);
+      const perms = role !== "admin" ? [] : Array.isArray(b.perms) && b.perms.length ? b.perms.map(String).slice(0, 30) : ["quotes", "receipts", "cards", "delete", "restore", "students", "tutors", "msgs", "classes", "spend"];   // perms are checked against the list by the caller
+      await T.q("INSERT INTO people (id, name, role, username, email, status, perms, also_tutor) VALUES ($1, $2, $3, $4, $5, 'setup', $6, $7)",
+        [id, name, role, username, email, JSON.stringify(perms), ["admin", "bdo"].includes(role) && b.tutor === true]);
       if (role === "student") {   // link to their student record: the one with the same name, or a new one
         const key = nk(name), s = b.student_id ? await T.one("SELECT * FROM students WHERE id = $1 AND NOT del", [b.student_id]) : await T.one("SELECT * FROM students WHERE key = $1 AND NOT del", [key]);
         if (s && s.person_id && s.person_id !== id) no(`${s.name} already has an account.`, 409);

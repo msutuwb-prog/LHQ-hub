@@ -184,6 +184,7 @@ export async function managePeople(req, me) {
     if (b.action === "mypin" || b.action === "pin") return fail("PINs are replaced by passwords. Use a setup code instead.", 410);
     if (["add", "code", "unlock", "outall", "email", "username", "off", "on", "students", "link"].includes(b.action)) {
       if (!staff(me)) return fail("Only LHQ admin can manage people.", 403);
+      if (b.action === "add") b.perms = Array.isArray(b.perms) ? b.perms.filter(x => PERMS.includes(x)) : null;   // an office role's access (Mockup 58)
       const r = await A.manage(me, b);
       return json(Object.assign({ ok: true }, r, b.action === "students" ? {} : { people: (await A.peopleForStaff(me)).map(pub) }));
     }
@@ -247,7 +248,7 @@ export async function managePeople(req, me) {
     if (!mayTouch(p)) return fail("Only the Director can change this person.", 403);
     if (b.action === "access") {   // Director: role, teaching, permissions
       if (!D) return fail("Only the Director can change permissions.", 403);
-      if (b.role) { if (!["admin", "tutor"].includes(b.role)) return fail("Unknown role."); if (b.role !== p.role) p.perms = b.role === "admin" ? ADMIN_DEFAULT.slice() : []; p.role = b.role; }
+      if (b.role) { if (!["admin", "tutor", "bdo"].includes(b.role) || !["admin", "tutor", "bdo"].includes(p.role)) return fail("Unknown role."); if (b.role !== p.role) p.perms = b.role === "admin" ? ADMIN_DEFAULT.slice() : []; if (p.role === "tutor" && b.role !== "tutor") p.tutor = true; p.role = b.role; }
       if (Array.isArray(b.perms)) p.perms = p.role === "admin" ? b.perms.filter(x => PERMS.includes(x)) : [];
       if (typeof b.tutor === "boolean") p.tutor = p.role === "tutor" ? true : b.tutor;
       if (b.name && String(b.name).trim()) p.name = String(b.name).trim();

@@ -2118,17 +2118,17 @@ document.addEventListener('input', ev => { if(ev.target.id !== 'setQ') return; c
 const setList = ids => `<div class="card">${setVis(ids).map(([k, i, l]) => `<a class="it" href="${k.endsWith('.html') ? k : '#set/' + k}"><span class="ico">${sic(k, i)}</span><span class="t"><b>${l}</b></span><span class="chev">›</span></a>`).join('')}</div>`;
 P.settings = () => setWrap(innerWidth >= 900 ? 'account' : null);   // wide screens: open the first section instead of an empty page
 P.set = id => setWrap(allowed(id) ? id : null);
-P.person = id => setWrap('people', id);
+P.person = (id, sub) => setWrap('people', id, sub);
 P.tprof = (name, setup) => window.PROF ? PROF.tutorPage(name || '', setup === 'setup') : '';
 window.lhqRender = () => render();
-function setWrap(id, person){
+function setWrap(id, person, sub){
   /* Settings in 6 groups (Mockup 50): on a phone the index shows the groups; a group opens its sections; the sidebar lists them all */
   const onId = id, vis0 = items => items.filter(x => (!x[3] || x[3]()) && (!window.GATE || !GATE.ofSet(x[0]) || GATE.on(GATE.ofSet(x[0]), me())));
   const G0 = SETS.map(([g, items]) => [g, vis0(items)]).filter(x => x[1].length), grp = id && id.startsWith('grp-') ? G0.find(x => x[0] === decodeURIComponent(id.slice(4))) : null;
   const navH = !id && innerWidth < 900 ? G0.map(([g, L]) => `<a href="#set/grp-${encodeURIComponent(g)}" style="align-items:flex-start;padding:12px 10px">${ic(SETG[g] || 'list', 18)}<span style="flex:1"><b style="display:block">${g}</b><small style="display:block;color:var(--muted);font-weight:500;white-space:normal">${L.map(x => x[2].replace(/\\'/g, "'")).join(', ')}</small></span></a>`).join('')
     : `<input class="in set-q" id="setQ" placeholder="Search settings" autocomplete="off">` + G0.map(([g, vis]) => { const op = !SFOLD().includes(g) || vis.some(x => x[0] === onId);
         return `<button type="button" class="g g-f${op ? ' op' : ''}" data-sfold="${esc(g)}"><span>${g}</span><span class="gch">${op ? '▾' : '▸'}</span></button><div class="g-b"${op ? '' : ' hidden'}>${vis.map(([k, i, l]) => `<a class="${onId === k ? 'on' : ''}" href="${k.endsWith('.html') ? k : '#set/' + k}" data-sk="${esc((l + ' ' + (SKW[k] || '')).toLowerCase())}">${sic(k, i)}${l}</a>`).join('')}</div>`; }).join('');
-  const page = grp ? `<h2 class="sec-h">${grp[0]}</h2>${setList(grp[1].map(x => x[0]))}` : id ? (person ? personPage(person) : S[id]()) : '<h2 class="sec-h">Settings</h2><p class="sec-p">Choose a section.</p>';
+  const page = grp ? `<h2 class="sec-h">${grp[0]}</h2>${setList(grp[1].map(x => x[0]))}` : id ? (person ? personPage(person, sub) : S[id]()) : '<h2 class="sec-h">Settings</h2><p class="sec-p">Choose a section.</p>';
   return `${id ? '' : `<div class="ph"><div class="tt"><h1>Settings</h1><p>${esc(me().name || '')} · ${roleText(me())}</p></div></div>`}
   <div class="sw ${id ? 'page' : 'index'}"><nav class="snav">${navH}</nav><div class="spage">${id ? crumb(person ? '#set/people' : '#settings', person ? 'People & access' : 'Settings', person ? 'person/' : 'set/' + id) : ''}${page}</div></div>`;
 }
@@ -2400,22 +2400,34 @@ const PERMS = [
   ['Settings', [['msgs','Messages and lists'],['numbering','Numbering'],['backup','Backup and restore']]],
 ];
 const DIRECTOR_ONLY = ['Company and bank details (the account parents pay into)','Payments and due dates','Add or remove admins, and remove any account','Change anyone\'s permissions'];
-function personPage(id){
+/* a person's role (Mockup 58): one Role dropdown and Also teaches; their access one page in, against the role's */
+const roleDef = p => { const K = HD.roleKeys(p); return [...new Set(K.flatMap(k => k === 'admin' ? HD.ADMIN_DEF : ((HD.OROLES.find(r => r[0] === k) || [])[4] || [])))]; };
+const roleDiff = p => { const D = roleDef(p), P = p.perms || []; return PERMS.flatMap(g => g[1]).map(x => x[0]).filter(k => D.includes(k) !== P.includes(k)); };
+function roleCard(p){
+  const K = HD.roleKeys(p), cur = p.role === 'tutor' ? 'tutor' : K.length === 1 ? K[0] : '', ch = p.role === 'admin' ? roleDiff(p).length : 0;
+  return `<div class="card pad"><label class="f"><span>Role</span><select class="in" id="pRole">${cur ? '' : `<option value="" selected>${esc(K.map(k => HD.OROLES.find(r => r[0] === k)[1]).join(' + '))}</option>`}<optgroup label="Teaching"><option value="tutor"${cur === 'tutor' ? ' selected' : ''}>Tutor</option></optgroup><optgroup label="Office">${HD.OROLES.map(r => `<option value="${r[0]}"${cur === r[0] ? ' selected' : ''}>${r[1]}</option>`).join('')}</optgroup></select></label>
+    ${p.role === 'tutor' ? '<p class="note" style="margin:0">Own students only. No money.</p>' : `<div class="toggle"><div class="t"><b>Also teaches</b><small>Own students, calendar, SRAs</small></div><button class="sw-t ${p.tutor ? 'on' : ''}" data-teach role="switch" aria-checked="${!!p.tutor}" aria-label="Also teaches"></button></div>
+    <div class="toggle"><div class="t"><b>Away</b><small>${awayOf(p) ? `Since ${nice(awayOf(p).from)} · their tasks show on your Home` : 'Their tasks show on your Home while they\'re away'}</small></div><button class="sw-t ${awayOf(p) ? 'on' : ''}" data-away role="switch" aria-checked="${!!awayOf(p)}" aria-label="Away"></button></div>`}</div>
+  ${p.role === 'admin' ? `<div class="card"><a class="it" href="#person/${esc(p.id)}/access"><span class="t"><b>What ${esc(first(p.name))} can do</b><small>${esc(roleText(Object.assign({}, p, {tutor: false})))} access${ch ? ` · ${ch} change${ch === 1 ? '' : 's'}` : ' · as set for the role'}</small></span><span class="chev">›</span></a></div>` : ''}`;
+}
+function accessPage(p){
+  const D = roleDef(p), P = p.perms || [], diff = roleDiff(p), lab = roleText(Object.assign({}, p, {tutor: false}));
+  return `<a class="crumb" href="#person/${esc(p.id)}">‹ ${esc(p.name)}</a><h2 class="sec-h">What ${esc(first(p.name))} can do</h2><p class="sec-p">${esc(lab)} access${diff.length ? ` · ${diff.length} change${diff.length === 1 ? '' : 's'}` : ''}</p>
+    <div class="card pad">${PERMS.map(([g, list]) => `<div class="cap" style="font-size:10.5px;margin-top:16px">${g}</div>${list.map(([k, l, sub]) => `<div class="toggle"><div class="t"><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}${diff.includes(k) ? `<small style="color:var(--am);font-weight:800">Changed from the role</small>` : ''}</div><button class="sw-t ${P.includes(k) ? 'on' : ''}" data-perm="${k}" role="switch" aria-checked="${P.includes(k)}" aria-label="${l}"></button></div>`).join('')}`).join('')}
+    ${diff.length ? `<button class="btn full" id="permReset" style="margin-top:14px">Put back the ${esc(lab)} access</button>` : ''}
+    <div class="cap" style="margin-top:18px">Only you, as Director</div>${DIRECTOR_ONLY.map(x => `<div class="lock">${ic('key',16)}${x}</div>`).join('')}</div>`;
+}
+function personPage(id, sub){
   const p = HD.people().find(x => x.id === id), D0 = isDir();
   if(!p) return '<p class="empty">Loading…</p>';
+  if(sub === 'access' && D0 && p.role === 'admin') return accessPage(p);
   const acts = saved.flatMap(d => (d.log || []).filter(a => a.by === p.name).map(a => ({...a, d}))).sort((a, b) => b.at - a.at).slice(0, 8);
   if(D0 && p.role !== 'director') setTimeout(() => { const b = document.getElementById('hwPerson'); if(b && window.HELPUI && HELPUI.personCard) HELPUI.personCard(b.dataset.pid, b); }, 0);
   return `<h2 class="sec-h">${esc(p.name)}</h2><p class="sec-p">${roleText(p)}${p.seen ? ' · last seen ' + ago(p.seen) : ''}</p>
+  ${D0 && ['tutor','admin','bdo'].includes(p.role) ? roleCard(p) : ''}
   ${D0 && p.role !== 'director' ? `<div id="hwPerson" data-pid="${esc(p.id)}"></div>` : ''}
   ${['tutor','admin','bdo','director'].includes(p.role) || p.tutor ? (w => `<div class="card"><button type="button" class="it" data-editwho="${esc(p.name)}"><span class="t"><b>Name and title</b><small>${w.title || w.addr ? 'Students and parents see: <b>' + esc(window.PROF ? PROF.addrOf(p.name) : p.name) + '</b>' + (w.sex ? ' · ' + ({m:'Male', f:'Female'})[w.sex] : '') : 'No title yet · families see the full name'}</small></span><span class="chev">›</span></button>${(isDir() || can('tutors')) && (p.role === 'tutor' || p.tutor) ? `<button type="button" class="it" data-renamep="${esc(p.name)}"><span class="t"><b>Rename</b><small>Changes the name everywhere: cards, logs, pay, reviews</small></span><span class="chev">›</span></button>` : ''}</div>`)(((store.get('lhq_prof', {}) || {})['p:' + p.name.trim().toLowerCase().replace(/\s+/g, ' ')] || {}).who || {}) : ''}
   ${(p.role === 'tutor' || p.tutor) && window.PROF ? `<div class="card"><a class="it" href="#tprof/${encodeURIComponent(p.name)}"><span class="t"><b>Tutor profile</b><small>Subjects, availability, placement and pay, qualifications</small></span><span class="chev">›</span></a></div>` : ''}
-  ${D0 && ['tutor','admin'].includes(p.role) ? `<div class="card pad"><div class="cap">Role</div><div class="seg">${['tutor','admin'].map(r => `<button class="${p.role === r ? 'on' : ''}" data-role="${r}">${HD.ROLE[r]}</button>`).join('')}</div>
-      ${p.role === 'admin' && D0 ? `<div class="toggle"><div class="t"><b>Away</b><small>${awayOf(p) ? `Since ${nice(awayOf(p).from)} · their tasks show on your Home` : 'Their tasks show on your Home while they\'re away'}</small></div><button class="sw-t ${awayOf(p) ? 'on' : ''}" data-away role="switch" aria-checked="${!!awayOf(p)}" aria-label="Away"></button></div>` : ''}
-      ${p.role === 'admin' ? `<div class="toggle"><div class="t"><b>Also teaches</b><small>Own students, calendar, SRAs</small></div><button class="sw-t ${p.tutor ? 'on' : ''}" data-teach role="switch" aria-checked="${!!p.tutor}" aria-label="Also teaches"></button></div>` : '<p class="note" style="margin:0">Own students only. No money.</p>'}</div>
-    ${p.role === 'admin' ? `<div class="card pad"><div class="cap">What ${esc(first(p.name))} can do</div>
-      ${PERMS.map(([g, list]) => `<div class="cap" style="font-size:10.5px;margin-top:16px">${g}</div>${list.map(([k, l, sub]) => `<div class="toggle"><div class="t"><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</div><button class="sw-t ${(p.perms || []).includes(k) ? 'on' : ''}" data-perm="${k}" role="switch" aria-checked="${(p.perms || []).includes(k)}" aria-label="${l}"></button></div>`).join('')}`).join('')}
-      <div class="acts" style="margin-top:12px"><button class="btn sm" id="permDefault">Use admin defaults</button><button class="btn sm" id="permAcct">Use accountant defaults</button><button class="btn sm" id="permTc">Use Tuition Coordinator defaults</button><button class="btn sm" id="permAdv">Use Advisor defaults</button><button class="btn sm" id="permLsc">Use L&amp;S Coordinator defaults</button><button class="btn sm" id="permBdo">Use BDO defaults</button></div>
-      <div class="cap" style="margin-top:18px">Only you, as Director</div>${DIRECTOR_ONLY.map(x => `<div class="lock">${ic('key',16)}${x}</div>`).join('')}</div>` : ''}` : ''}
   ${PWD() ? `<div class="card pad"><div class="cap">Sign-in</div><dl class="kv"><dt>Username</dt><dd>${esc(p.username || '')}</dd><dt>Email</dt><dd>${esc(p.email || 'not added')}</dd><dt>Status</dt><dd>${pStatus(p)}</dd>${p.children && p.children.length ? `<dt>Children</dt><dd>${esc(p.children.join(', '))}</dd>` : ''}</dl>
       <p class="note" style="margin:6px 0 10px">${p.status === 'setup' ? `${esc(first(p.name))} hasn't set up yet. Give them a setup code: they choose their own password with it.` : p.status === 'pin' ? `${esc(first(p.name))} still signs in with their PIN. They choose a password the next time they sign in.` : `Forgot their password? Make a new setup code.`}</p>
       <div class="acts">${p.locked ? '<button class="btn n sm" id="pUnlock">Unlock</button>' : ''}<button class="btn sm" id="pCode">${p.status === 'setup' ? 'Make a setup code' : 'Reset password · new setup code'}</button><button class="btn sm" id="pEmail">${p.email ? 'Change email' : 'Add email'}</button><button class="btn sm" id="pOutAll">Sign out of every device</button></div></div>` : `<div class="card pad"><div class="cap">PIN</div><div class="r2"><label class="f"><span>New PIN for ${esc(first(p.name))}</span><input class="in" id="ppin" inputmode="numeric" maxlength="6" placeholder="4 to 6 digits"></label></div><button class="btn" id="ppinGo">Reset PIN</button><p class="note">Tell ${esc(first(p.name))} the new PIN yourself. They are signed out until they use it.</p></div>`}
@@ -2429,32 +2441,36 @@ const actText = a => ({created:'Created', edited:'Edited', emailed:'Emailed', wh
 /* adding a person (passwords): LHQ adds them and gets a one-time setup code to give them */
 let addDraft = null;
 async function addPersonPw(){
-  const D0 = isDir(), roles = [['student','Student'],['parent','Parent'],['tutor','Tutor']].concat(D0 ? [['admin','Admin'],['bdo','BDO']] : []);
-  addDraft = addDraft || {fn:'', sur:'', title:'', sex:'', role:'student', email:'', kids:[], students:null};
+  /* one Role dropdown with every account (Mockup 58): office roles are set up with their role's access in one step */
+  const D0 = isDir(), OR = D0 ? HD.OROLES : [], roleOf = k => (OR.find(r => r[0] === k) || [k, '', '', k, []]);
+  addDraft = addDraft || {fn:'', sur:'', title:'', sex:'', role:'', tutor:false, email:'', kids:[], students:null};
   if(!addDraft.students) hub.api('people', {method:'POST', body:JSON.stringify({action:'students'})}).then(r => { addDraft.students = r.students; if(!$('sheet').hidden) draw(); }).catch(() => {});
   const draw = () => { const F = addDraft;
     openSheet(`<div class="hx"><h3>Add a person</h3><button class="ib" data-close>✕</button></div><p class="sp">They get a username and a setup code to choose a password.</p>
-      <label class="f"><span>Role</span></label><div class="seg" style="flex-wrap:wrap;margin-bottom:12px">${roles.map(([k, l]) => `<button class="${F.role === k ? 'on' : ''}" data-aprole="${k}">${l}</button>`).join('')}</div>
+      <label class="f"><span>Role</span><select class="in" id="ap_role"><option value="">Choose</option><optgroup label="Family"><option value="student"${F.role === 'student' ? ' selected' : ''}>Student</option><option value="parent"${F.role === 'parent' ? ' selected' : ''}>Parent</option></optgroup><optgroup label="Teaching"><option value="tutor"${F.role === 'tutor' ? ' selected' : ''}>Tutor</option></optgroup>${OR.length ? `<optgroup label="Office">${OR.map(r => `<option value="${r[0]}"${F.role === r[0] ? ' selected' : ''}>${r[1]} · ${r[2]}</option>`).join('')}</optgroup>` : ''}</select></label>
+      ${!F.role ? '' : `
       <div class="r2"><label class="f"><span>First name(s)</span><input class="in" id="ap_fn" autocomplete="off" value="${esc(F.fn)}" placeholder="e.g. Kondwani"></label><label class="f"><span>Surname</span><input class="in" id="ap_sur" autocomplete="off" value="${esc(F.sur)}" placeholder="e.g. Kalua"></label></div>
-      ${['tutor','admin','bdo'].includes(F.role) ? `<div class="r2"><label class="f"><span>Title</span><select class="in" id="ap_title"><option value="">Choose</option>${(window.PROF ? PROF.TITLES : ['Mr','Mrs','Ms','Miss','Dr','Prof']).map(t => `<option${F.title === t ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      ${F.role !== 'tutor' && F.role !== 'student' && F.role !== 'parent' ? `<div class="toggle" style="margin:0 0 12px"><div class="t"><b>Also teaches</b><small>Own students, calendar, SRAs</small></div><button type="button" class="sw-t ${F.tutor ? 'on' : ''}" data-apteach role="switch" aria-checked="${!!F.tutor}" aria-label="Also teaches"></button></div>` : ''}
+      ${!['student','parent'].includes(F.role) ? `<div class="r2"><label class="f"><span>Title</span><select class="in" id="ap_title"><option value="">Choose</option>${(window.PROF ? PROF.TITLES : ['Mr','Mrs','Ms','Miss','Dr','Prof']).map(t => `<option${F.title === t ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <div class="f"><span class="cap" style="display:block;margin-bottom:6px">Sex</span><div class="seg">${[['m','Male'],['f','Female']].map(([k, l]) => `<button type="button" class="${F.sex === k ? 'on' : ''}" data-apsex="${k}">${l}</button>`).join('')}</div></div></div>
         <p class="note" style="margin:-4px 0 12px">Students and parents will see <b id="ap_prev">${esc(F.title && F.sur ? F.title + ' ' + F.sur : 'the title and surname')}</b>. Staff see the first name.</p>` : ''}
       ${F.role === 'parent' ? `<label class="f"><span>Their children</span></label>${F.students ? F.students.map(st => `<button type="button" class="kidtick${F.kids.includes(st.id) ? ' on' : ''}" data-apkid="${st.id}"><span class="bx">${F.kids.includes(st.id) ? '✓' : ''}</span><span><b>${esc(st.name)}</b>${st.level ? `<small style="display:block;color:var(--muted)">${esc(st.level)}</small>` : ''}</span></button>`).join('') || '<p class="note">No students in the records yet.</p>' : '<p class="note">Loading students…</p>'}` : ''}
       ${F.role === 'student' ? '' : ''}
       <label class="f" style="margin-top:8px"><span>Email <small>(optional)</small></span><input class="in" id="ap_email" type="email" value="${esc(F.email)}" placeholder="If they have one"></label>
-      <button class="btn n full" id="apGo">Add · get a setup code</button>`);
+      <button class="btn n full" id="apGo">Add · get a setup code</button>`}`);
     bind();
     const prev = () => { const el = $('ap_prev'); if(el) el.textContent = F.title && F.sur.trim() ? F.title + ' ' + F.sur.trim() : 'the title and surname'; };
-    $('ap_fn').oninput = e => F.fn = e.target.value; $('ap_sur').oninput = e => { F.sur = e.target.value; prev(); }; $('ap_email').oninput = e => F.email = e.target.value;
+    $('ap_role').onchange = e => { F.role = e.target.value; draw(); };
+    if($('ap_fn')) $('ap_fn').oninput = e => F.fn = e.target.value; if($('ap_sur')) $('ap_sur').oninput = e => { F.sur = e.target.value; prev(); }; if($('ap_email')) $('ap_email').oninput = e => F.email = e.target.value;
+    document.querySelectorAll('[data-apteach]').forEach(b => b.onclick = () => { F.tutor = !F.tutor; draw(); });
     if($('ap_title')) $('ap_title').onchange = e => { F.title = e.target.value; prev(); };
     document.querySelectorAll('[data-apsex]').forEach(b => b.onclick = () => { F.sex = b.dataset.apsex; draw(); });
-    document.querySelectorAll('[data-aprole]').forEach(b => b.onclick = () => { F.role = b.dataset.aprole; draw(); });
     document.querySelectorAll('[data-apkid]').forEach(b => b.onclick = () => { const k = b.dataset.apkid; F.kids = F.kids.includes(k) ? F.kids.filter(x => x !== k) : F.kids.concat(k); draw(); });
-    $('apGo').onclick = async () => {
-      const fn = F.fn.trim().replace(/\s+/g, ' '), sur = F.sur.trim().replace(/\s+/g, ' '), staffR = ['tutor','admin','bdo'].includes(F.role);
+    if($('apGo')) $('apGo').onclick = async () => {
+      const fn = F.fn.trim().replace(/\s+/g, ' '), sur = F.sur.trim().replace(/\s+/g, ' '), R = roleOf(F.role), staffR = !['student','parent'].includes(F.role);
       if(!fn || !sur) return toast('Type the first name and the surname.');
       if(staffR && !F.title) return toast('Choose a title: students and parents address them by it.');
-      try{ const add = same => hub.api('people', {method:'POST', body:JSON.stringify({action:'add', name:fn + ' ' + sur, role:F.role, email:F.email, children:F.kids, sameName: !!same})});
+      try{ const add = same => hub.api('people', {method:'POST', body:JSON.stringify({action:'add', name:fn + ' ' + sur, role:R[3], perms: R[3] === 'admin' ? R[4] : undefined, tutor: staffR && F.role !== 'tutor' ? !!F.tutor : undefined, email:F.email, children:F.kids, sameName: !!same})});
         let r; try{ r = await add(false); }catch(e){ if(e.status !== 409 || !/already someone called/.test(e.message)) throw e; if(!confirm(e.message + '\n\nAdd them anyway with the same name?')) return; r = await add(true); }
         store.set('lhq_people', r.people);
         if(staffR){ const A = Object.assign({}, store.get('lhq_prof', {}) || {}), id = 'p:' + r.name.trim().toLowerCase().replace(/\s+/g, ' '), P = Object.assign({}, A[id]);
@@ -2857,19 +2873,16 @@ function bind(){
     if($('pOutAll')) $('pOutAll').onclick = () => { if(confirm(`Sign ${P0.name} out of every device? They sign in again with their password.`)) peopleCall({action:'outall', id:pid}, `${first(P0.name)} is signed out everywhere`); };
   }
   if(P0){
-    on('[data-role]', el => { if(el.dataset.role !== P0.role) peopleCall({action:'access', id:pid, role:el.dataset.role}, `${first(P0.name)} is now ${el.dataset.role === 'admin' ? 'an Admin' : 'a Tutor'}`); });
+    if($('pRole')) $('pRole').onchange = e => { const k = e.target.value; if(!k) return; const R = k === 'tutor' ? ['tutor', 'Tutor', '', 'tutor', []] : HD.OROLES.find(r => r[0] === k), fn = first(P0.name);
+      if(!confirm(k === 'tutor' ? `${fn} becomes a Tutor: own students only, no office access. Change?` : `${fn}'s access changes to the ${R[1]}'s. Anything you changed by hand for them is replaced. Change?`)){ render(); return; }
+      peopleCall(Object.assign({action:'access', id:pid, role:R[3]}, R[3] === 'admin' ? {perms:R[4]} : {}), `${fn} is now ${/^[AEIOU]/.test(R[1]) ? 'an' : 'a'} ${R[1]}`); };
+    if($('permReset')) $('permReset').onclick = () => peopleCall({action:'access', id:pid, perms:roleDef(P0)}, 'Back to the role\'s access');
     on('[data-teach]', () => peopleCall({action:'access', id:pid, tutor:!P0.tutor}, 'Saved'));
     on('[data-away]', () => { const A = Object.assign({}, store.get('lhq_away', {}) || {}), on = !awayOf(P0); A[P0.id] = on ? {on: 1, from: today(), by: me().name, at: Date.now()} : {on: 0, by: me().name, at: Date.now()};
       store.set('lhq_away', A); toast(on ? `${first(P0.name)} is away · their tasks are on your Home` : `${first(P0.name)} is back`); render(); });
     on('[data-perm]', el => { const k = el.dataset.perm, has = (P0.perms || []).includes(k); const perms = has ? P0.perms.filter(x => x !== k) : (P0.perms || []).concat(k);
       const label = PERMS.flatMap(g => g[1]).find(x => x[0] === k)[1].toLowerCase();
       peopleCall({action:'access', id:pid, perms}, `Saved. ${first(P0.name)} ${has ? 'can no longer' : 'can now'}: ${label}`); });
-    if($('permDefault')) $('permDefault').onclick = () => peopleCall({action:'access', id:pid, perms:['quotes','cards','delete','restore','students','tutors','msgs','classes']}, 'Defaults restored');
-    if($('permBdo')) $('permBdo').onclick = () => peopleCall({action:'access', id:pid, perms:['bdo','ann']}, 'BDO: enquiries, partners, schools, scorecard');
-    if($('permLsc')) $('permLsc').onclick = () => peopleCall({action:'access', id:pid, perms:['lsc','students','tutors','cards']}, 'Learning & Study Coordinator: getting started, keeping the system, check-ins, trackers');
-    if($('permAdv')) $('permAdv').onclick = () => peopleCall({action:'access', id:pid, perms:['advisor','pl','tpay']}, 'Advisor: reads everything, comments, gets the board report; changes nothing');
-    if($('permTc')) $('permTc').onclick = () => peopleCall({action:'access', id:pid, perms:['tcoord','cards','students','tutors','classes']}, 'Tuition Coordinator: intake, on plan, observations, complaints, reviews');
-    if($('permAcct')) $('permAcct').onclick = () => peopleCall({action:'access', id:pid, perms:['acct','receipts','money','tpay','spend','pl']}, 'Accountant: money in and out, balances, requisitions, payslips');
     if($('ppinGo')) $('ppinGo').onclick = () => peopleCall({action:'pin', id:pid, pin:$('ppin').value}, `New PIN set for ${first(P0.name)}`);
     if($('pOnOff')) $('pOnOff').onclick = () => { if(P0.active && !confirm(`Switch off ${P0.name}? They are signed out everywhere straight away.`)) return; peopleCall({action:P0.active ? 'off' : 'on', id:pid}, P0.active ? `${first(P0.name)} is switched off` : `${first(P0.name)} can sign in again`); };
     if($('pRemove')) $('pRemove').onclick = () => {

@@ -38,7 +38,15 @@
   const can = k => isDir() || (me().role === 'admin' && (me().perms || []).includes(k));
   const ROLE = {director:'Director', admin:'Admin', tutor:'Tutor', student:'Student', parent:'Parent', bdo:'BDO'};
   const isAcct = p => !!p && p.role === 'admin' && (p.perms || []).includes('acct');   // the accountant: an admin with the Accountant role switched on
-  const roleText = p => (isAcct(p) && (p.perms || []).includes('bdo') ? 'BDO and accountant' : (p.perms || []).includes('bdo') && p.role === 'admin' ? 'BDO' : isAcct(p) ? 'Accountant' : ROLE[p.role] || (p.admin ? 'Admin' : 'Tutor')) + (p.role !== 'tutor' && p.tutor ? ' + Tutor' : '');
+  /* one role per person, set by the Director (Mockup 58, 16 Dec): an office role is an Admin account with that role's access */
+  const ADMIN_DEF = ['quotes', 'receipts', 'cards', 'delete', 'restore', 'students', 'tutors', 'msgs', 'classes', 'spend'];
+  const OROLES = [['admin', 'Admin', 'Quotes, invoices, students', 'admin', ADMIN_DEF], ['acct', 'Accountant', 'Money, payments, balances', 'admin', ['acct', 'receipts', 'money', 'tpay', 'spend', 'pl']],
+    ['tc', 'Tuition Coordinator', 'Tutors, sessions, KPIs', 'admin', ['tcoord', 'cards', 'students', 'tutors', 'classes']], ['lsc', 'L&S Coordinator', 'Learn & Study, SRAs', 'admin', ['lsc', 'students', 'tutors', 'cards']],
+    ['content', 'Content Coordinator', 'Content and syllabuses', 'admin', ['content']], ['bdo', 'BDO', 'Enquiries, partners, schools', 'bdo', []], ['adv', 'Advisor', 'Advice plans and reports', 'admin', ['advisor', 'pl', 'tpay']]];
+  const RKEY = [['acct', 'acct'], ['tcoord', 'tc'], ['lsc', 'lsc'], ['content', 'content'], ['advisor', 'adv'], ['bdo', 'bdo']], RLBL = Object.assign({director: 'Director', tutor: 'Tutor', student: 'Student', parent: 'Parent'}, Object.fromEntries(OROLES.map(r => [r[0], r[1]])));
+  const roleKeys = p => { p = p || {}; if(p.role !== 'admin') return [p.role === 'bdo' ? 'bdo' : p.role || 'tutor']; const P = p.perms || [], R = RKEY.filter(([k]) => P.includes(k)).map(x => x[1]);
+    return P.includes('quotes') ? ['admin'].concat(R) : R.length ? R : ['admin']; };
+  const roleText = p => roleKeys(p).map(k => RLBL[k] || k).join(' + ') + (p.role !== 'tutor' && p.tutor ? ' · teaches' : '');
 
   let saved = [], settings = {};
   let rIdx = null;   // receipts by the invoice number they pay, built once per load (lists with thousands of documents stay quick)
@@ -206,6 +214,6 @@
     return E.filter(e => ['waiting', 'disputed'].includes(cfState(e))).sort((a, b) => (a.d || '').localeCompare(b.d || ''));
   }
   window.HD = {memo, store, cfState, cfLeft, sessionsToConfirm, esc, num, mk, mkShort, nice, range, ago, first, sk, same, today, addDays, dayDiff, parseISO, isoOf, MON, WORD, typeOf,
-    me, isDir, can, ROLE, roleText, isAcct, load, get saved(){ return saved; }, get settings(){ return settings; }, total, invState, chainOf, docStatus, byDate,
+    me, isDir, can, ROLE, roleText, roleKeys, OROLES, ADMIN_DEF, isAcct, load, get saved(){ return saved; }, get settings(){ return settings; }, total, invState, chainOf, docStatus, byDate,
     students, studentRecords, saveStudent, DETAIL, people, refreshPeople, makeups};
 })();
