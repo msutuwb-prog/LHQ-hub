@@ -10,7 +10,7 @@
   const nice = s => { const d = parse(s); return `${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`; };
   const first = n => String(n || '').split(' ')[0];
   const inits = n => String(n || '').split(' ').filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
-  const M = n => { n = Math.round(+n || 0); const a = Math.abs(n), s = n < 0 ? '−' : ''; return s + (a >= 1e9 ? (Math.round(a / 1e8) / 10) + 'bn' : a >= 1e6 ? (Math.round(a / 1e5) / 10) + 'm' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : String(a)); };
+  const M = n => { n = Math.round(+n || 0); const a = Math.abs(n); if(a >= 1e9) return (n < 0 ? '−' : '') + 'MWK ' + (Math.round(a / 1e8) / 10) + 'bn'; return (n < 0 ? '−' : '') + HD.mkShort(a); };   // the Hub's money style everywhere: MWK 2.79M (16 Dec)
   const MW = n => 'MWK ' + Math.round(+n || 0).toLocaleString('en-GB');
   const pc = (a, b) => b ? Math.round(a / b * 100) : 0;
   const toast = m => window.hubToast ? hubToast(m) : alert(m);

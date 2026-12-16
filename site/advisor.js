@@ -11,8 +11,8 @@ window.ADV = (function(){
   const SET = () => (((typeof settingsKV === 'function' ? settingsKV() : HD.settings) || {}).adv) || {};
   const nk = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const num = v => +String(v == null ? '' : v).replace(/[^\d.-]/g, '') || 0;
-  const f1 = v => (Math.round(v * 10) / 10).toFixed(1), Mm = v => { const a = Math.abs(v), s = v < 0 ? '−' : ''; return s + 'MWK ' + (a >= 1e6 ? f1(a / 1e6) + 'm' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : Math.round(a)); };
-  const mm = v => { const a = Math.abs(v), s = v < 0 ? '−' : ''; return s + (a >= 1e6 ? f1(a / 1e6) + 'm' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : String(Math.round(a))); };
+  const f1 = v => (Math.round(v * 10) / 10).toFixed(1), Mm = v => { const a = Math.abs(v), s = v < 0 ? '−' : ''; return s + 'MWK ' + (a >= 1e6 ? f1(a / 1e6) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : Math.round(a)); };
+  const mm = v => { const a = Math.abs(v), s = v < 0 ? '−' : ''; return s + (a >= 1e6 ? f1(a / 1e6) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : String(Math.round(a))); };
   const MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], MOL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const monL = ym => MOL[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4), monS = ym => MO[+ym.slice(5) - 1];
   const dl = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});

@@ -10,7 +10,7 @@ window.BANK = (function(){
   const re = () => { if(typeof render === 'function') render(); };
   const B = () => store.get('lhq_bank', {}) || {}, rules = () => (B().rules && B().rules.length ? B().rules : BANKP.START), payers = () => B().payers || {};
   const mkf = v => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-GB', {maximumFractionDigits: 2});
-  const mk = v => { const a = Math.abs(v); return (v < 0 ? '−' : '') + 'MWK ' + (a >= 1e6 ? (a / 1e6).toFixed(1) + 'm' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : Math.round(a)); };
+  const mk = v => { const a = Math.abs(v); return (v < 0 ? '−' : '') + 'MWK ' + (a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : Math.round(a)); };
   const dl = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
   const dS = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short'});
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

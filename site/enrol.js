@@ -7,7 +7,7 @@
   const pad = n => String(n).padStart(2, '0'), iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()), tday = () => iso(new Date());
   const nk = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const amt = v => +String(v || 0).replace(/[^\d.]/g, '') || 0;
-  const M = n => { n = Math.round(+n || 0); return n >= 1e6 ? (Math.round(n / 1e5) / 10) + 'm' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); };
+  const M = n => { n = Math.round(+n || 0); return n >= 1e6 ? (Math.round(n / 1e5) / 10) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); };
   const pc = (a, b) => b ? Math.round(a / b * 100) : 0;
   const MOL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const rerender = () => { if(window.hubApply) hubApply(); };

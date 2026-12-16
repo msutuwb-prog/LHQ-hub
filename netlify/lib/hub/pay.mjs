@@ -126,7 +126,9 @@ export async function handle(req, context) {
     if (req.method === "GET" && path === "state") return await state(req, me);
     if (req.method === "GET" && path === "fullbackup") return await fullBackup(me);
     if (req.method === "GET" && path === "rev") return await rev(req, me);
-    if (req.method === "GET" && path === "tutor") return await tutorGet(me);
+    /* "See their view": the Director reads a tutor's or a family's own feed, read-only (16 Dec review) */
+    const viewAs = async () => { const id = new URL(req.url).searchParams.get("as"); if (!id || !isDirector(me)) return me; return (await getPeople()).find(x => x.id === id) || me; };
+    if (req.method === "GET" && path === "tutor") return await tutorGet(await viewAs());
     if (req.method === "GET" && path === "master") return await masterGet(req, me);
     if (req.method === "GET" && path === "content") return await contentGet(me);
     if (req.method === "GET" && path === "place") return await placeGet(me);
@@ -176,7 +178,7 @@ export async function handle(req, context) {
     if (req.method === "POST" && path === "tt") return await ttPost(req, me);
     if (req.method === "POST" && path === "asks") return await asksPost(req, me);
     if (req.method === "POST" && path === "school") return await schoolPost(req, me);
-    if (req.method === "GET" && path === "family") return await familyGet(me);
+    if (req.method === "GET" && path === "family") return await familyGet(await viewAs());
     if (req.method === "POST" && path === "prof") return await profPost(req, me);
     if (req.method === "POST" && path === "pic") return await picPost(req, me);
     if (req.method === "GET" && path === "pics") return await picsGet(req, me);
@@ -195,7 +197,7 @@ export async function handle(req, context) {
     if (req.method === "POST" && path === "pay") return await payPost(req, me);
     if (req.method === "GET" && path === "pay") return await payGet(req, me);
     if (req.method === "GET" && path === "activity") return await activityList(req, me);
-    if (req.method === "GET" && path === "jobs") return await jobsGet(req, me);
+    if (req.method === "GET" && path === "jobs") return await jobsGet(req, await viewAs());
     if (req.method === "GET" && path === "spay") return await spayGet(req, me);
     if (req.method === "POST" && path === "spay") return await spayPost(req, me);
     if (req.method === "GET" && path === "plan") return await planGet(req, me);

@@ -19,7 +19,7 @@ window.FAM = (function(){
   let perSel = 'tp';
   const sub = n => String(n || '').replace(/^Mathematics$/i, 'Maths');
   /* one core Hub for every student, plus extras each student switches on (Mockup 47): Home cards, Focus, Plan my day, Habits and streaks, Review, My own tracker */
-  const full = () => isParent() || ((((window.hub && hub.session && hub.session()) || {}).me || {}).view === 'full');
+  const full = () => isParent() || ((window.VIEWAS || ((window.hub && hub.session && hub.session()) || {}).me || {}).view === 'full');
   /* Lean with features added one at a time (✎ on Home); Full is every feature on; parents always see everything */
   const FEAT = [['cards','Home cards','Reviews this week, topics dropping, countdowns'],['focus','Focus timer','Rounds of 25 or 50 min, minutes recorded'],['plan','Plan my day','Day and Year views, study blocks'],['habits','Habits and streaks','Your streaks, and effort against the period before'],['review','Review and reflection','Week, month, term; two lines a week'],['own','My own tracker','Spaced reviews for school topics · self-marked']];
   const isTrk = () => ((((((window.hub && hub.session && hub.session()) || {}).me) || {}).perms) || []).includes('trk');   // a Study Tracker account (Mockup 41)
@@ -84,9 +84,9 @@ window.FAM = (function(){
   async function fetchData(){
     if(loading) return loading;
     loading = (async () => {
-      try{ const j = await hub.api('family'); data = Object.assign(j, {at: Date.now()});
+      try{ const j = await hub.api('family' + (window.VIEWAS && VIEWAS.id ? '?as=' + encodeURIComponent(VIEWAS.id) : '')); data = Object.assign(j, {at: Date.now()});
         /* a Study Tracker account that became a full LHQ account (C3): the menu follows */
-        try{ const s0 = hub.session(); if(s0 && s0.me && j.me && JSON.stringify(s0.me.perms || []) !== JSON.stringify(j.me.perms || [])){ s0.me.perms = j.me.perms || []; localStorage.setItem('lhq_session', JSON.stringify(s0)); if(window.LHQNav && LHQNav.refresh) try{ LHQNav.refresh(); }catch(e){} } }catch(e){} if(window.SRA && j.sraLate) SRA.setConf(j.sraLate); write(CK, data); err = ''; if(window.PROF) PROF.setPref((j.mine || {}).pref || ''); }
+        try{ const s0 = hub.session(); if(!window.VIEWAS && s0 && s0.me && j.me && JSON.stringify(s0.me.perms || []) !== JSON.stringify(j.me.perms || [])){ s0.me.perms = j.me.perms || []; localStorage.setItem('lhq_session', JSON.stringify(s0)); if(window.LHQNav && LHQNav.refresh) try{ LHQNav.refresh(); }catch(e){} } }catch(e){} if(window.SRA && j.sraLate) SRA.setConf(j.sraLate); write(CK, data); err = ''; if(window.PROF) PROF.setPref((j.mine || {}).pref || ''); }
       catch(e){ err = navigator.onLine ? e.message : 'offline'; }
       loading = null; render(); if(window.lhqBellRefresh) lhqBellRefresh();
     })();
@@ -101,7 +101,7 @@ window.FAM = (function(){
     addEventListener('pageshow', () => tick(15000));
     addEventListener('hashchange', () => tick(60000));
   })();
-  const me = () => (hub.session() || {}).me || {};
+  const me = () => window.VIEWAS || (hub.session() || {}).me || {};
   const isParent = () => me().role === 'parent';
   const kids = () => (data && data.kids) || [];
   const kid = () => kids()[Math.min(kidI, Math.max(0, kids().length - 1))];
@@ -186,7 +186,7 @@ window.FAM = (function(){
     if(window.FTRK) FTRK.needs(k).forEach(h => need.push(h));
     if(window.FUP) FUP.famL(k).filter(f => !f.a && !(f.act === 'take' && f.th) && (f.by === t || f.by === HD.addDays(t, 1) || f.by < t)).forEach(f => need.push(`<button type="button" class="it" data-ffu="${esc(f.id)}"><span class="f-mk ${f.by < t ? 'rd' : 'am'}">!</span><span class="t"><b>${f.lab || ({retest: 'Retest', reteach: 'Reteach', take: 'Reviews at home', recall: 'Recall practice', qs: 'Practice questions', extra: 'Extra review'})[f.act] || 'Practice'} ${f.by === t ? 'today' : f.by < t ? 'was due ' + day(f.by) : 'tomorrow'}: ${esc(f.tk)}</b><small>${esc(sub(f.sub))}${f.foc ? ' · focus: ' + esc(f.foc) : ''}</small></span><span class="chev">›</span></button>`));
     const pay = isParent() ? owedLine() : '', stl = statusLine(k);
-    return `<div class="ph"><div class="tt"><h1>Hi ${esc(window.PROF ? PROF.myName() : firstN(me().name))}</h1><p>${isParent() && kids().length === 1 ? esc(firstN(k.name)) + ' · ' : ''}${day(t)}</p></div>${isParent() ? '' : `<div class="acts"><button class="ib" type="button" data-ffeat aria-label="Your Hub">${ic('edit', 18)}</button></div>`}</div>${kidChips()}
+    return `<div class="ph"><div class="tt"><h1>Hi ${esc(window.PROF && !window.VIEWAS ? PROF.myName() : firstN(me().name))}</h1><p>${isParent() && kids().length === 1 ? esc(firstN(k.name)) + ' · ' : ''}${day(t)}</p></div>${isParent() ? '' : `<div class="acts"><button class="ib" type="button" data-ffeat aria-label="Your Hub">${ic('edit', 18)}</button></div>`}</div>${kidChips()}
       ${stl}${window.FPGM ? FPGM.card(k, isParent() && kids().some(x => (x.pay || []).some(p => p.over && p.balance > 0.5))) : ''}${wsumCard(k)}${streakLine(k)}${window.TODAY ? TODAY.block({hub: need.map(h => { const tx = (/<b>([\s\S]*?)<\/b>/.exec(h) || [, ''])[1].replace(/<[^>]+>/g, ''); return {key: 'f' + k.key + '|' + tx, t: tx, html: h}; }), ready: true, scope: 'f' + k.key + '|', add: !isParent()}) : need.length ? `<div class="h2">Needs you <em>${need.length}</em></div><div class="card" style="border-left:3px solid var(--gold)">${need.join('')}</div>` : ''}${window.FTRK && !isTrk() ? FTRK.bysCard(k) : ''}${window.PROF && !isTrk() ? PROF.famTodo(k, isParent() ? 'parent' : 'student') : ''}
       ${today.length ? `<div class="h2">Sessions today</div><div class="card">${today.map(sesTell).join('')}</div>` : ''}${window.SX && has('cards') ? SX.homeCards(k) : ''}${!full() && !nAdded() ? moreAsk() : ''}
       ${k.changes.length ? `<div class="h2">Changes</div><div class="card">${k.changes.slice(0, 3).map(c => `<div class="it"><span class="f-mk bl">i</span><span class="t"><b>${esc(sub(c.sub))} → ${DAYN[c.to.day]} ${esc(c.to.s)}</b><small>was ${DAYN[c.from.day]} ${esc(c.from.s)}</small></span></div>`).join('')}</div>` : ''}
@@ -476,7 +476,7 @@ window.FAM = (function(){
       ${window.GATE && GATE.on('tcoord', HD.me()) ? `<a class="it" href="#me/concern"><span class="t"><b>Raise a concern</b><small>About tutoring · LHQ replies within 2 days</small></span><span class="chev">›</span></a>` : ''}
       <a class="it" href="tel:+265992525250"><span class="t"><b>Contact LHQ</b><small>0992 525 250</small></span><span class="chev">›</span></a></div>`;
   }
-  const emptyNoKids = () => `<div class="ph"><div class="tt"><h1>Hi ${esc(window.PROF ? PROF.myName() : firstN(me().name))}</h1></div></div>${!data ? `<p class="empty">${err === 'offline' ? 'Offline.' : err ? esc(err) : 'Loading…'}</p>` : '<p class="empty">Your account isn\'t linked to a student yet. Ask LHQ.</p>'}`;
+  const emptyNoKids = () => `<div class="ph"><div class="tt"><h1>Hi ${esc(window.PROF && !window.VIEWAS ? PROF.myName() : firstN(me().name))}</h1></div></div>${!data ? `<p class="empty">${err === 'offline' ? 'Offline.' : err ? esc(err) : 'Loading…'}</p>` : '<p class="empty">Your account isn\'t linked to a student yet. Ask LHQ.</p>'}`;
 
   /* ---------- today's report (students) ---------- */
   const RS = {};   // answers being filled in, by date

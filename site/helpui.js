@@ -94,7 +94,7 @@ window.HELPUI = (function(){
 
   /* a tip belongs to its page: it goes when the page changes (back button, a notification, a link) and comes back next time
      that page opens; its numbered pins go when the page scrolls, since they no longer point at anything */
-  addEventListener('hashchange', () => { const b = document.getElementById('hwTip'); if(b) b.remove(); });
+  addEventListener('hashchange', () => { const b = document.getElementById('hwTip'); if(b) b.remove(); if(tourI >= 0) tour(-1); });   /* the tour ends when the page changes (16 Dec review) */
   addEventListener('scroll', () => document.querySelectorAll('#hwTip .hw-pin').forEach(x => x.remove()), {passive: true, capture: true});
 
   /* ---------- Getting started ---------- */
@@ -119,7 +119,8 @@ window.HELPUI = (function(){
   let gsAll = false; const gsWide = () => innerWidth >= 1100;
   function gsCard(){ const k = kind(); if(!H.isOn(C(), k, 'steps') || (mine().gs || {}).hide) return '';
     const L = steps(); if(!L.length) return ''; const n = L.filter(x => done(x.k)).length; if(n === L.length) return '';
-    if(gsWide() && !gsAll){ const nx = L.find(x => !done(x.k)), pc = Math.round(n / L.length * 100);
+    /* one line on a computer; on a tutor's phone too once their first session is logged, so the day's work comes first (16 Dec review) */
+    if((gsWide() || (k === 'tutor' && done('tlog'))) && !gsAll){ const nx = L.find(x => !done(x.k)), pc = Math.round(n / L.length * 100);
       return `<div class="card hw-gs hw-gsc"><div class="it"><span class="hw-ring" style="--p:${pc}%"><i>${n}/${L.length}</i></span><span class="t"><b>Getting started</b><small>Next: ${e(F(nx.t))}</small></span>${nx.go ? `<button type="button" class="btn sm${nx.k === 'tour' ? ' n' : ''}" data-hstep="${nx.k}">${{tour: 'Start', welcome: 'Read'}[nx.k] || 'Go'}</button>` : ''}<button type="button" class="lnk" data-hgsall>Show all</button></div></div>`; }
     return `<div class="card hw-gs" data-full><div class="hw-gh"><b>Getting started</b><span>${n} of ${L.length}</span></div><div class="hw-bar"><i style="width:${Math.round(n / L.length * 100)}%"></i></div>
       ${L.map(x => { const d = done(x.k), sub = {tour: 'The menu, one item at a time · about a minute', cards: 'Add, move or remove cards'}[x.k], need = x.k === 'welcome' && accepts() && !d;

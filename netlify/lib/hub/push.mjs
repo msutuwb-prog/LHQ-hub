@@ -51,8 +51,13 @@ export async function pushTo(ids, kind, msg, opts = {}) {
   if (inSbx()) return 0;
   ids = [...new Set((ids || []).filter(Boolean))]; if (!ids.length) return 0;
   const all = (await store().get("kv/lhq_push", { type: "json" })) || {}, gone = {}, hold = {}, cnt = {}; let n = 0;
+  /* a line the person put off (Later, handed on, Not needed) sends no phone reminder meanwhile (Mockup 59, 16 Dec) */
+  const nk0 = x => String(x || "").replace(/\d[\d,]*/g, "#").trim().toLowerCase(), now = Date.now();
+  const PP = msg && (msg.url || msg.title) ? new Map((await getPeople()).filter(p => ids.includes(p.id)).map(p => [p.id, ((p.cards || {}).nl || []).filter(e => e && e.k !== "_clr" && ((e.u && e.u > now) || e.h || e.n != null))])) : new Map();
+  const putOff = id => (PP.get(id) || []).some(e => (e.href && msg.url && String(msg.url).replace(/^\//, "") === e.href && e.href !== "#home") || (e.t && msg.title && nk0(e.t) === nk0(msg.title)));
   for (const id of ids) {
     const P = all[id]; if (!P || !(P.subs || []).length) continue;
+    if (putOff(id)) continue;
     const pr = P.prefs || {}, fk = FAMK[kind]; if ((pr.off || {})[kind] || (fk && P.fam && (pr.off || {})[fk])) continue;
     const day = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10), sent = P.sent && P.sent.d === day ? P.sent.n : 0, cap = P.fam && fk && !capFree(kind) && sent >= (+pr.cap > 0 ? +pr.cap : 3);
     if (!opts.now && (inQuiet(pr.quiet) || (pr.summary && !URGENT.has(kind)) || cap)) { (hold[id] = hold[id] || []).push(Object.assign({ kind, at: Date.now() }, msg)); continue; }

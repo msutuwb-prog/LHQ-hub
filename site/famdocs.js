@@ -72,7 +72,10 @@ window.FDOC = (function(){
   }
 
   /* ---------- payments: next payment and what follows ---------- */
-  function payOf(kids){ const seen = new Set(), all = []; kids.forEach(k => (k.pay || []).forEach(p => { if(!seen.has(p.id)){ seen.add(p.id); all.push(Object.assign({kid: k.name}, p)); } })); return all; }
+  function payOf(kids){ const seen = new Set(), all = []; kids.forEach(k => (k.pay || []).forEach(p => { if(!seen.has(p.id)){ seen.add(p.id); all.push(Object.assign({kid: k.name}, p)); } }));
+    /* a quote that became an invoice is history, not something to pay: leave it out (16 Dec review) */
+    const invoiced = new Set(all.filter(p => p.type === 'invoice' && p.ref).map(p => String(p.ref).trim().toLowerCase()));
+    return all.filter(p => !(p.type === 'quote' && invoiced.has(String(p.number || '').trim().toLowerCase()))); }
   /* the dates after the open invoice that a parent should know about: term fees for term to term; the end of holiday tuition */
   function after(k, inv, t){
     if(!inv) return [];

@@ -25,7 +25,7 @@
   let J = null, C = null, jAt = 0, cAt = 0, jBusy = false, cBusy = false;
   async function loadJobs(force){
     if(jBusy || (!force && J && Date.now() - jAt < 60000) || !window.hub || !hub.session()) return;
-    jBusy = true; try{ J = await hub.api('jobs'); jAt = Date.now(); rerender(); }catch(e){} finally{ jBusy = false; }
+    jBusy = true; try{ J = await hub.api('jobs' + (window.VIEWAS && VIEWAS.id ? '?as=' + encodeURIComponent(VIEWAS.id) : '')); jAt = Date.now(); rerender(); }catch(e){} finally{ jBusy = false; }
   }
   async function loadCal(force){
     if(cBusy || (!force && C && Date.now() - cAt < 60000) || !window.hub || !hub.session()) return;

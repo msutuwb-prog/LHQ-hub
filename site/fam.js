@@ -8,7 +8,7 @@
   const nk = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const ph = s => String(s || '').replace(/\D/g, '').slice(-9);   // the last 9 digits: 0999 123 456 and +265 999 123 456 match
   const amt = v => +String(v || 0).replace(/[^\d.]/g, '') || 0;
-  const M = n => { n = Math.round(+n || 0); return n >= 1e6 ? (Math.round(n / 1e5) / 10) + 'm' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); };
+  const M = n => { n = Math.round(+n || 0); return n >= 1e6 ? (Math.round(n / 1e5) / 10) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); };
   const first = n => String(n || '').split(' ')[0], last = n => String(n || '').trim().split(' ').slice(-1)[0];
   const toast = m => window.hubToast ? hubToast(m) : alert(m);
   const me = () => { try{ return (hub.session() || {}).me || {}; }catch(e){ return {}; } };

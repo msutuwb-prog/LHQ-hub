@@ -105,7 +105,7 @@ window.TUT = (function(){
     if(loading) return loading;
     loading = (async () => {
       await flush();
-      try{ const j = await hub.api('tutor'); if(window.SYLUI && j.syl) SYLUI.apply(j.syl); if(window.PROF) PROF.setPref(((j.prof || {}).me || {}).pref || ''); data = {prof: j.prof || {}, sprof: j.sprof || {}, cards: j.cards || [], entries: j.entries || [], classes: j.classes || [], reports: j.reports || [], avail: j.avail || [], acks: j.acks || {}, gone: j.gone || [], ackFrom: j.ackFrom || 0, calLink: j.calLink || '', makeups: j.makeups || [], reqs: j.reqs || {}, clashes: j.clashes || [], says: j.says || null, sradone: j.sradone || {}, notices: j.notices || [], exam: j.exam || null, kpiOn: !!j.kpiOn, sx: j.sx || {}, tsee: !!j.tsee, asks: j.asks || [], obj: j.obj || { L: {}}, fu: j.fu || [], tt: j.tt || null, at: Date.now()}; write(CK, data); ttUse(); err = ''; }
+      try{ const j = await hub.api('tutor' + (window.VIEWAS && VIEWAS.id ? '?as=' + encodeURIComponent(VIEWAS.id) : '')); if(window.SYLUI && j.syl) SYLUI.apply(j.syl); if(window.PROF) PROF.setPref(((j.prof || {}).me || {}).pref || ''); data = {prof: j.prof || {}, sprof: j.sprof || {}, cards: j.cards || [], entries: j.entries || [], classes: j.classes || [], reports: j.reports || [], avail: j.avail || [], acks: j.acks || {}, gone: j.gone || [], ackFrom: j.ackFrom || 0, calLink: j.calLink || '', makeups: j.makeups || [], reqs: j.reqs || {}, clashes: j.clashes || [], says: j.says || null, sradone: j.sradone || {}, notices: j.notices || [], exam: j.exam || null, kpiOn: !!j.kpiOn, sx: j.sx || {}, tsee: !!j.tsee, asks: j.asks || [], obj: j.obj || { L: {}}, fu: j.fu || [], tt: j.tt || null, at: Date.now()}; write(CK, data); ttUse(); err = ''; }
       catch(e){ err = navigator.onLine ? e.message : 'offline'; }
       loading = null; if(!form) render();
     })();
@@ -301,7 +301,7 @@ window.TUT = (function(){
   /* ---------- pages ---------- */
   let form = null, editing = null, wform = null, mform = null, rform = null, aform = null;
   /* ---------- the tutor's schedule: new or changed cards, the calendar, unavailable times, the phone link ---------- */
-  const myName = () => { try{ return (hub.session().me || {}).name || ''; }catch(e){ return ''; } };
+  const myName = () => { try{ return (window.VIEWAS || hub.session().me || {}).name || ''; }catch(e){ return ''; } };   // the tutor being viewed, in See their view
   const DN = {Mo:'Mon',Tu:'Tue',We:'Wed',Th:'Thu',Fr:'Fri',Sa:'Sat',Su:'Sun'}, DORDER = ['Mo','Tu','We','Th','Fr','Sa','Su'];
   /* cards new to this tutor, cards whose lines for them changed, and cards they were taken off */
   function notices(){
