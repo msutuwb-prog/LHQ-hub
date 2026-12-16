@@ -167,7 +167,7 @@ window.SX = (function(){
     css(); const t = T(), r = range(k, hPer, t), A = habitRows(k, r.a, r.b), B = habitRows(k, r.pa, r.pb); lastH = {A, r};
     const pc = o => o.n ? Math.round(o.k / o.n * 100) : null;
     const name = lhqFirst(k.name);
-    const SK = k.streak, stk = SK ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px"><div class="card pad" style="margin:0"><small style="color:var(--muted)">Review streak</small><b style="display:block;font-size:24px">🔥 ${SK.run}</b><small style="color:var(--muted)">reviews on their day · best ${SK.best}</small></div><div class="card pad" style="margin:0"><small style="color:var(--muted)">Weekly streak</small><b style="display:block;font-size:24px">${SK.weeks} week${SK.weeks === 1 ? '' : 's'}</b><small style="color:var(--muted)">every review on its day · best ${SK.wbest}</small></div></div>
+    const SK = k.streak, stk = SK ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px"><div class="card pad" style="margin:0"><small style="color:var(--muted)">Review streak</small><b style="display:block;font-size:24px">${ICX('flame', 22)} ${SK.run}</b><small style="color:var(--muted)">reviews on their day · best ${SK.best}</small></div><div class="card pad" style="margin:0"><small style="color:var(--muted)">Weekly streak</small><b style="display:block;font-size:24px">${SK.weeks} week${SK.weeks === 1 ? '' : 's'}</b><small style="color:var(--muted)">every review on its day · best ${SK.wbest}</small></div></div>
       <div class="card pad"><div class="cap">Last 12 weeks</div><div style="display:flex;gap:4px;margin:8px 0 6px">${(SK.last12 || []).map(c => `<i title="${c === 'y' ? 'every review on its day' : c === 'n' ? 'one missed or late' : 'nothing due'}" style="flex:1;height:22px;border-radius:6px;${c === 'y' ? 'background:#12b76a' : c === 'n' ? 'background:#ef4444' : 'background:repeating-linear-gradient(45deg,var(--line2),var(--line2) 4px,transparent 4px,transparent 8px)'}"></i>`).join('')}</div><p class="note" style="margin:0">Green: every review on its day · red: one missed or late · striped: nothing due, paused</p>
       <div class="cap" style="margin-top:12px">Milestones</div><div style="display:flex;gap:6px;flex-wrap:wrap">${[5, 10, 25, 50].map(n => `<span class="tag${(SK.ms || []).some(m => m.n === n) ? ' am' : ''}">${n} reviews</span>`).join('')}</div></div>` : '';
     return `<a class="crumb" href="#me/progress">‹ ${isParent() ? esc(name) + '’s progress' : 'My progress'}</a><div class="ph"><div class="tt"><h1>Habits</h1><p>${esc(name)} · ${esc(r.l)} · against ${esc(r.pl)}</p></div></div>
@@ -189,7 +189,7 @@ window.SX = (function(){
     const top = t => (mins(t) / 60 - H0) * PX;
     return `<a class="crumb" href="#me/calendar/${d.slice(0, 7)}/${d}">‹ Calendar</a><div class="ph"><div class="tt"><h1>${dl(d)}</h1><p>Day</p></div><div class="acts"><a class="btn sm" href="#me/day/${add(d, -1)}">‹</a><a class="btn sm" href="#me/day/${add(d, 1)}">›</a></div></div>
       <div class="sx-day" style="height:${(H1 - H0) * PX + 8}px">${Array.from({length: H1 - H0}, (_, i) => `<div class="hr" style="top:${i * PX + 4}px">${String(H0 + i).padStart(2, '0')}:00</div>`).join('')}
-        ${all.filter(x => mins(x.s) != null).map(x => `<${x.b ? 'button' : 'div'} class="sx-blk ${x.l ? 'l' : x.b.type === 'study' || x.b.type === 'rev' ? 's' : 'o'}" ${x.b ? `data-sxblk="${esc(x.b.id)}"` : ''} style="top:${top(x.s) + 4}px;height:${Math.max(22, (mins(x.e) - mins(x.s)) / 60 * PX - 2)}px"><b>${esc(x.n)}${x.l ? ' 🔒' : ''}</b>${x.s}–${x.e}${x.sub ? ' · ' + esc(x.sub) : ''}</${x.b ? 'button' : 'div'}>`).join('')}</div>
+        ${all.filter(x => mins(x.s) != null).map(x => `<${x.b ? 'button' : 'div'} class="sx-blk ${x.l ? 'l' : x.b.type === 'study' || x.b.type === 'rev' ? 's' : 'o'}" ${x.b ? `data-sxblk="${esc(x.b.id)}"` : ''} style="top:${top(x.s) + 4}px;height:${Math.max(22, (mins(x.e) - mins(x.s)) / 60 * PX - 2)}px"><b>${esc(x.n)}${x.l ? ' ' + ICX('lock', 11) : ''}</b>${x.s}–${x.e}${x.sub ? ' · ' + esc(x.sub) : ''}</${x.b ? 'button' : 'div'}>`).join('')}</div>
       ${past.length ? `<p class="note">${past.map(x => esc(x.n)).join(', ')} · logged</p>` : ''}
       ${isParent() ? '' : `<button class="btn n full" data-sxblk="new:${d}">+ Block</button><p class="note" style="margin-top:8px">Private: others see the weekly study total only.</p>`}`;
   }
@@ -219,9 +219,9 @@ window.SX = (function(){
     css(); if(!remS){ hub.api('push').then(r => { remS = r || {}; render(); }).catch(() => { remS = {}; render(); }); return '<p class="empty">Loading…</p>'; }
     const rem = ((remS.prefs || {}).rem) || {sra: 7, block: 1};
     return `<a class="crumb" href="#me/more">‹ More</a><div class="ph"><div class="tt"><h1>Reminders</h1><p>Times can change</p></div></div>
-      <div class="card"><div class="it"><span class="t"><b>SRA days 🔒</b><small>Set by LHQ: always on</small></span><select class="in" id="sxRemS" style="width:110px">${Array.from({length: 17}, (_, i) => i + 5).map(h => `<option value="${h}" ${+rem.sra === h ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select></div>
+      <div class="card"><div class="it"><span class="t"><b>SRA days ${ICX('lock', 13)}</b><small>Set by LHQ: always on</small></span><select class="in" id="sxRemS" style="width:110px">${Array.from({length: 17}, (_, i) => i + 5).map(h => `<option value="${h}" ${+rem.sra === h ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select></div>
         <div class="it"><span class="t"><b>Study blocks</b><small>At the start of each block</small></span><button class="btn sm ${rem.block === 'off' ? '' : 'n'}" id="sxRemB">${rem.block === 'off' ? 'Off' : 'On'}</button></div>
-        <div class="it"><span class="t"><b>Hand-in days 🔒</b><small>With the morning SRAs</small></span></div></div>
+        <div class="it"><span class="t"><b>Hand-in days ${ICX('lock', 13)}</b><small>With the morning SRAs</small></span></div></div>
       <div class="card"><a class="it" href="#me/sounds"><span class="t"><b>Sounds</b><small>A different one for each kind, while LHQ Hub is open</small></span><span class="chev">›</span></a></div>
       <p class="note">Quiet hours and the rest: <a href="#set/notifications">Notifications</a>. iPhone: install the Hub first.</p>`;
   }
@@ -234,8 +234,8 @@ window.SX = (function(){
       <div class="h2">With your tutors</div><div class="card">
         ${!(window.FAM && (FAM.has('focus') || FAM.has('plan'))) ? '' : X.tsee ? `<div class="it"><span class="t"><b>Focus and study totals</b><small>This week's focus time and study planned</small></span>${swb(!X.hide, 'tot')}</div>` : `<div class="it"><span class="t"><b>Focus and study totals</b><small>Off at LHQ</small></span><span class="note">Off</span></div>`}
         <a class="it" href="${window.FAM && FAM.has('plan') ? '#me/week' : '#me/calendar'}"><span class="t"><b>Your dates and busy times</b><small>You choose for each one when you add it</small></span><span class="chev">›</span></a>
-        <div class="it"><span class="t"><b>Study blocks</b><small>Names and times</small></span><span class="note">🔒 private</span></div></div>
-      <div class="h2">Always shared 🔒</div><div class="card">${['Sessions and attendance','Reviews and marks','Assessments','Effort: attendance, reviews on time, reports'].map(a => `<div class="it"><span class="t">${a}</span><span>🔒</span></div>`).join('')}</div>`;
+        <div class="it"><span class="t"><b>Study blocks</b><small>Names and times</small></span><span class="note">${ICX('lock', 12)} private</span></div></div>
+      <div class="h2">Always shared ${ICX('lock', 12)}</div><div class="card">${['Sessions and attendance','Reviews and marks','Assessments','Effort: attendance, reviews on time, reports'].map(a => `<div class="it"><span class="t">${a}</span><span>${ICX('lock', 14)}</span></div>`).join('')}</div>`;
   }
   /* ---------- the bar: Home, Practice, two of their choice, More ---------- */
   const CHOICE = [['mcal','Calendar','index.html#me/calendar'],['mprog','Progress','index.html#me/progress'],['mfocus','Focus','index.html#me/focus'],['mrep','Report','index.html#me/report']];
@@ -245,9 +245,9 @@ window.SX = (function(){
   function barPage(){
     css(); const P = barPicks();
     return `<a class="crumb" href="#me/more">‹ More</a><div class="ph"><div class="tt"><h1>Edit the bar</h1><p>Choose two</p></div></div>
-      <div class="sx-bar"><div class="lk">Home 🔒</div><div class="lk">Practice 🔒</div>${P.map(p => `<div class="on">${CHOICE.find(c => c[0] === p)[1]}</div>`).join('')}<div class="lk">More 🔒</div></div>
+      <div class="sx-bar"><div class="lk">Home ${ICX('lock', 12)}</div><div class="lk">Practice ${ICX('lock', 12)}</div>${P.map(p => `<div class="on">${CHOICE.find(c => c[0] === p)[1]}</div>`).join('')}<div class="lk">More ${ICX('lock', 12)}</div></div>
       <div class="card">${CHOICE.filter(c => c[0] !== 'mfocus' || isFull()).map(([id, l]) => `<button class="it" style="width:100%" data-sxbar="${id}"><span class="f-mk ${P.includes(id) ? 'ok' : ''}">${P.includes(id) ? '✓' : ''}</span><span class="t"><b>${l}</b></span></button>`).join('')}</div>
-      <div class="h2">Set by LHQ</div><div class="card">${['Today on Home','Home, Practice and More on the bar','Review, hand-in and report reminders on','Sessions, reviews and marks shared with LHQ'].map(a => `<div class="it"><span>🔒</span><span class="t">${a}</span></div>`).join('')}</div>`;
+      <div class="h2">Set by LHQ</div><div class="card">${['Today on Home','Home, Practice and More on the bar','Review, hand-in and report reminders on','Sessions, reviews and marks shared with LHQ'].map(a => `<div class="it"><span>${ICX('lock', 14)}</span><span class="t">${a}</span></div>`).join('')}</div>`;
   }
 
   /* ---------- taps ---------- */

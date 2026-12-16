@@ -182,7 +182,7 @@ window.PROF = (function(){
     const fill = [!!s.dob && !!s.phone].concat(parts.map(([k, v]) => v != null ? v : done(P, k))), n = fill.filter(Boolean).length;
     const a = k => may ? `data-psec="s:${e(s.key)}|${k}|lhq" data-pname="${e(s.name)}"` : 'disabled';
     const pid = 's:' + s.key;
-    return `<div class="pf-me">${avatar(pid, s.name, 56)}<div><b>${e(s.name)}</b>${ageTxt(s.dob)}${may ? `<span class="pf-pb"><button type="button" class="btn sm" data-picadd="${e(pid)}">Photo</button>${hasPic(pid) ? `<button type="button" class="btn sm" data-picdel="${e(pid)}">Remove</button>` : ''}</span>` : ''}</div></div><div class="pf-t3"><div><span>Birthday</span><b>${nb ? dayMon(nb.on) : '–'}</b><small>${nb ? (nb.in === 0 ? `turns ${nb.age} today 🎂` : `turns ${nb.age} · in ${nb.in} day${nb.in === 1 ? '' : 's'}`) : 'add the date of birth'}</small></div>
+    return `<div class="pf-me">${avatar(pid, s.name, 56)}<div><b>${e(s.name)}</b>${ageTxt(s.dob)}${may ? `<span class="pf-pb"><button type="button" class="btn sm" data-picadd="${e(pid)}">Photo</button>${hasPic(pid) ? `<button type="button" class="btn sm" data-picdel="${e(pid)}">Remove</button>` : ''}</span>` : ''}</div></div><div class="pf-t3"><div><span>Birthday</span><b>${nb ? dayMon(nb.on) : '–'}</b><small>${nb ? (nb.in === 0 ? `turns ${nb.age} today ${ICX('cake', 13)}` : `turns ${nb.age} · in ${nb.in} day${nb.in === 1 ? '' : 's'}`) : 'add the date of birth'}</small></div>
       <a href="#student/${encodeURIComponent(s.key)}/marks"><span>Targets</span><b>›</b><small>exams and marks</small></a>
       <div><span>Profile</span><b>${n}/${fill.length}</b><small>${n === fill.length ? 'complete ✓' : (fill.length - n) + ' to finish'}</small></div></div>
     <div class="card">
@@ -263,7 +263,7 @@ window.PROF = (function(){
       ${L('weak', 'Topics I\'m less confident with', done(P, 'weak') ? `${(P.weak.L || []).length} topic${(P.weak.L || []).length === 1 ? '' : 's'} · only LHQ sees this` : notAdded('only LHQ sees this'))}
       ${L('quals', 'Qualifications', e(qualText(P.quals)) || notAdded('LHQ checks them'))}
       ${L('bday', 'Birthday', P.bday && P.bday.off ? 'Not announced' : nb ? 'Staff and your students see it on the day' : 'Add your date of birth in Details')}</div>
-      <div class="h2">Placement and pay <span class="lock">🔒 Set by LHQ</span></div><div class="card pad">${placeText(P.place) ? `<dl class="kv"><dt>Placement</dt><dd>${e(PLACE[P.place.type] || '–')}${P.place.from ? ' · from ' + dayMon(P.place.from) : ''}</dd>${P.place.inp ? `<dt>In person</dt><dd>MWK ${money(P.place.inp)} a session</dd>` : ''}${P.place.onl ? `<dt>Online</dt><dd>MWK ${money(P.place.onl)} a session</dd>` : ''}${P.place.cap ? `<dt>Monthly cap</dt><dd>MWK ${money(P.place.cap)}</dd>` : ''}</dl>` : '<p class="empty" style="margin:0">Not set yet.</p>'}</div>`;
+      <div class="h2">Placement and pay <span class="lock">${ICX('lock', 12)} Set by LHQ</span></div><div class="card pad">${placeText(P.place) ? `<dl class="kv"><dt>Placement</dt><dd>${e(PLACE[P.place.type] || '–')}${P.place.from ? ' · from ' + dayMon(P.place.from) : ''}</dd>${P.place.inp ? `<dt>In person</dt><dd>MWK ${money(P.place.inp)} a session</dd>` : ''}${P.place.onl ? `<dt>Online</dt><dd>MWK ${money(P.place.onl)} a session</dd>` : ''}${P.place.cap ? `<dt>Monthly cap</dt><dd>MWK ${money(P.place.cap)}</dd>` : ''}</dl>` : '<p class="empty" style="margin:0">Not set yet.</p>'}</div>`;
   }
 
   /* ---------- the Director's tutor profile ---------- */
@@ -278,7 +278,7 @@ window.PROF = (function(){
     const q = P.quals || {}, qOk = (q.L || []).length && (q.L || []).every(x => x.ok) && CHK.every(([k]) => (q.chk || {})[k]);
     return `${crumb('#tutors', 'Tutors')}${codeWaiting(name) ? `<div class="card pad" style="border-left:3px solid var(--gold,#f4b223)"><b>Setup code ready</b><p class="note" style="margin:4px 0 10px">Fill in LHQ's part below, or get the code now.</p><button type="button" class="btn n sm" data-showcode="${e(name)}">Get the setup code</button></div>` : ''}<div class="pf-hd">${avatar(id, name, 56)}<div><h1>${e(name)}</h1>${ageTxt(P.det && P.det.dob)}<p>${e(lst([placeText(P.place) ? PLACE[P.place.type] + (P.place.from ? ' since ' + dayMon(P.place.from) : '') : '', subsText(P.subs)])) || 'Tutor'}</p>${may ? `<span class="pf-pb"><button type="button" class="btn sm" data-picadd="${e(id)}">Photo</button>${hasPic(id) ? `<button type="button" class="btn sm" data-picdel="${e(id)}">Remove</button>` : ''}</span>` : ''}</div></div>
       <div class="pf-t3"><a href="#tutors/${encodeURIComponent(name)}"><span>Students</span><b>${tutorStudents(name)}</b><small>on current cards ›</small></a>
-        <div><span>Birthday</span><b>${nb ? dayMon(nb.on) : '–'}</b><small>${nb ? (nb.in === 0 ? 'today 🎂' : 'in ' + nb.in + ' day' + (nb.in === 1 ? '' : 's')) : 'not added'}</small></div>
+        <div><span>Birthday</span><b>${nb ? dayMon(nb.on) : '–'}</b><small>${nb ? (nb.in === 0 ? 'today ' + ICX('cake', 13) : 'in ' + nb.in + ' day' + (nb.in === 1 ? '' : 's')) : 'not added'}</small></div>
         <div><span>Profile</span><b>${n}/${parts.length}</b><small>${n === parts.length ? 'complete ✓' : parts.length - n + ' to finish'}</small></div></div>
       <div class="card">
         ${row(a('who'), 'Name and title', done(P, 'who') && whoText(P.who, name) ? e(whoText(P.who, name)) + ' · what students see' : notAdded('LHQ') + ' · families see the full name', done(P, 'who') && !!(P.who.title || P.who.addr))}
@@ -320,7 +320,7 @@ window.PROF = (function(){
     if(!B || !B.opt.strip || hidden()) return '';
     const L = B.week.filter(x => x.in === 0 && !x.me); if(!L.length) return '';
     const one = L.length === 1 ? L[0] : null;
-    return `<div class="pf-strip" id="pfStrip"><span>🎂</span><span class="t">${one ? `${e(one.kind === 'student' && meP().role === 'tutor' ? firstN(one.name) : one.name)}'s birthday today${one.rel ? ' · ' + e(one.rel) : ''}` : `${L.length} birthdays today: ${e(L.map(x => firstN(x.name)).join(', '))}`}</span>
+    return `<div class="pf-strip" id="pfStrip"><span style="display:flex">${ICX('cake', 20)}</span><span class="t">${one ? `${e(one.kind === 'student' && meP().role === 'tutor' ? firstN(one.name) : one.name)}'s birthday today${one.rel ? ' · ' + e(one.rel) : ''}` : `${L.length} birthdays today: ${e(L.map(x => firstN(x.name)).join(', '))}`}</span>
       ${B.canWish ? `<button type="button" data-bwish="${one ? e(one.id) : ''}">Wish ›</button>` : ''}<button type="button" data-bhide aria-label="Hide for today">✕</button></div>`;
   }
   function weekCard(){
@@ -332,13 +332,13 @@ window.PROF = (function(){
   function hero(){
     if(!B || !B.mine) return '';
     const W = B.mine;
-    return `<div class="pf-hero"><div class="c">🎂</div><b>Happy birthday, ${e(firstN(meP().name))}!</b><small>From everyone at LHQ</small></div>
+    return `<div class="pf-hero"><div class="c">${ICX('cake', 40)}</div><b>Happy birthday, ${e(firstN(meP().name))}!</b><small>From everyone at LHQ</small></div>
       ${W.length ? `<div class="h2">Wishes <em>${W.length}</em></div><div class="card">${W.map(w => `<div class="it" style="align-items:flex-start"><span class="av sm">${e(inits(w.by))}</span><span class="t"><b>${e(w.by)} <small style="display:inline;color:var(--muted);font-weight:600">· ${e(w.role)}</small></b><small style="color:var(--ink);font-size:13.5px">${e(w.t)}</small></span></div>`).join('')}</div>` : ''}`;
   }
   function wishSheet(id){
     const L = B ? B.week.filter(x => x.in === 0 && !x.me) : []; const x = L.find(y => y.id === id) || (L.length === 1 ? L[0] : null);
     if(!x){ openSheet(`<div class="hx"><h3>Who to wish?</h3><button class="ib" data-close>✕</button></div><div class="card">${L.map(y => `<button type="button" class="it" data-bwish="${e(y.id)}"><span class="t"><b>${e(y.name)}</b><small>${e(y.rel || (y.kind === 'student' ? 'Student' : y.kind === 'tutor' ? 'Tutor' : 'LHQ'))}</small></span><span class="chev">›</span></button>`).join('')}</div>`); return; }
-    const f = firstN(x.name), P = [`Happy birthday, ${f}! 🎉`, 'Have a great day!', `Enjoy your day, ${f}!`];
+    const f = firstN(x.name), P = [`Happy birthday, ${f}!`, 'Have a great day!', `Enjoy your day, ${f}!`];
     openSheet(`<div class="hx"><h3>Wish ${e(f)} a happy birthday</h3><button class="ib" data-close>✕</button></div><p class="sp">${e(x.name)} sees it on their Home today.</p>
       <div class="chips">${P.map((p, i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-bpre>${e(p)}</button>`).join('')}</div>
       <label class="f"><span>Or write your own</span><input class="in" id="bwT" maxlength="200"></label>
@@ -347,7 +347,7 @@ window.PROF = (function(){
     sh.querySelectorAll('[data-bpre]').forEach(b => b.onclick = () => { sh.querySelectorAll('[data-bpre]').forEach(y => y.classList.toggle('on', y === b)); document.getElementById('bwT').value = ''; });
     document.getElementById('bwGo').onclick = async () => { const own = document.getElementById('bwT').value.trim(), pre = sh.querySelector('[data-bpre].on'), t = own || (pre ? pre.textContent : '');
       if(!t){ toast('Write a wish'); return; }
-      try{ await hub.api('wish', {method:'POST', body: JSON.stringify({id: x.id, t})}); B = null; closeSheet(); toast(`Sent to ${f} 🎉`); after(); }catch(err){ toast(err.message); } };
+      try{ await hub.api('wish', {method:'POST', body: JSON.stringify({id: x.id, t})}); B = null; closeSheet(); toast(`Sent to ${f}`); after(); }catch(err){ toast(err.message); } };
   }
   /* after every page: the strip at the top; Home gets "Birthdays this week" (staff and tutors) or the birthday person's own card */
   function after(){

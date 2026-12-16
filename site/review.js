@@ -105,7 +105,7 @@ window.REV = (function(){
   /* ---------- the weekly reflection: private ---------- */
   function reflect(k, wk){
     wk = monOf(/^\d{4}-\d{2}-\d{2}$/.test(wk || '') ? wk : T()); const R0 = ((k.sx || {}).refl || {}), cur = R0[wk] || {}, earlier = Object.keys(R0).filter(x => x < wk).sort().reverse().slice(0, 8);
-    return `<a class="crumb" href="#me/review/week/${wk}">‹ Review</a><div class="ph"><div class="tt"><h1>Weekly reflection</h1><p>${dl(wk)} – ${dl(add(wk, 6))} · private 🔒</p></div></div>
+    return `<a class="crumb" href="#me/review/week/${wk}">‹ Review</a><div class="ph"><div class="tt"><h1>Weekly reflection</h1><p>${dl(wk)} – ${dl(add(wk, 6))} · private ${ICX('lock', 13)}</p></div></div>
       <label class="f"><span>What went well?</span><textarea class="in" id="rfA" rows="3">${esc(cur.a || '')}</textarea></label>
       <label class="f"><span>What will you change?</span><textarea class="in" id="rfB" rows="3">${esc(cur.b || '')}</textarea></label>
       <button class="btn n full" data-rfsave="${wk}">Save</button>

@@ -57,7 +57,7 @@ const money = n => 'MWK ' + Math.round(n || 0).toLocaleString('en-US');
 function oneShow(j){
   const locked = window.LIVE && j.using === 'db';
   ['oneCopy', 'oneUse', 'oneBack'].forEach(id => { const b = $(id); if(b) b.style.display = locked ? 'none' : ''; });
-  if(locked && !$('oneLock')) $('oneStatus').insertAdjacentHTML('afterend', '<p class="note" id="oneLock" style="margin:10px 0 0">🔒 Locked. The live Hub stays on this database; the switch is off so it can\'t be flipped by accident.</p>');
+  if(locked && !$('oneLock')) $('oneStatus').insertAdjacentHTML('afterend', '<p class="note" id="oneLock" style="margin:10px 0 0">Locked. The live Hub stays on this database; the switch is off so it can\'t be flipped by accident.</p>');
   const T = j.totals || {blobs:{}, db:{}}, types = [...new Set(Object.keys(T.blobs).concat(Object.keys(T.db)))].sort();
   $('oneStatus').innerHTML = `<div class="row"><span>The Hub uses</span><b>${j.using === 'db' ? st('ok', 'This database') : 'The old storage (Netlify Blobs)'}</b></div>
     <div class="row"><span>Old storage</span><b>${j.blobs.all} items · ${j.blobs.docs} documents</b></div>

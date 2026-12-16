@@ -293,6 +293,7 @@ table.says td.lo{color:var(--am);font-weight:800}table.says tr.all td{color:var(
 .one .it .t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .one .it{padding:10px 0}
 /* Students: a table on wide screens */
+@media (min-width:900px){#main .card > .btn.full,#main .card.pad > .btn.full,#main > .btn.full{width:fit-content;min-width:240px;max-width:420px;margin-left:auto;margin-right:auto}}
 /* Students overview (Mockups 57, 57b) */
 .sl-bar0{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.sl-bar0 .btn.sm{margin:0}
 .sl-bar0 .in.sl-q{flex:1 1 220px;min-width:0;max-width:360px;width:auto}.sl-bar0 select.in.sl-sel{width:auto;flex:0 1 auto;max-width:100%;min-width:0;padding-right:34px}.sl-lab{font-size:12.5px;font-weight:700;color:var(--muted)}
@@ -2144,7 +2145,7 @@ function setWrap(id, person, sub){
         return `<button type="button" class="g g-f${op ? ' op' : ''}" data-sfold="${esc(g)}"><span>${g}</span><span class="gch">${op ? '▾' : '▸'}</span></button><div class="g-b"${op ? '' : ' hidden'}>${vis.map(([k, i, l]) => `<a class="${onId === k ? 'on' : ''}" href="${k.endsWith('.html') ? k : '#set/' + k}" data-sk="${esc((l + ' ' + (SKW[k] || '')).toLowerCase())}">${sic(k, i)}${l}</a>`).join('')}</div>`; }).join('');
   const page = grp ? `<h2 class="sec-h">${grp[0]}</h2>${setList(grp[1].map(x => x[0]))}` : id ? (person ? personPage(person, sub) : S[id]()) : '<h2 class="sec-h">Settings</h2><p class="sec-p">Choose a section.</p>';
   return `${id ? '' : `<div class="ph"><div class="tt"><h1>Settings</h1><p>${esc(me().name || '')} · ${roleText(me())}</p></div></div>`}
-  <div class="sw ${id ? 'page' : 'index'}"><nav class="snav">${navH}</nav><div class="spage">${id ? crumb(person ? '#set/people' : '#settings', person ? 'People & access' : 'Settings', person ? 'person/' : 'set/' + id) : ''}${page}</div></div>`;
+  <div class="sw ${id ? 'page' : 'index'}"><nav class="snav">${navH}</nav><div class="spage">${id && !(person && sub) ? crumb(person ? '#set/people' : '#settings', person ? 'People & access' : 'Settings', person ? 'person/' : 'set/' + id) : ''}${page}</div></div>`;
 }
 const S = {};
 const settingsKV = () => withDefaults(store.get('lhq_settings', {}));
@@ -2426,14 +2427,14 @@ function roleCard(p){
 }
 function accessPage(p){
   const D = roleDef(p), P = p.perms || [], diff = roleDiff(p), lab = roleText(Object.assign({}, p, {tutor: false}));
-  return `<a class="crumb" href="#person/${esc(p.id)}">‹ ${esc(p.name)}</a><h2 class="sec-h">What ${esc(first(p.name))} can do</h2><p class="sec-p">${esc(lab)} access${diff.length ? ` · ${diff.length} change${diff.length === 1 ? '' : 's'}` : ''}</p>
+  return `<a class="crumb" href="#person/${esc(p.id)}">${ic('back',16,2.2)} ${esc(p.name)}</a><h2 class="sec-h">What ${esc(first(p.name))} can do</h2><p class="sec-p">${esc(lab)} access${diff.length ? ` · ${diff.length} change${diff.length === 1 ? '' : 's'}` : ''}</p>
     <div class="card pad">${PERMS.map(([g, list]) => `<div class="cap" style="font-size:10.5px;margin-top:16px">${g}</div>${list.map(([k, l, sub]) => `<div class="toggle"><div class="t"><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}${diff.includes(k) ? `<small style="color:var(--am);font-weight:800">Changed from the role</small>` : ''}</div><button class="sw-t ${P.includes(k) ? 'on' : ''}" data-perm="${k}" role="switch" aria-checked="${P.includes(k)}" aria-label="${l}"></button></div>`).join('')}`).join('')}
     ${diff.length ? `<button class="btn full" id="permReset" style="margin-top:14px">Put back the ${esc(lab)} access</button>` : ''}
     <div class="cap" style="margin-top:18px">Only you, as Director</div>${DIRECTOR_ONLY.map(x => `<div class="lock">${ic('key',16)}${x}</div>`).join('')}</div>`;
 }
 function personPage(id, sub){
   const p = HD.people().find(x => x.id === id), D0 = isDir();
-  if(!p) return '<p class="empty">Loading…</p>';
+  if(!p) return HD.people().length ? '<p class="empty">This person isn\'t in the Hub any more.</p>' : '<p class="empty">Loading…</p>';
   if(sub === 'access' && D0 && p.role === 'admin') return accessPage(p);
   const acts = saved.flatMap(d => (d.log || []).filter(a => a.by === p.name).map(a => ({...a, d}))).sort((a, b) => b.at - a.at).slice(0, 8);
   if(D0 && p.role !== 'director') setTimeout(() => { const b = document.getElementById('hwPerson'); if(b && window.HELPUI && HELPUI.personCard) HELPUI.personCard(b.dataset.pid, b); }, 0);

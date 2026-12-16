@@ -76,7 +76,7 @@ window.SPLAN = (function(){
     d = /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : T();
     const S = sessionsOn(k, d), B = blocksOn(k, d), D = datesOn(k, d), due = sraDue(k, d), late = sraLate(k, d), soon = assessSoon(k, d), mine = !isParent();
     const pm = PM && PM.d === d ? PM.items : null;
-    const rows = S.map(x => ({t: x.s, h: rowTL(x.s, x.e, `<b>${esc(x.n)} 🔒</b><small>${esc(x.who)} · LHQ</small>`, 'l')}))
+    const rows = S.map(x => ({t: x.s, h: rowTL(x.s, x.e, `<b>${esc(x.n)} ${ICX('lock', 12)}</b><small>${esc(x.who)} · LHQ</small>`, 'l')}))
       .concat(B.map(b => { const o = overlap(k, d, b); return {t: b.s, h: rowTL(b.s, b.e, `<b>${esc(b.name || tyL(b))}</b><small>${esc(tyL(b))}${b.sub ? ' · ' + esc(b.sub) : ''}${b.busy ? ' · busy' : ''}${o ? ` · <span class="sp-red">overlaps ${esc(o.n)} ${o.s}</span>` : ''}</small>`, 'k-' + b.type + (o ? ' ov' : ''), mine ? `data-spgo="#me/blk/${b.id}/${d}"` : '')}; }))
       .concat((pm || []).filter(x => !x.blk).map(x => ({t: x.s, h: rowTL(x.s, x.e, `<b>${esc(x.label)}</b><small>${esc(x.sub || '')}${x.sub ? ' · ' : ''}suggested</small>`, 'sg', `data-sped="${pm.indexOf(x)}"`) + ''})))
       .sort((p, q) => p.t.localeCompare(q.t));
@@ -131,7 +131,7 @@ window.SPLAN = (function(){
       return head + `<div class="card">${[['Repeats', b.all ? (b.to ? 'from ' + dl(b.from) + ' to ' + dl(b.to) : 'one day') : ({once: 'once', daily: 'every day', weekdays: 'weekdays', days: (b.days || []).map(w => WD[w]).join(', ')})[b.rep]],
         ['Busy', b.busy ? 'yes · no sessions then' : 'no'], ['Shared', b.all ? ({sub: 'with that subject\'s tutor', all: 'with all your tutors', none: 'no one'})[b.sh] : b.sh === 'busy' ? 'tutors and LHQ see "Busy"' : 'no one'],
         ...(b.all ? [['Countdown on Home', b.cd ? 'yes' : 'no']] : [['Reminders', (b.rem || [0]).map(m => m ? m + ' min before' : 'at the start').join(', ')]])].map(r => `<div class="it"><span class="t">${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div>
-        ${o ? `<div class="card pad sp-ovc"><b>Overlaps ${esc(o.n)} ${o.s}–${o.e}</b><p class="note" style="margin:2px 0 0">LHQ session 🔒 · tell LHQ in Can't come if you'll miss it</p></div>` : ''}`; }
+        ${o ? `<div class="card pad sp-ovc"><b>Overlaps ${esc(o.n)} ${o.s}–${o.e}</b><p class="note" style="margin:2px 0 0">LHQ session ${ICX('lock', 12)} · tell LHQ in Can't come if you'll miss it</p></div>` : ''}`; }
     const P = autoPlan(k, d).filter(x => x.blk === b.id), dn = rd('lhq_steps', {}), key = i => d + '|' + b.id + '|' + i;
     const S = (k.sras || []);
     return head + `<div class="card">${P.map((x, i) => { const s = x.kind === 'sra' ? S.find(y => y.id === x.ref) : null;
@@ -153,7 +153,7 @@ window.SPLAN = (function(){
           ${x.B.map(b => `<i class="k-${b.type}" style="top:${Math.max(0, top(b.s))}px;height:${Math.max(4, (mins(b.e) - mins(b.s)) / 60 * PX - 1)}px"></i>`).join('')}
           ${x.S.map(s => `<i class="k-l${x.B.some(b => b.busy && mins(b.s) < mins(s.e) && mins(s.s) < mins(b.e)) ? ' ov' : ''}" style="top:${Math.max(0, top(s.s))}px;height:${Math.max(4, (mins(s.e) - mins(s.s)) / 60 * PX - 1)}px"></i>`).join('')}
           ${x.D.length ? `<em class="${x.D.some(b => b.busy) ? 'bz' : ''}">★</em>` : ''}</span></a>`).join('')}</div>
-      <div class="sp-lg"><span><i class="k-l"></i>LHQ 🔒</span><span><i class="k-study"></i>Study</span><span><i class="k-act"></i>Activity</span><span><i class="k-school"></i>School</span><span><i class="k-rest"></i>Rest</span><span>★ date</span></div>
+      <div class="sp-lg"><span><i class="k-l"></i>LHQ ${ICX('lock', 12)}</span><span><i class="k-study"></i>Study</span><span><i class="k-act"></i>Activity</span><span><i class="k-school"></i>School</span><span><i class="k-rest"></i>Rest</span><span>★ date</span></div>
       <div class="mcs sp-mcs">${[['tS', 'Study', dur(tot(b => b.type === 'study' || b.type === 'rev'))], ['tA', 'Activities', dur(tot(b => b.type === 'act'))], ['tL', 'LHQ', all.reduce((a, x) => a + x.S.length, 0)]].map(([id, l, v]) => `<button type="button" class="mc" data-spw="${id}|${mon}"><span class="l">${l}</span><span class="v">${v}<span class="mca">›</span></span></button>`).join('')}</div>
       <div style="display:flex;gap:8px"><button class="btn n" style="flex:1" data-spnew="${T() >= mon && T() <= add(mon, 6) ? T() : mon}">+ Add</button><button class="btn" style="flex:1" data-spcopy="${mon}">Copy a day</button></div>
       <button class="btn full" style="margin-top:8px" data-spsug="${mon}">Suggested week</button>`;
@@ -189,7 +189,7 @@ window.SPLAN = (function(){
     const draw = () => { const L = suggest(k, mon, kind), D = [1, 2, 3, 4, 5, 6, 0];
       openSheet(`<div class="hx"><h3>Suggested week</h3><button class="ib" data-close>✕</button></div><p class="sp">Built around your LHQ sessions · repeats from ${dl(mon)}</p>
         <div class="seg" style="display:flex;margin-bottom:10px">${[['term','School term'],['exam','Exam season'],['hol','Holiday']].map(([v, l]) => `<button style="flex:1" class="${kind === v ? 'on' : ''}" data-sgk="${v}">${l}</button>`).join('')}</div>
-        <div class="card">${D.map(w => { const S = sessionsOn(k, add(mon, (w + 6) % 7)), B = L.filter(x => x.w === w); return `<div class="it"><span class="sp-dy"><b>${WD[w]}</b></span><span class="t"><small>${S.map(s => s.s + ' ' + esc(s.n) + ' 🔒').join(' · ') || '–'}</small><b style="font-weight:700">${B.map(b => `${b.s} ${esc(b.name)} ${dur(mins(b.e) - mins(b.s))}`).join(' · ') || '–'}</b></span></div>`; }).join('')}</div>
+        <div class="card">${D.map(w => { const S = sessionsOn(k, add(mon, (w + 6) % 7)), B = L.filter(x => x.w === w); return `<div class="it"><span class="sp-dy"><b>${WD[w]}</b></span><span class="t"><small>${S.map(s => s.s + ' ' + esc(s.n) + ' ' + ICX('lock', 11)).join(' · ') || '–'}</small><b style="font-weight:700">${B.map(b => `${b.s} ${esc(b.name)} ${dur(mins(b.e) - mins(b.s))}`).join(' · ') || '–'}</b></span></div>`; }).join('')}</div>
         <button class="btn n full" data-sggo>Add these blocks</button>`);
       document.querySelectorAll('[data-sgk]').forEach(b => b.onclick = () => { kind = b.dataset.sgk; draw(); });
       document.querySelector('[data-sggo]').onclick = async () => { try{ for(const x of L) await hub.api('family', {method: 'POST', body: JSON.stringify({action: 'block', block: {name: x.name, type: x.type, s: x.s, e: x.e, rep: 'days', days: [x.w], from: mon, rem: [0], foc: x.type === 'study' ? 1 : 0}})}); closeSheet(); if(window.FAM && FAM.refresh) await FAM.refresh(); toast('Added'); render(); }catch(e){ toast(e.message); } }; };
@@ -240,7 +240,7 @@ window.SPLAN = (function(){
           <div class="it"><span class="t"><b>Busy</b><small>No sessions then</small></span>${sw(b.busy, 'busy')}</div>
           ${b.all ? `<div class="it"><span class="t"><b>Countdown on Home</b></span>${sw(b.cd, 'cd')}</div>` : `<div class="it"><span class="t"><b>Tell my tutors and LHQ</b><small>Shown as "Busy", not the name</small></span>${sw(b.busy && b.sh === 'busy', 'sh')}</div>`}</div>
         ${b.all ? `<div class="cap">Share with</div><div class="card">${[['sub', b.sub ? `Your ${esc(b.sub)} tutor` : 'That subject\'s tutor (choose a subject)'], ['all', 'All your tutors'], ['none', 'No one']].map(([v, l]) => `<div class="opt ${b.sh === v ? 'on' : ''}" data-es="${v}"><span class="rad"></span><span class="t">${l}</span></div>`).join('')}</div>` : ''}
-        ${o ? `<div class="card pad sp-ovc"><b>Overlaps ${esc(o.n)} ${o.s}–${o.e}</b><p class="note" style="margin:2px 0 0">${dl(b.from)} · LHQ session 🔒</p></div>` : ''}
+        ${o ? `<div class="card pad sp-ovc"><b>Overlaps ${esc(o.n)} ${o.s}–${o.e}</b><p class="note" style="margin:2px 0 0">${dl(b.from)} · LHQ session ${ICX('lock', 12)}</p></div>` : ''}
         <button class="btn n full" id="ebGo">Save</button>${old ? '<button class="btn rd full" id="ebDel" style="margin-top:8px">Delete</button>' : ''}`);
       const keep = () => { b.name = $('ebN').value; b.sub = $('ebS').value; if($('ebF')) b.from = $('ebF').value || b.from; if($('ebT')) b.to = $('ebT').value; if($('ebA')) b.s = $('ebA').value; if($('ebB')) b.e = $('ebB').value; if($('ebU')) b.until = $('ebU').value; };
       const on = (sel, f) => document.querySelectorAll(sel).forEach(x => x.onclick = () => { keep(); f(x); draw(); });

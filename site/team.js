@@ -89,7 +89,7 @@ if(typeof window !== 'undefined') window.TEAM = (function(){
   /* while viewing: no writes, no buttons (links still open pages) */
   document.addEventListener('click', ev => { if(!window.VIEWAS) return; const x = ev.target.closest('[data-vexit]'); if(x){ ev.preventDefault(); return exitView(); }
     const t = ev.target.closest('button, input, select, textarea, label, [data-cnew], [role=switch]'); if(t && !t.closest('#sheet .hx') && !t.matches('[data-close]')){ ev.preventDefault(); ev.stopPropagation(); toast('View only · Exit to act as yourself'); } }, true);
-  function strip(m){ if(!window.VIEWAS || !m || m.querySelector('.tm-view')) return; m.insertAdjacentHTML('afterbegin', `<div class="tm-view" data-full>👁 Viewing as ${e(window.VIEWAS.name)} · view only<button type="button" data-vexit>Exit</button></div>`); }
+  function strip(m){ if(!window.VIEWAS || !m || m.querySelector('.tm-view')) return; m.insertAdjacentHTML('afterbegin', `<div class="tm-view" data-full>${ICX('eye', 15)} Viewing as ${e(window.VIEWAS.name)} · view only<button type="button" data-vexit>Exit</button></div>`); }
 
   document.addEventListener('click', ev => { const t = ev.target.closest('[data-tmre],[data-tmview],[data-tmdl],[data-tmrem],[data-tmgive]'); if(!t || window.VIEWAS) return; const x = t.dataset;
     if(x.tmre) return openRe(x.tmre); if(x.tmview) return view(x.tmview); if(x.tmdl) return openDl(x.tmdl);

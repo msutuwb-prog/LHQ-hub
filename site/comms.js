@@ -27,7 +27,7 @@
   const BX = {};
   function box(pre, where){
     const s = BX[pre] = BX[pre] || {ty:'', where: where[0], note:''};
-    return `<div class="cm-box" data-cmbox="${pre}"><div class="cm-hd">🛠 The app <small>optional · only LHQ</small></div>
+    return `<div class="cm-box" data-cmbox="${pre}"><div class="cm-hd">${ICX('tool', 15)} The app <small>optional · only LHQ</small></div>
       <div class="chips" style="margin:0 0 8px">${TY.map(([k, l]) => `<button type="button" class="chip ${s.ty === k ? 'on' : ''}" data-cmty="${pre}|${k}">${l}</button>`).join('')}</div>
       ${s.ty ? `<label class="f" style="margin:0 0 6px"><span>Where</span><select class="in" data-cmwh="${pre}">${where.map(w => `<option ${s.where === w ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></label>
       <textarea class="in" data-cmnote="${pre}" rows="2" placeholder="What happened, or what would help" style="min-height:56px">${esc(s.note)}</textarea><p class="note" style="margin:4px 0 0">Sent with: ${esc(dev())} · Hub ${VER}</p>` : ''}</div>`;
