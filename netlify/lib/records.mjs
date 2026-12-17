@@ -38,7 +38,7 @@ export async function run(me, name, args = {}, op = null) {
     if (op) { const done = await T.one("SELECT result FROM ops WHERE op_id = $1", [String(op).slice(0, 80)]); if (done) return Object.assign({ again: true }, done.result); }
     const { out, log } = await fn(T, me, args || {});
     if (log) await T.q("INSERT INTO activity (id, actor_id, action, area, entity, entity_id, summary, data) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
-      ["ac" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), me.id, name, log.area || "teaching", log.entity || null, log.id || null, String(log.summary).slice(0, 500), JSON.stringify(log.data || {})]);
+      ["ac" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), me.id, name, log.area || "teaching", log.entity || null, log.id || null, String(log.summary).slice(0, 500), JSON.stringify(Object.assign({}, log.data || {}, me.hat ? { hat: me.hat } : {}))]);
     const rev = Number((await T.one("SELECT last_value AS v FROM lhq_rev")).v);
     const result = Object.assign({ ok: true, rev }, out || {});
     if (op) await T.q("INSERT INTO ops (op_id, person_id, name, result) VALUES ($1, $2, $3, $4)", [String(op).slice(0, 80), me.id, name, JSON.stringify(result)]);

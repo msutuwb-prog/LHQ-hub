@@ -24,6 +24,7 @@ import { advPost, bankPost, helpGet, helpPost, lscGet, lscPost, trkGet, trkPost 
 
 /* ===== Staff pay (Mockup 18): salary, allowances, commission and bonus (each switched on by the Director), staff payslips Prepared → Approved → Received =====
    lhq_spay: {cfg: {personId: {salary, allow: [{name, amt}], prob, comm: {on, from, rates: {tuition, prog, kid}, take4}, bonus: {on, from, items: [{k, label, target, amt, on}]}}}, slips: {"pid|YYYY-MM": {st, snap, by, at, aBy, aAt, sAt}}} */
+const HATS = { tc: "TC", lsc: "LSC", cc: "CC" };
 export async function spayGet(req, me) {
   const S = (await store().get("kv/lhq_spay", { type: "json" })) || {}, all = isDirector(me) || can(me, "tpay");
   if (all) return json({ cfg: S.cfg || {}, slips: S.slips || {}, people: (await peopleWhere(p => staff(p) && !isDirector(p))).map(p => ({ id: p.id, name: p.name, perms: p.perms || [] })) });
@@ -113,6 +114,8 @@ export async function handle(req, context) {
     }
     let me = await whoIs(req);
     if (!me) return fail("Please sign in again.", 401);
+    /* the Director covering a role (Mockup 64): History says "Wanangwa (as TC)" for what was done from that role's lines or workspace */
+    { const h = HATS[String(req.headers.get("x-lhq-hat") || "")]; if (h && isDirector(me)) me = Object.assign({}, me, { hat: h }); }
     /* the Business Advisor (Mockup 33): reads everything, changes nothing; comments are the one thing they send */
     if (isAdv(me) && req.method !== "GET" && !["advc", "account", "push", "fb", "signout", "help"].includes(path) && !(path === "people" && ((await req.clone().json().catch(() => ({}))).action === "list"))) return fail("Advisor view: read only.", 403);
     /* the Sandbox: the Director only; it can be seen as one of the real staff or tutors */

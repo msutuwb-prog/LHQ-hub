@@ -28,6 +28,7 @@
     if(window.VIEWAS && opts && opts.method && opts.method !== 'GET') throw new Error('View only · Exit to act as yourself');
     const s = session(), headers = {'content-type':'application/json'};
     if(s && s.token) headers.authorization = 'Bearer ' + s.token;
+    try{ const h = window.COVER && COVER.hat(); if(h) headers['x-lhq-hat'] = h; }catch(e){}   // the Director covering a role: History says "(as TC)"
     if(window.lhqSandbox && lhqSandbox()){ headers['x-lhq-sbx'] = '1'; try{ const as = JSON.parse(localStorage.getItem('lhq_sbxas') || 'null'); if(as && as.id) headers['x-lhq-as'] = as.id; }catch(e){} }
     /* a big upload (demo data, the Sandbox, a move) gets 2 minutes: on a slow connection sending it alone can take longer than 20 seconds (fixed 24 Nov) */
     const big = opts && typeof opts.body === 'string' && opts.body.length > 150000;

@@ -19,7 +19,8 @@
   /* Needs attention lines → the job they belong to */
   const JOB_OF = x => x.job === 'mu' ? 'mu' : x.g === 'disp' ? 'disp' : ['cant', 'seen', 'notutor', 'tell', 'clsent'].includes(x.g) || x.g === 'ask' || x.href === '#asks' ? 'tt'
     : ['rprep', 'rguide', 'rweek', 'rnote', 'rmiss', 'flag', 'slip', 'late2', 'pkout'].includes(x.g) ? 'trep' : x.g === 'hol' ? 'hol' : x.g === 'tcint' ? 'intake' : x.g === 'tccmp' ? 'cmp' : x.g === 'tcrev' ? 'renew' : x.g === 'mchg' ? 'mchg' : x.g === 'mask' ? 'intake' : null;
-  const owner = (set, job, hasTC) => hasTC ? (((set || {}).who || {})[job] || 'tc') : (job === 'intake' || job === 'cmp' || job === 'renew' ? 'admin' : 'admin');
+  /* no Tuition Coordinator yet: the Director covers the role (Mockup 64, 17 Dec), so the jobs keep their Who does what owner as if one existed */
+  const owner = (set, job, hasTC, cover) => hasTC || cover ? (((set || {}).who || {})[job] || 'tc') : 'admin';
   const STAGES = [['ready', 'Ready to enrol', 'BDO or admin'], ['place', 'Placement', 'tutor · within 3 days'], ['approve', 'Plan to approve', 'Coordinator'], ['quote', 'Quote and payment', 'admin'], ['first', 'First-week check', 'Coordinator · after week 1'], ['review', '4-week review', 'Coordinator']];
   /* who acts on a student-subject: falling marks while keeping the Learn & Study system → teaching; not keeping it → L&S */
   function tag(x){ const ch = x.ch, keep = x.keep;
@@ -42,15 +43,16 @@ if(typeof window !== 'undefined') window.TC = (function(){
   const tcPeople = () => (HD.people() || []).filter(p => p && p.active !== false && p.role !== 'director' && (p.perms || []).includes('tcoord') && gOn(p));   // the Director has every permission but isn't a Coordinator
   const hasTC = () => tcPeople().length > 0;
   const mayTC = () => ME().role === 'director' || (isTC() && gOn(ME()));
-  const ownerOf = job => D().owner(SET(), job, hasTC());
+  const covTC = () => !hasTC() && !!window.COVER;   // nobody holds the role: the Director covers it
+  const ownerOf = job => D().owner(SET(), job, hasTC(), covTC());
   const copied = () => (SET().who || {}).copy !== false;
   /* is this job mine? The Director sees what's theirs, and everything while "Keep me copied" is on */
   function mine(job){ const o = ownerOf(job), r = ME().role;
-    if(r === 'director') return o === 'director' || copied() || o === 'admin';
+    if(r === 'director') return o === 'director' || copied() || o === 'admin' || (o === 'tc' && covTC());
     if(isTC()) return o === 'tc';
     return o === 'admin'; }
   /* Needs attention: lines for jobs that have moved go to their new owner; a Coordinator sees only their jobs' lines */
-  function attnFilter(out){ if(!hasTC() && !isTC()) return out;
+  function attnFilter(out){ if(!hasTC() && !isTC() && !covTC()) return out;
     return out.filter(x => { const j = D().JOB_OF(x); if(!j) return !isTC() || ME().role === 'director'; return mine(j); }); }
   /* intake items are created and sent to a tutor through the server (it tells the tutor) */
   const ask = body => hub.api('place', {method: 'POST', body: JSON.stringify(Object.assign({action: 'ask'}, body))}).then(() => hub.pull());
@@ -344,11 +346,14 @@ if(typeof window !== 'undefined') window.TC = (function(){
       <p class="note">For payments, call LHQ on 0992 525 250.</p>`; }
 
   /* ---------- Settings › Who does what (Director) and Observations ---------- */
-  function whoPage(){ if(ME().role !== 'director') return '<p class="empty">Director only.</p>'; const w = SET().who || {}, tc = hasTC();
+  function whoPage(){ if(ME().role !== 'director') return '<p class="empty">Director only.</p>'; const w = SET().who || {}, tc = hasTC() || covTC(), CV = window.COVER;
+    /* the roles and who holds them (Mockup 64): nobody yet = the Director covers it */
+    const roles = CV ? `<div class="h2">Roles</div><div class="card">${CV.ROLES.map(r => { const H = CV.holders(r.k); return `<a class="it" href="#set/people">${CV.tag(r.k)}<span class="t"><b>${e(r.n)}</b><small>${H.length ? e(H.map(p => p.name).join(', ')) : e(first(ME().name)) + ' (covering)'}</small></span><span class="chev">›</span></a>`; }).join('')}</div>
+      <p class="sec-p">Give someone a role in People &amp; access: that role's lines leave your Today list and bell and go to them. With Keep me copied on you still see them, for info.</p>` : '';
     return `<h2 class="sec-h">Who does what</h2><p class="sec-p">Move a job and everything with it moves: the right to act, notifications, Needs attention, Today and Team duties.</p>
-      ${tc ? '' : `<div class="card pad" style="border-color:var(--gold)"><p style="margin:0">No Tuition Coordinator yet, so every job stays with admin as now. Give someone the Tuition Coordinator role in People &amp; access${window.GATE && GATE.stage('tcoord') === 'dir' ? ', and open the feature to them in Features' : ''}.</p></div>`}
-      <div class="card">${D().JOBS.map(([k, l, opts]) => { const cur = tc ? (w[k] || 'tc') : 'admin'; return `<div class="it" style="flex-wrap:wrap;gap:8px"><span class="t" style="flex:1 1 220px"><b style="white-space:normal">${l}</b></span><div class="chips" style="margin:0">${opts.map(o => `<button type="button" class="chip${cur === o ? ' on' : ''}" data-who="${k}|${o}"${tc ? '' : ' disabled'}>${D().WHO[o]}</button>`).join('')}</div></div>`; }).join('')}
-        <div class="it"><span class="t"><b>Keep me copied</b><small>You still see each item while a handover beds in</small></span><button type="button" class="lp-sw${w.copy !== false ? ' on' : ''}" data-whocopy role="switch" aria-checked="${w.copy !== false}" aria-label="Keep me copied"></button></div></div>`; }
+      ${roles}<div class="h2">Jobs</div>
+      <div class="card">${D().JOBS.map(([k, l, opts]) => { const cur = tc ? (w[k] || 'tc') : 'admin'; return `<div class="it" style="flex-wrap:wrap;gap:8px"><span class="t" style="flex:1 1 220px"><b style="white-space:normal">${l}</b></span><div class="chips" style="margin:0">${opts.map(o => `<button type="button" class="chip${cur === o ? ' on' : ''}" data-who="${k}|${o}"${tc ? '' : ' disabled'}>${o === 'tc' && !hasTC() ? 'TC (you)' : D().WHO[o]}</button>`).join('')}</div></div>`; }).join('')}
+        <div class="it"><span class="t"><b>Keep me copied</b><small>When someone holds a role, you still see its items, for info</small></span><button type="button" class="lp-sw${w.copy !== false ? ' on' : ''}" data-whocopy role="switch" aria-checked="${w.copy !== false}" aria-label="Keep me copied"></button></div></div>`; }
   function critPage(){ if(ME().role !== 'director') return '<p class="empty">Director only.</p>'; const C = crit();
     return `<h2 class="sec-h">Observations</h2><p class="sec-p">What you and the Tuition Coordinator score, 1 to 5, when sitting in on a session. Match your printed form. Old observations keep their scores.</p>
       <div class="card">${C.map((c, i) => `<div class="it"><input class="in" data-crit="${i}" value="${e(c)}" style="flex:1"><button class="ib" data-critdel="${i}" aria-label="Remove">✕</button></div>`).join('')}</div>

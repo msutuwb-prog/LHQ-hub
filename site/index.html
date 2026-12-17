@@ -53,6 +53,7 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script src="pgm.js"></script>
 <script src="schools.js"></script>
 <script src="nlater.js"></script>
+<script src="cover.js"></script>
 <script src="signup.js"></script>
 <script src="signupui.js"></script>
 <script>LHQ_S('attn')</script>
@@ -742,7 +743,7 @@ function bellItems0(){
   if(r === 'student' || r === 'parent') return FAM.bell();
   if(r === 'tutor') return TUT.bell();
   const att = attRows(attention(HD.students()));
-  const need = att.map(x => x.grp ? {t:`${x.items.length} ${GL[x.grp] || 'items'}`, s:'', href:'#home'} : {t:x.x.s.name, s:x.x.sub, href:x.x.href});
+  const need = att.map(x => x.grp ? {t:`${x.items.length} ${GL[x.grp] || 'items'}`, s:'', href:'#home', rt:rtOf(x.x)} : {t:x.x.s.name, s:x.x.sub, href:x.x.href, rt:rtOf(x.x)});
   const T = me().tutor && window.TUT ? TUT.bell() : {need: [], info: []};
   return {need: T.need.concat(need), info: T.info.concat((window.BELLINFO || []))};
 }
@@ -765,12 +766,16 @@ async function bellOpen(){
   const B = bellItems(), seen = +(localStorage.getItem(BELL_SEEN) || 0);
   const clr = window.NL ? NL.clearedAt() : 0, info0 = () => B.info.slice().sort((a, b) => (b.at || 0) - (a.at || 0));
   if(staffRole() && can('tutors')){ try{ const j = await hub.api('activity?from=' + encodeURIComponent(new Date(Date.now() - 3 * 864e5).toISOString())); window.BELLINFO = (j.rows || []).filter(x => x.who !== me().name).slice(0, 12).map(x => ({t:x.summary, s:x.who + ' · ' + ago(new Date(x.created_at).getTime()), at:new Date(x.created_at).getTime(), href:'#activity'})); B.info = B.info.concat(window.BELLINFO); }catch(e){} }
-  const row = (x, need) => `<a class="it" href="${esc(x.href || '#')}" data-close><span class="ico" style="color:var(${need ? '--am' : '--bl'})">${ic(need ? 'alert' : 'clock')}</span><span class="t"><b style="${!need && (x.at || 0) <= seen ? 'font-weight:600' : ''}">${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>${need && window.NL ? NL.dots(x) : '<span class="chev">›</span>'}</a>`;
+  const row = (x, need) => `<a class="it" href="${esc(x.href || '#')}" data-close${x.rt ? ` data-rhat="${x.rt}"` : ''}><span class="ico" style="color:var(${need ? '--am' : '--bl'})">${ic(need ? 'alert' : 'clock')}</span><span class="t"><b style="${!need && (x.at || 0) <= seen ? 'font-weight:600' : ''}">${x.rt && window.COVER ? COVER.tag(x.rt) : ''}${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>${need && window.NL ? NL.dots(x) : '<span class="chev">›</span>'}</a>`;
   B.info = bellItems().info; const cl = x => window.NL ? NL.isCleared(x) : false, INF = info0().filter(x => !cl(x)), OLD = info0().filter(cl);
-  openSheet(`<div class="hx"><h3>Notifications</h3><button class="ib" data-close>✕</button></div>
-    <div class="h2">Needs you <em>${B.need.length}</em></div><div class="card">${B.need.slice(0, 30).map(x => row(x, true)).join('') || '<p class="empty">Nothing. ✓</p>'}${window.NL ? NL.offLine(B.all) : ''}</div>
+  /* the Director covering roles (Mockup 64): filter the bell by role */
+  const CV = window.COVER && isDir() ? COVER.covering() : [], bf = CV.length ? COVER.bellFilter() : '', inF = x => !bf || (bf === 'd' ? !x.rt : x.rt === bf), NEED = B.need.filter(inF);
+  const pills = CV.length ? `<div class="rt-fp">${[['', 'All', B.need.length], ['d', 'Director', B.need.filter(x => !x.rt).length], ...CV.map(c => [c.k, c.s, B.need.filter(x => x.rt === c.k).length])].map(([k, l, n]) => `<button type="button" data-bellf="${k}" class="${bf === k ? 'on' : ''}">${l} ${n}</button>`).join('')}</div>` : '';
+  openSheet(`<div class="hx"><h3>Notifications</h3><button class="ib" data-close>✕</button></div>${pills}
+    <div class="h2">Needs you <em>${NEED.length}</em></div><div class="card">${NEED.slice(0, 30).map(x => row(x, true)).join('') || '<p class="empty">Nothing. ✓</p>'}${window.NL ? NL.offLine(B.all) : ''}</div>
     <div class="h2">For your info${INF.length ? '<button type="button" class="btn sm" id="bellClr">Clear all</button>' : ''}</div><div class="card">${INF.slice(0, 20).map(x => row(x, false)).join('') || '<p class="empty">Nothing new.</p>'}${OLD.length ? `<button type="button" class="it" id="bellOld"><span class="ico">${ic('box')}</span><span class="t"><b style="font-size:13.5px">Earlier</b><small>Cleared · last 30 days</small></span><span class="chev">›</span></button>` : ''}</div>`);
   if($('bellClr')) $('bellClr').onclick = () => { NL.clearInfo(INF); bellOpen(); };
+  document.querySelectorAll('[data-bellf]').forEach(b => b.onclick = () => { COVER.setBellFilter(b.dataset.bellf); bellOpen(); });
   if($('bellOld')) $('bellOld').onclick = () => earlierSheet(OLD);
   try{ localStorage.setItem(BELL_SEEN, String(Date.now())); }catch(e){}
 }
@@ -797,6 +802,8 @@ function render(){
   if(render.last !== route.page){ document.documentElement.classList.remove('flt-open'); render.last = route.page; }
   if(render.lastH !== location.hash){ document.documentElement.classList.remove('lean-open'); render.lastH = location.hash; }
   if(me().role === 'tutor' && !['teach','settings','set','exams','annview','welcome','how','ask','who'].includes(route.page)){ location.replace('#teach'); route = {page:'teach', args:[]}; }
+  /* a covered role's workspace (Mockup 64): Home is that role's Home until Back to Director */
+  if(window.COVER && COVER.wearing() && route.page === 'home' && !route.args.length){ const h = COVER.RK[COVER.wearing()].home.slice(1); location.replace('#' + h); route = {page:h, args:[]}; }
   if(window.LSC && LSC.isLSC() && !window.VIEWAS && route.page === 'home' && !route.args.length){ location.replace('#lsc'); route = {page:'lsc', args:[]}; }
   if(window.ADV && ADV.isAdv() && !window.VIEWAS && !['adv','board','plan','settings','set','annview','welcome'].includes(route.page)){ location.replace('#adv'); route = {page:'adv', args:[]}; }
   if(['student','parent'].includes(me().role) && !['me','settings','set','exams','annview','welcome','ask'].includes(route.page)){ location.replace('#me'); route = {page:'me', args:[]}; }
@@ -808,6 +815,7 @@ function render(){
   const offK = route.page === 'activity' && route.args[1] ? null : {students: 'students', student: 'students', docs: 'docs', biz: 'business', activity: 'activity'}[route.page];   // a record's own History is open to staff
   const offHtml = offK && window.MENUS && MENUS.pageOff(me(), settingsKV(), offK) ? `<div class="ph"><div class="tt"><h1>${esc(MENUS.PAGES[offK][0])}</h1></div></div><p class="empty">This page isn't part of your role. The Director sets each role's pages in Settings › Menus &amp; quick actions.</p>` : '';
   m.innerHTML = (window.GATEUI && GATEUI.blocked()) || offHtml || P[route.page](...route.args) || '';
+  if(window.COVER && COVER.wearing()) m.insertAdjacentHTML('afterbegin', COVER.bar());
   if(window.PLUSUI) PLUSUI.mount(route.page);
   if(!['new','makeups'].includes(route.page)) LHQNav.visit(pageLabel());
   bind();
@@ -1025,6 +1033,7 @@ function attention(list){
   if(window.TEAM && isDir() && (!window.GATE || GATE.on('team', me()))) TEAM.needs().forEach(({p, d}) => out.push({w:-2, s:{name:`${d.n} · ${first(p.name)}`}, href:'#team/' + p.id, ico:'clock', col:'--rd', sub:d.sub, btn: p.away && p.give.length ? ['Reassign', '#team'] : ['Open', '#team/' + p.id]}));
   if(window.MARA2) MARA2.needs().forEach(x => out.push(x));
   if(window.ADV) ADV.needs().forEach(x => out.push(x));
+  if(window.COVER) COVER.lines().forEach(x => out.push(x));   // Mockup 64: the L&S and Content Coordinator's lines while the Director covers them
   if(window.TC){ TC.needs().forEach(x => out.push(x)); return TC.attnFilter(out).sort((a, b) => a.w - b.w); }
   return out.sort((a, b) => a.w - b.w);
 }
@@ -1120,11 +1129,19 @@ function attRows(att){
 }
 /* a Needs attention line as the bell shows it, so Later / Not needed match in both (Mockup 59) */
 const attItem = r => r.grp ? {t:`${r.items.length} ${GL[r.grp] || 'items'}`, s:'', href:'#home'} : {t:r.x.s.name, s:r.x.sub, href:r.x.href};
-const attRow = (x, sub) => `<div class="it" data-go="${x.href}" style="cursor:pointer${sub ? ';padding-left:42px' : ''}"><span class="ico" style="color:var(${x.col})">${ic(x.ico)}</span><span class="t"><b>${esc(x.s.name)}</b><small>${esc(x.sub)}</small></span>${x.btn ? `<a class="btn sm" href="${x.btn[1]}">${x.btn[0]}</a>` : ''}${!sub && window.NL ? NL.dots(attItem({x})) : ''}</div>`;
+const rtOf = x => window.COVER ? COVER.roleOf(x) : '';
+const attRow = (x, sub) => `<div class="it" data-go="${x.href}"${rtOf(x) ? ` data-rhat="${rtOf(x)}"` : ''} style="cursor:pointer${sub ? ';padding-left:42px' : ''}"><span class="ico" style="color:var(${x.col})">${ic(x.ico)}</span><span class="t"><b>${rtOf(x) ? COVER.tag(rtOf(x)) : ''}${esc(x.s.name)}</b><small>${esc(x.sub)}</small></span>${x.btn ? `<a class="btn sm" href="${x.btn[1]}">${x.btn[0]}</a>` : ''}${!sub && window.NL ? NL.dots(attItem({x})) : ''}</div>`;
 function attGroup(r){
   const L = r.items, open = attG[r.grp], names = [...new Set(L.map(x => x.s.name.replace(/ (hasn't seen|can't make) .*/, '')))];
-  return `<button class="it" data-attg="${r.grp}"><span class="ico" style="color:var(${r.x.col})">${ic(r.x.ico)}</span><span class="t"><b>${L.length} ${GL[r.grp] || 'items'}</b><small>${esc(names.slice(0, 2).join(', '))}${names.length > 2 ? ` and ${names.length - 2} more` : ''}</small></span>${window.NL ? NL.dots(attItem(r)) : ''}<span class="chev" style="${open ? 'transform:rotate(90deg)' : ''}">${ic('chev', 16, 2)}</span></button>${open ? L.map(x => attRow(x, true)).join('') : ''}`;
+  return `<button class="it" data-attg="${r.grp}"><span class="ico" style="color:var(${r.x.col})">${ic(r.x.ico)}</span><span class="t"><b>${rtOf(r.x) ? COVER.tag(rtOf(r.x)) : ''}${L.length} ${GL[r.grp] || 'items'}</b><small>${esc(names.slice(0, 2).join(', '))}${names.length > 2 ? ` and ${names.length - 2} more` : ''}</small></span>${window.NL ? NL.dots(attItem(r)) : ''}<span class="chev" style="${open ? 'transform:rotate(90deg)' : ''}">${ic('chev', 16, 2)}</span></button>${open ? L.map(x => attRow(x, true)).join('') : ''}`;
 }
+/* the Director covering roles (Mockup 64): Needs attention by role (Director, TC, LSC, CC) or by time */
+function attList(R){ const one = r => r.grp ? attGroup(r) : attRow(r.x), C = window.COVER && isDir() ? COVER.covering() : [];
+  if(!C.length || COVER.view() === 'time') return R.map(one).join('');
+  const by = {'': []}; C.forEach(c => by[c.k] = []); R.forEach(r => { const k = rtOf(r.x); (by[k] || by['']).push(r); });
+  const untag = h => h.replace(/<span class="rt-tag rt-(tc|lsc|cc)">[^<]*<\/span>/g, '');   // the group heading says it
+  return [['', 'Director'], ...C.map(c => [c.k, c.n])].filter(([k]) => by[k].length).map(([k, n]) => `<div class="rt-gh">${k ? COVER.tag(k) : '<span class="rt-tag rt-d">Director</span>'}${k ? esc(n) : ''}<em>${by[k].length}</em></div>${untag(by[k].map(one).join(''))}`).join(''); }
+const attViewSeg = () => window.COVER && isDir() && COVER.covering().length ? `<span class="rt-seg">${[['role', 'By role'], ['time', 'By time']].map(([k, l]) => `<button type="button" data-attview="${k}" class="${COVER.view() === k ? 'on' : ''}">${l}</button>`).join('')}</span>` : '';
 const PREVIEW_OR_DB = () => true;
 let attAll = false, attOpen = true; try{ attOpen = localStorage.getItem('lhq_attOpen') !== '0'; }catch(e){}
 
@@ -1167,8 +1184,8 @@ P.home = () => {
   ${PREVIEW && isDir() && !saved.length ? `<div class="card pad" style="border-color:var(--gold)"><div class="cap">Preview</div><p class="note" style="margin:0 0 10px">This preview has its own storage and is empty. Load six months of demo data to try every page.</p><a class="btn n" href="#set/demo">Demo data</a></div>` : ''}
   <div class="h3c"><div class="h3c-t">
   ${window.TODAY ? TODAY.block({hub: att.filter(x => x.job).map(x => ({key:x.job, t:x.s.name, sub:x.sub, href:x.btn ? x.btn[1] : x.href})).concat(window.BDO && !(window.TC && TC.isTC()) ? BDO.enqJobs() : [], window.FAMS && !(window.TC && TC.isTC()) ? FAMS.famJobs() : [], window.ADV ? ADV.todayJobs() : [], window.LSC ? LSC.todayJobs() : [], window.COMMS ? COMMS.arepJob() : [], window.PLAN && isDir() ? (PLAN.load(), PLAN.boardDue()) : []), ready: hub.session() && saved.length > 0}) : ''}
-  </div><div><div class="h2">Needs attention <span class="acts" style="align-items:center"><em>${AR.length || ''}</em><button class="btn sm" id="attTog">${attOpen ? 'Hide' : 'Show'}</button></span></div>
-  ${attOpen ? `<div class="card one">${AR.slice(0, attAll ? 999 : 15).map(r => r.grp ? attGroup(r) : attRow(r.x)).join('') || '<p class="empty">Nothing needs attention. ✓</p>'}${window.NL ? NL.offLine(AR0.map(attItem)) : ''}${AR.length > 15 && !attAll ? `<button class="it" id="attAll" style="justify-content:center"><b>Show all ${AR.length}</b></button>` : ''}</div>`
+  </div><div><div class="h2">Needs attention <span class="acts" style="align-items:center"><em>${AR.length || ''}</em>${attOpen ? attViewSeg() : ''}<button class="btn sm" id="attTog">${attOpen ? 'Hide' : 'Show'}</button></span></div>
+  ${attOpen ? `<div class="card one">${attList(AR.slice(0, attAll ? 999 : 15)) || '<p class="empty">Nothing needs attention. ✓</p>'}${window.NL ? NL.offLine(AR0.map(attItem)) : ''}${AR.length > 15 && !attAll ? `<button class="it" id="attAll" style="justify-content:center"><b>Show all ${AR.length}</b></button>` : ''}</div>`
     : `<p class="note" style="margin:-2px 2px 18px">${att.length} item${att.length === 1 ? '' : 's'} hidden. Needs attention always stays on Home so nothing is missed.</p>`}
   </div><div><div class="h2">Recent <a class="btn sm" href="#docs">All documents</a></div>
   <div class="card one">${recent.map(x => docRow(x, {when:true})).join('') || '<p class="empty">Nothing saved yet. Tap New to start with a quote.</p>'}</div></div></div>`;

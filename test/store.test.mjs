@@ -1009,3 +1009,14 @@ test("Mockup 39: a marked SRA's comment (shared), its intervention as a follow-u
   await pgStore.setJSON("kv/lhq_settings", S0);
   assert.ok(t, JSON.stringify(T)); assert.equal(t.word, "Going well", "the last 3 average (90, 50) = 70"); assert.equal(t.fu.l, "Recall practice"); assert.equal(t.cmt, "Rushed · Skipped Q4");
 });
+
+test("Mockup 64: the Director covering a role — History says (as TC); only the Director can wear a hat", async () => {
+  const r = await hub(new Request("http://x/api/hub/sync", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + DIR, "x-lhq-hat": "tc" },
+    body: JSON.stringify({ upserts: [{ doc: { id: "q64", type: "quote", number: "QUO-0640", student: "Hat Test", total: 1000 } }] }) }), {});
+  assert.equal(r.status, 200);
+  const A = (await call("activity", null, DIR, "GET")).j.rows.filter(x => /QUO-0640/.test(x.summary));
+  assert.ok(A.length && A.every(x => / \(as TC\)$/.test(x.who)), JSON.stringify(A.map(x => x.who)));
+  const tok = (await call("signin", { id: "emmanuel.mkwamba", password: "Maths!2026x" })).j.token;
+  const r2 = await hub(new Request("http://x/api/hub/tutor", { method: "GET", headers: { authorization: "Bearer " + tok, "x-lhq-hat": "tc" } }), {});
+  assert.equal(r2.status, 200, "a tutor's hat header is ignored, not refused");
+});

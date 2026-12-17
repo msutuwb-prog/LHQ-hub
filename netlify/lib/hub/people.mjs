@@ -29,7 +29,7 @@ export const monthL = m => { const [y, n] = String(m || "").split("-"); return n
 export async function act(me, area, action, summary, entity, entityId, data) {
   if (!dbMode() || !me || inSbx()) return;
   try { await q("INSERT INTO activity (id, actor_id, action, area, entity, entity_id, summary, data) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
-    ["ac" + crypto.randomBytes(8).toString("hex"), me.id && /^p/.test(me.id) ? me.id : null, action, area, entity || null, entityId || null, String(summary).slice(0, 300), JSON.stringify(Object.assign({ who: me.name }, data || {}))]); }
+    ["ac" + crypto.randomBytes(8).toString("hex"), me.id && /^p/.test(me.id) ? me.id : null, action, area, entity || null, entityId || null, String(summary).slice(0, 300), JSON.stringify(Object.assign({ who: me.name }, me.hat ? { hat: me.hat } : {}, data || {}))]); }
   catch (e) { console.error("activity", e.message); }
 }
 export const AREA_SEE = { documents: () => true, students: () => true, teaching: () => true, sessions: () => true, people: () => true, settings: () => true,
@@ -43,7 +43,7 @@ export async function activityList(req, me) {
   if (!ent && !isDirector(me) && u.get("page") === "history") return fail("History is the Director's. Each record has its own History.", 403);
   const like = v => "%" + v.replace(/[\\%_]/g, m => "\\" + m) + "%";
   const areas = Object.keys(AREA_SEE).filter(a => AREA_SEE[a](me) && (!area || area.split(",").includes(a)));
-  const rows = await q(`SELECT a.id, a.action, a.area, a.entity, a.entity_id, a.summary, a.created_at, a.data, coalesce(p.name, a.data->>'who', 'LHQ Hub') AS who, p.role
+  const rows = await q(`SELECT a.id, a.action, a.area, a.entity, a.entity_id, a.summary, a.created_at, a.data, coalesce(p.name, a.data->>'who', 'LHQ Hub') || coalesce(' (as ' || (a.data->>'hat') || ')', '') AS who, p.role
     FROM activity a LEFT JOIN people p ON p.id = a.actor_id
     WHERE NOT a.del AND a.area = ANY($1) AND a.created_at >= $2::timestamptz AND ($3 = '' OR coalesce(p.name, a.data->>'who') = $3) AND ($4 = '' OR a.created_at < $4::timestamptz)
       AND ($5 = '' OR a.entity_id = $5 OR ($6 <> '' AND a.summary ILIKE $6)) AND ($7 = '' OR a.summary ILIKE $7 OR coalesce(p.name, a.data->>'who', '') ILIKE $7)
