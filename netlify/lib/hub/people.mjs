@@ -457,6 +457,19 @@ export async function famTopics(ent, key, set) {
   return R.topics(ent, key, FU).map(t => { const sh = t.R.map(x => x.e).filter(e => e.sh && (e.cmt || (e.ch || []).length)).pop(), f = t.fu && !t.fu.res && !t.R.some(x => x.e.d > t.fu.set) ? t.fu : null;
     return { sub: t.sub, tk: t.tk, word: t.word, wc: R.famClass(t.word), fu: f ? { l: f.lab || (R.ivOf(f.act) || {}).l || "Follow-up", by: f.by, tutor: f.tutor } : null, cmt: sh ? [...(sh.ch || []), sh.cmt].filter(Boolean).join(" · ") : "", d: t.last.e.d }; });
 }
+/* parents and review results (18 Dec): unless the Director switches it on (Settings › SRAs and ARS), parents never see ARS or
+   SRA scores, review streaks, Secure or Needs work, or the words read from review scores. They still see whether each SRA was
+   handed in on time, late or missing, and weekly and monthly assessment marks. Staff viewing as a parent see the same. */
+export const parentsSeeReviews = set => !!((set || {}).sraLate || {}).parSee;
+function hideReviews(me, set, k) {
+  if (me.role !== "parent" || parentsSeeReviews(set)) return k;
+  k.sras = (k.sras || []).map(x => { const y = Object.assign({}, x); delete y.self; delete y.obj; delete y.score; return y; });
+  k.marks = Object.assign({}, k.marks || {}, { r: [] });
+  k.prog = k.prog ? { subs: (k.prog.subs || []).map(s0 => ({ k: s0.k, sub: s0.sub, code: s0.code, tier: s0.tier, total: s0.total, taught: s0.taught, nTaught: s0.nTaught, notStarted: s0.notStarted,
+    topics: (s0.topics || []).map(t0 => ({ tk: t0.tk, own: t0.own, st: t0.st === "new" ? "new" : "rev", rv: t0.rv, of: t0.of })) })), own: [] } : k.prog;
+  k.secure = []; k.streak = null; k.topics = []; k.hideRev = true;
+  return k;
+}
 export async function familyData(me, opt = {}) {
   const kids = opt.kids || await familyOf(me);
   if (!kids.length) return { kids: [] };
@@ -484,7 +497,7 @@ export async function familyData(me, opt = {}) {
     const answers = canConfirm ? sessions.filter(e => e.st === "disputed" && e.cf && e.cf.step === "student") : [];
     /* SRAs given and not yet handed in, and the take-home pack from its hand-over day (the pack's sheets stay listed, done or not, until a week after the last one) */
     const sraIts = S.items(cards, t, 45).filter(it => nk(it.st) === kid.key && subOk(it.sub));
-    const allS = SR.build(sraIts.map(it => ({ k: it.k, days: it.days, a: it.pa, b: it.b, st: it.st, sub: it.sub, periods: it.periods, x: it.x })), ent, t);
+    const allS = SR.build(sraIts.map(it => ({ k: it.k, days: it.days, a: it.pa, b: it.b, st: it.st, sub: it.sub, periods: it.periods, x: it.x, ct: it.ct })), ent, t);
     await import("../../../site/sread.js"); const RD = globalThis.SREAD;
     const packS = allS.some(x => x.pack), objL = packS ? ((await store().get("kv/lhq_obj", { type: "json" })) || {}) : {};
     const objOf = x => { if (!RD.objOn((set || {}).obj, x.sub)) return null; const v = objL[nk(x.sub) + "|" + nk(x.topic)]; return v && (v.l || []).length ? { l: v.l, f: v.f || [], m: v.m || [] } : null; };
@@ -550,7 +563,7 @@ export async function familyData(me, opt = {}) {
     const { topicsCtx } = await import("./tutors.mjs"), PG = await import("./progress.mjs");
     const fuAll = Object.values((await store().get("kv/lhq_fu", { type: "json" })) || {}), objAll = packS ? objL : ((await store().get("kv/lhq_obj", { type: "json" })) || {});
     let TC = null; try { TC = (await import("./syl.mjs")).withSyl(topicsCtx(), (await store().get("kv/lhq_syl", { type: "json" })) || {}); } catch (e) { TC = null; }
-    const prog = { subs: its.map(it => PG.subjectProgress({ it, TC, S: allS, ent, fu: fuAll, obj: objAll, last: SR.LAST, t })), own: PG.ownMarks(sras) };
+    const prog = { subs: its.map(it => PG.subjectProgress({ it, TC, S: allS, ent, fu: fuAll, obj: objAll, last: SR.seqOf(it).length - 1, t })), own: PG.ownMarks(sras) };
     const streak = PG.streaks(allS, t);
     /* the weekly summary (Mockup 48): the last 7 days and the next 7, from what's already logged */
     const wa = S.addDays(t, -6), wnx = S.addDays(t, 7), inW = d => d >= wa && d <= t, here = e => ["attended", "late", "present"].includes(e.a);
@@ -574,9 +587,9 @@ export async function familyData(me, opt = {}) {
         n: ent.filter(e => e.ty === "s" && e.n).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 8).map(e => ({ d: e.d, sub: e.sub, n: e.n })) },
       terms: (set && set.terms) || null, payDates: (set && set.payDates) || {}, wsumSet: (set && set.wsum) || {}, payInfo: ["bank", "accname", "branch", "accno", "mobile", "mobname", "phone", "email"].reduce((o, k) => (o[k] = (set && set[k]) || SETTINGS_DEFAULT[k] || "", o), {}) };
     if (extra.hist && me.role === "parent") extra.hist.s = ent.filter(e => e.ty === "s").map(e => [e.d, e.sub, e.a || "attended", e.tp || [], e.cb || ""]);
-    return Object.assign({}, kid, extra, { exam, prog, streak, wsum, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, secure: SR.topics(allS).filter(o => o.secure).map(o => Object.assign({ sub: o.sub, topic: o.topic }, o.secure === "self" ? { self: true } : {}))
-        .concat(sras.filter(x => x.pack && x.stage >= SR.LAST && !x.runup && x.self && x.status !== "in" && SR.passes(x.self)).map(x => ({ sub: x.sub, topic: x.topic, self: true })))
-        .filter((o, i, A) => A.findIndex(y => y.sub === o.sub && y.topic === o.topic) === i), topics: await famTopics(ent, kid.key, set), week, tt, changes, makeups, pay, claims, report, marks, coming, lhqPhone: String((set && set.phone) || SETTINGS_DEFAULT.phone).replace(/\D/g, "") });
+    return hideReviews(me, set, Object.assign({}, kid, extra, { exam, prog, streak, wsum, confirmer, canConfirm, subjects, sessions, toConfirm, answers, sras, secure: SR.topics(allS).filter(o => o.secure).map(o => Object.assign({ sub: o.sub, topic: o.topic }, o.secure === "self" ? { self: true } : {}))
+        .concat(sras.filter(x => x.pack && x.stage >= (x.last != null ? x.last : SR.LAST) && !x.runup && x.self && x.status !== "in" && SR.passes(x.self)).map(x => ({ sub: x.sub, topic: x.topic, self: true })))
+        .filter((o, i, A) => A.findIndex(y => y.sub === o.sub && y.topic === o.topic) === i), topics: await famTopics(ent, kid.key, set), week, tt, changes, makeups, pay, claims, report, marks, coming, lhqPhone: String((set && set.phone) || SETTINGS_DEFAULT.phone).replace(/\D/g, "") }));
   })) };
 }
 export async function familyGet(me) {

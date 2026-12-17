@@ -29,7 +29,7 @@ export function subjectProgress({ it, TC, S, ent, fu, obj, last, t }) {
   const syl = syllabusOf(TC, it.x), mine = S.filter(x => x.k === it.k);
   const taughtSet = new Set(mine.filter(x => x.stage === 0 && x.learnt && x.learnt <= t).map(x => nk(x.topic)));
   const byTopic = new Map(); mine.forEach(x => { const id = nk(x.topic); const o = byTopic.get(id) || { tk: x.topic, of: 0, done: 0, secure: false, stage: -1, extra: false }; o.of++;
-    if (x.status === "in") { o.done++; if (!x.runup && x.stage > o.stage) { o.stage = x.stage; o.extra = !!x.extra; } }
+    if (x.status === "in") { o.done++; if (!x.runup && x.stage > o.stage) { o.stage = x.stage; o.extra = !!x.extra; } if (x.extra && x.secure === false) o.needs = true; }
     if (x.secure === true) o.secure = true; else if (x.secure === "self" && !o.secure) o.secure = "self"; byTopic.set(id, o); });
   const secSet = new Set([...byTopic.entries()].filter(([, o]) => o.secure === true).map(([id]) => id));
   /* Taught and Secure against the syllabus */
@@ -44,7 +44,7 @@ export function subjectProgress({ it, TC, S, ent, fu, obj, last, t }) {
     const ob = (obj || {})[nk(it.sub) + "|" + id], lab = ob && (ob.l || []).length ? ob.l : null;
     const grid = M.filter(e => e.qm && e.qx).map(e => ({ rv: +e.rv || 0, q: e.qx.map((m, i) => pcOf(e.qm[i], m)), a: aPc(e), s: pcOf(e.sc, e.mx) }));
     const F = (fu || []).filter(f => f && !f.x && f.k === it.k && nk(f.tk) === id && f.act === "retest" && f.res).sort((a, b) => (b.res.at || 0) - (a.res.at || 0))[0];
-    const st = o.secure === true ? "secure" : o.secure === "self" ? "self" : o.stage > last ? "extra" : M.length ? "rev" : "new";
+    const st = o.secure === true ? "secure" : o.secure === "self" ? "self" : o.stage > last ? (o.needs ? "needs" : "extra") : M.length ? "rev" : "new";
     return { tk: o.tk || (M[0] || {}).tk || id, own: !!syl && !inSyl.has(id), st, rv: o.stage >= 0 ? Math.min(o.stage, last) + 1 : 0, of: last + 1,
       aA: avg(M.map(aPc)), aS: avg(M.map(e => pcOf(e.sc, e.mx))), lA: L0 ? aPc(L0) : null, lS: L0 ? pcOf(L0.sc, L0.mx) : null,
       rt: F ? { a: F.res.apc != null ? F.res.apc : null, s: F.res.pc != null ? F.res.pc : null, d: F.res.d } : null,

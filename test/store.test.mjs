@@ -1001,6 +1001,11 @@ test("Mockup 39: a marked SRA's comment (shared), its intervention as a follow-u
   assert.equal((await call("tutor", { action: "fu", op: "add", k, st: "Joshua Mbozi", sub: "Mathematics", tk: "Ratio", act: "cxyz1", lab: "Peer teaching", by: day(3), before: 50 }, tok)).j.f.lab, "Peer teaching", "the Director's own interventions");
   assert.equal((await call("tutor", { action: "fu", op: "add", k, st: "Joshua Mbozi", sub: "Mathematics", tk: "Ratio", act: "bogus", by: day(3), before: 50 }, tok)).status, 400);
   const par = (await call("signin", { id: "grace.mbozi", password: "Lilongwe#2026G" })).j.token;
+  const { pgStore } = await import("../netlify/lib/pgstore.mjs");
+  const f0 = await call("family", null, par, "GET"); const K0 = f0.j.kids[0];
+  assert.deepEqual(K0.topics, [], "18 Dec: parents don't see review results by default"); assert.equal(K0.hideRev, true); assert.deepEqual(K0.marks.r, []); assert.equal(K0.streak, null);
+  const S0 = (await pgStore.get("kv/lhq_settings")) || {}; await pgStore.setJSON("kv/lhq_settings", Object.assign({}, S0, { sraLate: Object.assign({}, S0.sraLate, { parSee: true }) }));
   const f = await call("family", null, par, "GET"); const T = f.j.kids[0].topics, t = T.find(x => x.tk === "Fractions");
+  await pgStore.setJSON("kv/lhq_settings", S0);
   assert.ok(t, JSON.stringify(T)); assert.equal(t.word, "Going well", "the last 3 average (90, 50) = 70"); assert.equal(t.fu.l, "Recall practice"); assert.equal(t.cmt, "Rushed · Skipped Q4");
 });

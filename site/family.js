@@ -300,7 +300,7 @@ window.FAM = (function(){
         : `<div class="it"><span class="f-mk am">!</span><span class="t"><b>${esc(e.x.topic)} ${e.x.label || 'Review ' + (e.x.stage + 1)}</b><small>${esc(sub(e.x.sub))} · ${e.x.doOn === sel ? 'do' : 'hand in'}</small></span></div>`).join('') || (window.SPLAN && SPLAN.hasOwn(k, sel) || (window.TODAY && TODAY.calCount(sel)) ? '' : '<p class="empty">Nothing.</p>')}${window.SPLAN ? SPLAN.monthRows(k, sel) : ''}</div><button class="btn full" data-cnew="${sel}" style="margin-top:-4px">+ Entry on ${day(sel)}</button>
 `;
   }
-  /* Secure topics (Review 7 at or above the Secure mark): they come back once before the first paper */
+  /* Secure topics (the last review at or above both Secure marks) */
   /* streaks (Mockup 47): one line on Home; a milestone shows once, full card; parents see it too */
   /* the weekly summary (Mockup 48): written by the Hub; a card on the parent's Home from the day it goes out, for 3 days */
   const WS = () => Object.assign({dow: 5, h: 18, inc: {}}, ((kids()[0] || {}).wsumSet) || {}), wInc = x => (WS().inc || {})[x] !== false;

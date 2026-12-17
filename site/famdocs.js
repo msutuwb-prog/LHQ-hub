@@ -54,7 +54,7 @@ window.FDOC = (function(){
   function report(k, per, t, who){
     const R = range(k, per, t), m = model(k, R, t), N = first(k.name);
     const tr = v => v == null || Math.abs(v) < 3 ? '' : v > 0 ? ' <span class="up">▲</span>' : ' <span class="dn">▼</span>';
-    const rows = m.P.map(x => `<tr><td><b>${esc(x.sub)}</b></td><td class="c">${x.held ? `${x.att}/${x.held}` : '–'}</td><td class="c">${x.wk != null ? x.wk + '%' + tr(x.trend) : '–'}</td><td class="c">${pcs(x.mo)}</td><td class="c">${pcs(x.pp)}</td><td class="c">${x.due ? `${x.on}/${x.due}` : '–'}</td><td class="c">${pcs(x.ars)}</td></tr>`).join('');
+    const rows = m.P.map(x => `<tr><td><b>${esc(x.sub)}</b></td><td class="c">${x.held ? `${x.att}/${x.held}` : '–'}</td><td class="c">${x.wk != null ? x.wk + '%' + tr(x.trend) : '–'}</td><td class="c">${pcs(x.mo)}</td><td class="c">${pcs(x.pp)}</td><td class="c">${x.due ? `${x.on}/${x.due}` : '–'}</td>${k.hideRev ? '' : `<td class="c">${pcs(x.ars)}</td>`}</tr>`).join('');
     const grids = m.grid.filter(g => g.sra.length).map(g => `<div class="fd-g"><h4>${esc(g.sub)}</h4><table><tr><th>Topic</th>${['R1','R2','R3','R4','R5','R6','R7'].map(h => `<th>${h}</th>`).join('')}</tr>${g.sra.map(([tp, a]) => `<tr><td class="tp">${esc(tp)}</td>${a.map(cellG).join('')}</tr>`).join('')}</table></div>`).join('');
     const cms = m.P.map(x => { const c = m.cm.find(y => y.sub === x.sub); if(!c) return ''; return `<p><b>${esc(x.sub)} · ${short(c.d)}:</b> ${[lab('Doing well: ', c.cs), lab('To work on: ', c.ci), lab('Next: ', c.cn)].filter(Boolean).map(esc).join(' · ')}</p>`; }).join('')
       + m.notes.slice(0, 4).map(x => `<p><b>${esc(x.sub)} · ${short(x.d)}:</b> ${esc(x.n)}</p>`).join('');
@@ -63,8 +63,8 @@ window.FDOC = (function(){
       <span class="fd-stamp">Downloaded by ${esc(who || 'a parent')} · ${nice(t)} · not the monthly report</span>
       <div class="fd-who"><div><span>Student</span><b>${esc(k.name)}</b></div>${k.level ? `<div><span>Year</span><b>${esc(k.level)}</b></div>` : ''}<div><span>Up to</span><b>${nice(m.end)}</b></div></div>
       <h3>At a glance</h3><div class="fd-figs">${fig(m.held ? Math.round(m.att / m.held * 100) + '%' : '–', `Attendance${m.held ? ` · ${m.att} of ${m.held}` : ''}`)}${fig(pcs(m.wk), `Weekly assessments${m.nW ? ' · ' + so(m.nW, 1) : ''}`)}${fig(pcs(m.mo), `Monthly assessments${m.nM ? ' · ' + so(m.nM, 1) : ''}`)}
-        ${fig(pcs(m.pp), `Past papers${m.nP ? ' · ' + m.nP : ''}`)}${fig(m.due ? `${m.on} / ${m.due}` : '–', 'SRAs on time')}${fig(pcs(m.ars), `ARS recall · ${m.nA} of ${m.nR} with an ARS`)}</div>
-      ${m.P.length ? `<h3>By subject</h3><table class="fd-t"><tr><th>Subject</th><th class="c">Attended</th><th class="c">Weekly</th><th class="c">Monthly</th><th class="c">Past paper</th><th class="c">SRAs on time</th><th class="c">ARS</th></tr>${rows}</table>` : `<p class="fd-n">Nothing logged for ${esc(N)} in these dates yet.</p>`}
+        ${fig(pcs(m.pp), `Past papers${m.nP ? ' · ' + m.nP : ''}`)}${fig(m.due ? `${m.on} / ${m.due}` : '–', 'SRAs on time')}${k.hideRev ? '' : fig(pcs(m.ars), `ARS recall · ${m.nA} of ${m.nR} with an ARS`)}</div>
+      ${m.P.length ? `<h3>By subject</h3><table class="fd-t"><tr><th>Subject</th><th class="c">Attended</th><th class="c">Weekly</th><th class="c">Monthly</th><th class="c">Past paper</th><th class="c">SRAs on time</th>${k.hideRev ? '' : '<th class="c">ARS</th>'}</tr>${rows}</table>` : `<p class="fd-n">Nothing logged for ${esc(N)} in these dates yet.</p>`}
       ${grids ? `<h3>SRAs by topic <em>ARS recall, with the SRA mark below</em></h3><div class="fd-gs">${grids}</div>` : ''}
       ${tp ? `<h3>Topics covered</h3><div class="fd-p">${tp}</div>` : ''}
       ${cms ? `<h3>From the tutors</h3><div class="fd-p">${cms}</div>` : ''}

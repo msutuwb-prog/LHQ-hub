@@ -159,6 +159,8 @@ window.TUT = (function(){
   const tEnd = (it, d) => { const o = (it.times || {})[d]; return (o && o.s) ? (o.e || '') : it.end || ''; };
   const timeOf = (it, d) => { const s = tStart(it, d), e = tEnd(it, d); return s ? `${s}–${e}` : 'time TBC'; };
   const sras = () => SRA.build(items(), live(), today());
+  /* the spacing in words for these students' subjects (18 Dec): one programme, or each one */
+  const revWords = M => { const its = items(), L = [...new Set((M || []).map(m => { const it = its.find(i => i.k === m.k) || {}; return SRA.seqOf(it).slice(1).join(', '); }))]; return L.length === 1 ? L[0] + ' days later' : L.length ? L.map(x => x).join(' or ') + ' days later, by programme' : '2, 5, 14 and 45 days later'; };
   const stuOf = k => k.split('|')[0];
   /* absence and late notices from students and parents (not undone) */
   const tolds = () => ((data && data.notices) || []).filter(n => n && !n.x);
@@ -171,10 +173,10 @@ window.TUT = (function(){
   const mins = t => { const [h, m] = String(t || '').split(':').map(Number); return h * 60 + (m || 0); };
   const hoursOf = e => e.t1 && e.t2 && mins(e.t2) > mins(e.t1) ? (mins(e.t2) - mins(e.t1)) / 60 : 1;
   const pct = (sc, mx) => { const s = parseFloat(sc), m = parseFloat(mx); return s >= 0 && m > 0 && s <= m ? Math.round(s / m * 100) + '%' : ''; };
-  /* ARS (Active Recall Sheet): done from memory before every SRA, on paper; the Hub keeps the total, in ½ steps, out of the topic's objectives */
+  /* ARS (Active Recall Sheet): done from memory before every SRA, on paper; marked per objective with the marking guide's marks (18 Dec) */
   const half = v => v == null || v === '' ? '–' : +v === .5 ? '½' : String(Math.floor(+v)) + (+v % 1 ? '½' : '');
   const aoOf = tk => { const L = live().filter(e => e.ty === 'r' && e.tk === tk && +e.ao > 0).sort((a, b) => (b.at || 0) - (a.at || 0) || (b.d || '').localeCompare(a.d || '')); return L.length ? String(L[0].ao) : ''; };
-  /* ARS by objective (Director switch, per subject): tap what wasn't recalled, ✓ → ½ → ✕; the score is the objectives recalled, ½ counts half */
+  /* ARS by objective: each objective's marks from the marking guide; the ARS is their total */
   const OBJ = () => (data && data.obj) || {L: {}};
   const objOn = sub => !!(window.SREAD && SREAD.objOn && SREAD.objOn(OBJ(), sub));   // Settings › SRAs and ARS: a default plus one switch per subject
   const defObj = tk => { const T = window.TOPICS || {}; for(const L of Object.keys(T)) for(const n of Object.keys(T[L])){ const c = ((T[L][n] || {}).topics || []).find(t => t && t.sub && SCHED.nk(t.t) === SCHED.nk(tk)); if(c) return c.sub.map(x => x.t); } return []; };
@@ -183,7 +185,7 @@ window.TUT = (function(){
   const objList = (sub, tk) => objMeta(sub, tk).l;
   const sum = A => A.reduce((x, y) => x + (+y || 0), 0);
   /* per question (10 Dec): qm = marks given, qx = out of; the ARS is their total */
-  const qSync = a => { if(a.na || !objOn(a.osub)) return null; const O = objMeta(a.osub, a.otk), L = O.l; if(!L.length) return null;
+  const qSync = a => { if(a.na) return null; const O = objMeta(a.osub, a.otk), L = O.l; if(!L.length) return null;
     a.qm = L.map((n, i) => a.qm && a.qm[i] != null ? +a.qm[i] : null); a.qx = L.map((n, i) => +(a.qx && a.qx[i]) || +O.m[i] || null);
     const done = a.qm.every(x => x != null) && a.qx.every(x => x > 0); a.ao = a.qx.every(x => x > 0) ? String(sum(a.qx)) : ''; a.ars = done ? sum(a.qm) : null; return L; };
   const arsWord = p => p === '' || p == null || !window.SREAD || !SREAD.arsBand ? '' : ' · ' + SREAD.arsBand(parseInt(p, 10)).l;
@@ -192,7 +194,8 @@ window.TUT = (function(){
       <button type="button" class="btn sm" data-ars="eadd" style="margin:0 0 10px">${ic('plus',14,2.4)} Add an objective</button><div style="display:flex;gap:8px"><button type="button" class="btn" style="flex:1" data-ars="edx">Cancel</button><button type="button" class="btn n" style="flex:1" data-ars="eds">Save objectives</button></div>`;
     const objs = L ? `<div class="cap">ARS <small style="text-transform:none;letter-spacing:0">· marks from its marking guide</small></div><div class="t-obl">${L.map((n, i) => `<div class="t-q"><span class="t-qt"><b>${i + 1} · ${esc(n)}</b>${O.f[i] && O.f[i] !== n ? `<small>${esc(O.f[i])}</small>` : ''}</span>${a.qx[i] ? `<span class="t-stp sm"><button type="button" data-ars="qm${i}" aria-label="One mark less">−</button><b>${a.qm[i] == null ? '–' : a.qm[i]}</b><button type="button" data-ars="qp${i}" aria-label="One mark more">+</button><em>/ ${a.qx[i]}</em></span>` : `<input class="in t-qx" data-arsqx="${i}" inputmode="numeric" placeholder="out of" aria-label="Marks for question ${i + 1}">`}</div>`).join('')}</div>
       <div class="t-obt"><b>ARS ${a.ars == null ? '–' : a.ars} / ${a.ao || '?'}</b><span>${p}${arsWord(p)}</span><button type="button" class="btn sm" data-ars="ed" aria-label="Edit the objectives">${PEN()}</button></div>${a.qx.some(x => !x) ? '<p class="note" style="margin:-4px 0 10px">Marks per question are set once, from the marking guide, and kept for the topic.</p>' : ''}` : '';
-    const num = `<div class="cap">ARS <small style="text-transform:none;letter-spacing:0">· recall before the SRA</small></div>${a.na ? '' : `<div class="t-ars"><div class="t-stp"><button type="button" data-ars="m" aria-label="Half a mark less">−</button><b>${half(a.ars)}</b><button type="button" data-ars="p" aria-label="Half a mark more">+</button></div><span>of</span><input class="in" data-arso inputmode="numeric" value="${esc(a.ao || '')}" placeholder="?" aria-label="ARS out of"><b>${p}</b></div><p class="note" style="margin:6px 0 10px">Out of: the marking guide's total · kept for the topic${arsWord(p)}</p>${objOn(a.osub) && a.otk ? `<button type="button" class="btn sm" data-ars="ed" style="margin-bottom:10px">${ic('plus',14,2.4)} Add the objectives</button>` : ''}`}`;
+    /* no objectives yet (18 Dec: no total-only marking): add them once, with the marking guide's marks */
+    const num = `<div class="cap">ARS <small style="text-transform:none;letter-spacing:0">· marks from its marking guide</small></div>${a.na ? '' : a.otk ? `<p class="note" style="margin:0 0 8px">This topic has no ARS objectives yet. Add them once, with each one’s marks from the marking guide; they’re kept for every student.</p><button type="button" class="btn sm" data-ars="ed" style="margin:0 0 10px">${ic('plus',14,2.4)} Add the objectives</button>` : '<p class="note" style="margin:0 0 10px">Choose the topic first.</p>'}`;
     const naB = `<button type="button" role="checkbox" aria-checked="${!!a.na}" class="t-opt${a.na ? ' on' : ''}" data-ars="na"><span class="t-ind s"></span><span class="tx">No ARS handed in<small>The SRA marks still save · the topic can't be Secure without it</small></span></button>`;
     const inner = a.edObj ? edit : (objs || num) + naB;
     return card ? `<div class="card pad">${inner}</div>` : `<div style="margin-top:14px">${inner}</div>`; };
@@ -744,7 +747,7 @@ window.TUT = (function(){
         ${M.some(m => !taught(f.att[m.k])) ? '' : ''}</div>
       ${M.some(m => taught(f.att[m.k])) ? `
       <div class="card pad"><div class="cap">Topics covered</div>${topicPicker(f, 'tp', 'open', 'q', 'Choose topics')}
-        ${f.tp.map(t => `<div class="t-pk"><div class="row"><span>${esc(t)}</span><button class="t-x" type="button" aria-label="Remove ${esc(t)}" data-ttog="tp:${esc(t)}">×</button></div><div style="margin-top:8px">${tick('fin:' + t, f.fin.includes(t), 'Finished this topic', f.fin.includes(t) ? 'Starts its SRAs: today, then 1, 3, 7, 14 days and a month' : '')}</div></div>`).join('')}</div>
+        ${f.tp.map(t => `<div class="t-pk"><div class="row"><span>${esc(t)}</span><button class="t-x" type="button" aria-label="Remove ${esc(t)}" data-ttog="tp:${esc(t)}">×</button></div><div style="margin-top:8px">${tick('fin:' + t, f.fin.includes(t), 'Finished this topic', f.fin.includes(t) ? 'Starts its reviews: today, then ' + revWords(M) : '')}</div></div>`).join('')}</div>
       <div class="card pad"><div class="cap">SRAs and ARS handed out <small style="text-transform:none;letter-spacing:0">· each SRA goes with its ARS</small></div>${sraGroups(f)}</div>
       <div class="card pad lm"><div class="cap">Guide</div><div class="t-opts">${tick('gb', f.gb, 'Guide handed before the session')}${tick('ga', f.ga, 'Guide handed after the session')}</div></div>
       <div class="card pad lm"><div class="cap">Assessment</div>${tick('wa', f.wa, 'Assessment given')}

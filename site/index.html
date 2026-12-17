@@ -471,7 +471,7 @@ html.lean .mc .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-w
 .pf-hl{margin:0;padding-left:18px}.pf-hl li{margin:3px 0}
 .pf-n{color:#6b7585;font-size:11px;margin:6px 0 0}
 .pf-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.pf-t th{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#6b7585;text-align:left;padding:4px 6px;border-bottom:1px solid #e4e7ec}
-.pf-t td{padding:5px 6px;border-bottom:1px solid #eef0f3}.pf-t .r{text-align:right;white-space:nowrap}.pf-t tr.tot td{font-weight:800;color:#073763;border-top:2px solid #e4e7ec}.pf-t tr.sub td{font-weight:700}
+.pf-t td{padding:5px 6px;border-bottom:1px solid #eef0f3}@media (max-width:699px){.pf-t td.r,.pf-t th.r{white-space:normal;overflow-wrap:anywhere}}.pf-t .r{text-align:right;white-space:nowrap}.pf-t tr.tot td{font-weight:800;color:#073763;border-top:2px solid #e4e7ec}.pf-t tr.sub td{font-weight:700}
 .pf-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .pf-b{margin:5px 0}.pf-b .h{display:flex;justify-content:space-between;gap:8px}.pf-b .h span{color:#6b7585;font-weight:600}.pf-b .tr{height:6px;background:#f1f3f6;border-radius:9px;overflow:hidden;margin-top:3px}.pf-b .tr i{display:block;height:100%;background:#073763}
 .pf-paper .ins-leg{font-size:10.5px}.pf-paper svg{width:100%}
@@ -2193,12 +2193,17 @@ S.maraset = () => window.MARA2 ? MARA2.settingsPage() : '';
 S.advset = () => window.ADV ? ADV.settingsPage() : '';
 S.lsset = () => window.LSC ? LSC.settingsPage() : '';
 S.trkset = () => window.TRKUI ? TRKUI.settingsPage() : '';
-/* SRAs (6–8 Dec): the Secure mark, the exam run-up, late reasons and which are excused */
+/* SRAs (6–8 Dec): the Secure mark, the exam run-up, late reasons and which are excused; review spacing by programme (18 Dec) */
+const SEQN = [['term', 'Term to term'], ['fast', 'Fast track'], ['hol', 'Holiday'], ['mara', 'Marathon']];
 S.sraset = () => { const c = SRA.conf(), R = c.reasons;
   return `<h2 class="sec-h">SRAs and ARS</h2>
-    <div class="card pad"><label class="f"><span>Secure · SRA at Review ${SRA.LAST + 1} at or above</span><select class="in" data-srac="secure">${[60, 65, 70, 75, 80, 85, 90].map(v => `<option value="${v}"${+c.secure === v ? ' selected' : ''}>${v}%</option>`).join('')}</select></label>
-      <label class="f"><span>Secure · ARS at Review ${SRA.LAST + 1} at or above</span><select class="in" data-srac="arsSecure">${[40, 50, 55, 60, 65, 70, 75, 80].map(v => `<option value="${v}"${+c.arsSecure === v ? ' selected' : ''}>${v}%</option>`).join('')}</select></label>
-      <p class="note" style="margin:-4px 0 10px">Both marked by a tutor. Self-marked ones show as Secure · self-marked.</p>
+    <div class="h2"><span>Review spacing</span><span>days after the Learning Day</span></div>
+    <div class="card pad">${SEQN.map(([k, l]) => `<label class="f"><span>${l}</span><input class="in" data-sraseq="${k}" value="${esc(c.seq[k].slice(1).join(', '))}" inputmode="numeric" aria-label="${l} review days"></label>`).join('')}
+      <p class="note" style="margin:-4px 0 0">${c.seq.term.length} reviews for Term to term (Learning Day included). The TC can set a Custom spacing on one student’s subject. Changing a spacing moves the review dates of topics still in progress.</p></div>
+    <div class="card"><div class="it"><span class="t"><b>Parents see review scores</b><small>${SRA.conf().parSee ? 'On: ARS and SRA marks, streaks and Secure show to parents' : 'Off: parents see only whether each SRA was handed in on time, plus assessment marks'}</small></span><button class="lp-sw${SRA.conf().parSee ? ' on' : ''}" data-srapar role="switch" aria-checked="${!!SRA.conf().parSee}" aria-label="Parents see review scores"></button></div></div>
+    <div class="card pad"><label class="f"><span>Secure · SRA at the last review at or above</span><select class="in" data-srac="secure">${[60, 65, 70, 75, 80, 85, 90].map(v => `<option value="${v}"${+c.secure === v ? ' selected' : ''}>${v}%</option>`).join('')}</select></label>
+      <label class="f"><span>Secure · ARS at the last review at or above</span><select class="in" data-srac="arsSecure">${[40, 50, 55, 60, 65, 70, 75, 80, 85, 90].map(v => `<option value="${v}"${+c.arsSecure === v ? ' selected' : ''}>${v}%</option>`).join('')}</select></label>
+      <p class="note" style="margin:-4px 0 10px">Both marked by a tutor. Self-marked ones show as Secure · self-marked. Below either: a follow-up, then one extra review 14 days later; still below: Needs work.</p>
       <label class="f"><span>Exam run-up · Secure topics come back</span><select class="in" data-srac="runUp">${[[0, 'Off'], [14, 'In the 2 weeks before the first paper'], [21, 'In the 3 weeks before the first paper'], [28, 'In the 4 weeks before the first paper'], [42, 'In the 6 weeks before the first paper']].map(([v, l]) => `<option value="${v}"${+c.runUp === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
     <div class="h2"><span>Late reasons</span><span>tap to excuse</span></div>
     <div class="card pad"><div class="chips">${R.map(r => `<span class="chip${c.excused.includes(r) ? ' on' : ''}" style="display:inline-flex;gap:6px;align-items:center"><button type="button" data-srax="${esc(r)}" style="background:none;border:0;padding:0;font:inherit;color:inherit">${esc(r)}${c.excused.includes(r) ? ' · excused' : ''}</button><button type="button" data-srarm="${esc(r)}" aria-label="Remove ${esc(r)}" style="background:none;border:0;padding:0;color:var(--muted)">✕</button></span>`).join('')}</div>
@@ -2235,7 +2240,11 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-srtopic]'); if(!b || !window.SREAD) return; const [k, ...rest] = b.dataset.srtopic.split('|'), tk = rest.slice(1).join('|'), kk = k + '|' + rest[0];
   const tut = window.TUT && route.page === 'teach', E = tut ? TUT.live() : Object.values((store.get('lhq_logs', {e: {}}) || {}).e || {}).filter(x => x && !x.x), F = tut ? TUT.fu() : Object.values(store.get('lhq_fu', {}) || {});
   openSheet(`<div class="hx"><h3>${esc(tk)}</h3><button class="ib" data-close>✕</button></div><p class="sp">${esc((E.find(x => x.k === kk) || {}).st || '')} · ${esc(rest[0] ? (E.find(x => x.k === kk) || {}).sub || '' : '')}</p>${SREAD.topicHTML(E, kk, tk, F)}`); });
-const sraSave = patch => { const c = SRA.conf(); saveSettings({sraLate: Object.assign({reasons: c.reasons, excused: c.excused, secure: c.secure, arsSecure: c.arsSecure, runUp: c.runUp}, patch)}); };
+const sraSave = patch => { const c = SRA.conf(); saveSettings({sraLate: Object.assign({reasons: c.reasons, excused: c.excused, secure: c.secure, arsSecure: c.arsSecure, runUp: c.runUp, seq: c.seq, parSee: c.parSee}, patch)}); };
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-srapar]'); if(!b) return; sraSave({parSee: !SRA.conf().parSee}); render(); });
+document.addEventListener('change', e => { const t = e.target; if(!t || !t.dataset || !t.dataset.sraseq) return; const c = SRA.conf(), k = t.dataset.sraseq;
+  const L = [0].concat(String(t.value).split(/[^0-9]+/).filter(Boolean).map(Number)); if(!SRA.okSeq(L)){ toast('Days must go up, e.g. 2, 5, 14, 45'); render(); return; }
+  sraSave({seq: Object.assign({}, c.seq, {[k]: L})}); toast('Spacing saved'); render(); });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-srax],[data-srarm],[data-sraadd]'); if(!b) return; const c = SRA.conf();
   if(b.dataset.srax){ const r = b.dataset.srax; sraSave({excused: c.excused.includes(r) ? c.excused.filter(x => x !== r) : c.excused.concat(r)}); }
   else if(b.dataset.srarm){ const r = b.dataset.srarm; if(c.reasons.length < 2) return toast('Keep at least one'); sraSave({reasons: c.reasons.filter(x => x !== r), excused: c.excused.filter(x => x !== r)}); }
@@ -2291,9 +2300,7 @@ S.wsum = () => { const w = Object.assign({dow: 5, h: 18, inc: {}}, settingsKV().
 S.teachset = () => { const c = settingsKV(), sw = (id, on, t, sub) => `<div class="it"><span class="t"><b>${t}</b><small>${sub}</small></span><button class="lp-sw${on ? ' on' : ''}" id="${id}" role="switch" aria-checked="${on}" aria-label="${t}"></button></div>`;
   return `<h2 class="sec-h">Teaching</h2><div class="card">${sw('tsSee', !!c.tsee, 'Tutors see focus and study', 'Each student\'s weekly totals · students can hide theirs')}</div><p class="sec-p">Never block names, times or topics. Dates and busy times students choose to share reach their tutors either way.</p>
     ${(() => { const o = objConf(), all = [...new Set(saved.filter(d => d.type === 'card').flatMap(d => (d.subjects || []).map(x => x.name)).filter(Boolean))].sort((x, y) => x.localeCompare(y));
-      return `<div class="h2"><span>ARS per objective</span></div><div class="card">${sw('tsObj', o.def !== false, 'Default for new subjects', 'On: tutors mark each ARS question; the grid and “What it says” name the weak objective')}</div>
-      ${all.length ? `<div class="h2"><span>By subject</span><em>${all.length}</em></div><div class="card">${all.map(x => { const on = SREAD.objOn(o, x); return sw('', on, esc(x), on ? 'Per objective' : 'Total only, e.g. 12 / 17').replace('id=""', `data-tsobs="${esc(x)}"`); }).join('')}</div>` : ''}
-      <p class="sec-p">Students who Self Mark follow the same setting. Changing it keeps every mark already saved.</p>
+      return `<div class="h2"><span>ARS objectives</span></div><p class="sec-p">Every ARS is marked objective by objective, with the marks from its marking guide; the ARS score is the total. A topic needs its objectives and marks before its ARS can be marked.</p>
       <div class="card"><button type="button" class="it" data-tsobl><span class="t"><b>Topic objectives</b><small>${Object.keys(store.get('lhq_obj', {}) || {}).length} topics set by tutors or you · the rest from the syllabus</small></span><span class="chev">›</span></button></div>`; })()}`; };
 /* the ARS-per-objective setting: a default (on) plus one switch per subject */
 function objConf(){ const o = settingsKV().obj || {}; return {def: o.def !== false, by: Object.assign({}, o.by || {})}; }
