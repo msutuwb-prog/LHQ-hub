@@ -1,6 +1,7 @@
-# LHQ Hub on Cloudflare Workers: the test copy (branch "report"). The live Hub stays on Netlify until this is tried.
+# LHQ Hub on Cloudflare Workers: the PILOT copy (branch "pilot"), frozen from the test copy on 18 Dec 2026 for real staff and families.
+# It behaves like the real Hub: no demo data, no gold strip, real alerts, WhatsApp and emails. New work goes to "report" first.
 # Secrets are set in the Cloudflare dashboard (Settings › Variables and secrets), never here.
-name = "lhq-hub-test"
+name = "lhq-hub-pilot"
 main = "cf/worker.mjs"
 compatibility_date = "2025-09-15"
 compatibility_flags = ["nodejs_compat"]
@@ -22,9 +23,8 @@ run_worker_first = ["/api/*"]
 "@netlify/blobs" = "./cf/stubs/blobs.mjs"
 
 [vars]
-LHQ_CONTEXT = "branch-deploy"
-LHQ_SITE_NAME = "lhqhub-test-cf"
-LHQ_TEST = "yes"
+LHQ_CONTEXT = "production"
+LHQ_SITE_NAME = "lhqhub-pilot-cf"
 
 [triggers]
 crons = ["*/15 * * * *"]
@@ -32,8 +32,8 @@ crons = ["*/15 * * * *"]
 [observability]
 enabled = true
 
-# The database: the test copy's Supabase (session pooler, port 5432) through Hyperdrive "lhq-test-db", caching off.
+# The database: the pilot's own Supabase (session pooler, port 5432) through Hyperdrive "lhq-pilot-db", caching off.
 [[hyperdrive]]
 binding = "HYPERDRIVE"
-id = "398147e26252418faed720db27df966b"
+id = "PILOT_HYPERDRIVE_ID"
 localConnectionString = "postgres://lhq:lhq@127.0.0.1:5432/lhq_cf"
