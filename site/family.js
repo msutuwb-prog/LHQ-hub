@@ -103,6 +103,10 @@ window.FAM = (function(){
   })();
   const me = () => window.VIEWAS || (hub.session() || {}).me || {};
   const isParent = () => me().role === 'parent';
+  /* the progress ladder (Mockup 66): students only; drawn empty states on student and parent pages */
+  const LDon = k => !!window.LADDER && LADDER.on() && !isParent() && !(k && k.hideRev), LDe = () => !!window.LADDER && LADDER.on();
+  function ldCtx(k, s0){ if(!window.MARKS) return; const ps = s0 && ((k.prog && k.prog.subs) || []).find(p => p.sub === s0), it = s0 && (k.sras || []).find(x => x.sub === s0 && x.prog), seq = it && window.SRA && SRA.SEQ ? SRA.SEQ[it.prog] : null;
+    MARKS.ctx = LDon(k) ? {lad: true, sec: new Set((k.secure || []).filter(x => !x.self).map(x => x.sub + '|' + x.topic)), prog: ps || null, seq: seq ? {[s0]: seq} : {}} : null; }
   const kids = () => (data && data.kids) || [];
   const kid = () => kids()[Math.min(kidI, Math.max(0, kids().length - 1))];
   /* exams: targets, On track and the student's papers (exams.js, examsui.js) */
@@ -230,7 +234,7 @@ window.FAM = (function(){
     const doT = L.filter(x => x.doOn === t), inT = L.filter(x => x.due === t || x.status === 'late'), out = L.filter(x => x.status === 'given' && x.doOn !== t);
     const row = x => `<div class="it">${isParent() ? `<span class="f-mk ${x.done ? 'ok' : ''}">${x.done ? '✓' : ''}</span>` : ''}<span class="t"><b>${esc(x.topic)} ${(x.label || 'Review ' + (x.stage + 1))}</b><small>${esc(sub(x.sub))}${x.pack ? ' · to do at home' : x.due ? ' · hand in ' + (x.due === t ? 'today' : day(x.due)) : ''}</small></span>${isParent() ? '' : steps(x)}</div>`;
     return `<div class="ph"><div class="tt"><h1>Practice</h1></div>${isParent() || !window.SX || !has('focus') ? '' : '<div class="acts"><a class="btn" href="#me/focus">Focus</a></div>'}</div>${kidChips()}${packCard(k)}
-      <div class="h2">Do today</div><div class="card">${doT.map(row).join('') || '<p class="empty">Nothing today. ✓</p>'}</div>${window.FUP ? FUP.famCard(k) : ''}${window.FTRK ? FTRK.card(k) : ''}${ownCard(k)}
+      <div class="h2">Do today</div><div class="card">${doT.map(row).join('') || (LDe() ? LADDER.empty('today') : '<p class="empty">Nothing today. ✓</p>')}</div>${window.FUP ? FUP.famCard(k) : ''}${window.FTRK ? FTRK.card(k) : ''}${ownCard(k)}
       ${inT.length ? `<div class="h2">Hand in</div><div class="card">${inT.map(x => `<div class="it"><span class="f-mk am">!</span><span class="t"><b>${esc(x.topic)} ${(x.label || 'Review ' + (x.stage + 1))}</b><small>${esc(sub(x.sub))} · ${x.status === 'late' ? `<b style="color:var(--rd)">Not handed in · due ${day(x.due)}</b>` : 'today'}</small></span>${x.status === 'late' && !isParent() ? `<select class="in f-why" data-fwhy="${esc(x.id)}" aria-label="Why late" style="width:auto;max-width:46%"><option value="">Why late?</option>${((window.SRA && SRA.conf().reasons) || ['Weekend','Sick','School workload','Forgot','Lost the sheet','Other']).map(r => `<option${(x.why || x.wd) === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>` : ''}</div>`).join('')}</div>` : ''}
       ${out.length ? `<div class="h2">You have</div><div class="card">${out.map(row).join('')}</div>` : ''}
       ${comingOf(k).length ? `<div class="h2">Coming up <em>assessments</em></div><div class="card">${comingOf(k).map(a => `<div class="it"><span class="f-day"><small>${DAYN[['Su','Mo','Tu','We','Th','Fr','Sa'][HD.parseISO(a.d).getDay()]]}</small><b>${HD.parseISO(a.d).getDate()}</b></span><span class="t"><b class="f-aty">${window.MARKS ? MARKS.ico(a.ak) : ''}<span>${esc((window.MARKS ? MARKS.TY[a.ak] : '') || 'Assessment')} · ${esc(sub(a.sub))}</span></b><small>${[a.s, (a.tp || []).join(', '), a.lhq ? 'from LHQ' : ''].filter(Boolean).map(esc).join(' · ')}</small></span></div>`).join('')}</div>` : ''}`;
@@ -248,7 +252,7 @@ window.FAM = (function(){
   function takeHome(){
     const k = kid(); if(!k) return emptyNoKids();
     const t = T(), P = packOf(k), n = P.filter(x => x.done).length;
-    if(!P.length) return `<div class="ph"><div class="tt"><h1>Reviews to do at home</h1></div></div>${kidChips()}<div class="card"><p class="empty">No reviews to do at home.</p></div>`;
+    if(!P.length) return `<div class="ph"><div class="tt"><h1>Reviews to do at home</h1></div></div>${kidChips()}<div class="card">${LDe() ? LADDER.empty('home') : '<p class="empty">No reviews to do at home.</p>'}</div>`;
     const subs = [...new Set(P.map(x => x.sub))];
     const row = x => `<div class="it" style="align-items:flex-start"><span class="f-day"><small>${DAYN[['Su','Mo','Tu','We','Th','Fr','Sa'][HD.parseISO(x.doOn).getDay()]].slice(0, 3)}</small><b>${HD.parseISO(x.doOn).getDate()}</b></span>
       <span class="t"><b>${esc(x.topic)} · ${x.label}</b><small>${esc(sub(x.sub))}${x.from ? ` · was ${day(x.from)}` : ''}${x.status === 'in' && x.score ? ` · ${x.score.sc}/${x.score.mx}` : ''}</small>
@@ -379,7 +383,7 @@ window.FAM = (function(){
     const R0 = window.FDOC ? FDOC.range(k, 'tp', T()) : null;
     const dlb = isParent() && window.FDOC ? `<div class="h2">Report</div><div class="seg f-per">${FDOC.PER.map(([p, l]) => `<button type="button" class="${perSel === p ? 'on' : ''}" data-fper="${p}">${l.replace('This tuition period', 'Tuition period')}</button>`).join('')}</div>
       <button class="btn n full f-dl" type="button" data-fdl="rep">${DLI} Download report</button><p class="note" style="margin:6px 2px 14px">${(R => esc(R.label) + ' · ' + FDOC.rangeL(R))(FDOC.range(k, perSel, T()))}</p>` : '';
-    return `<div class="ph"><div class="tt"><h1>${progT(k)}</h1>${R0 ? `<p>${esc(R0.label)} · ${FDOC.rangeL(R0)}</p>` : ''}</div><div class="acts"><a class="btn" href="#me/exams">${isParent() ? 'Exams' : 'My exams'}</a></div></div>${kidChips()}${tg}${isParent() && window.FUP ? FUP.famCard(k) : ''}${marks}${secureCard(k)}${window.SX ? (W => `<div class="h2">${has('review') || has('habits') || has('focus') || has('plan') ? 'This week' : 'School'}</div><div class="card">${has('review') ? `<a class="it" href="#me/review"><span class="t"><b>Review</b><small>Week, month, term, year</small></span><span class="chev">›</span></a>` : ''}${has('habits') ? `<a class="it" href="#me/habits"><span class="t"><b>Habits</b><small>Attendance, SRAs on their day, reports</small></span><span class="chev">›</span></a>` : ''}<a class="it" href="#me/school"><span class="t"><b>School results</b></span><span class="chev">›</span></a>${has('focus') ? `<button class="it" style="width:100%" data-sxd="ftime"><span class="t"><b>Focus time</b><small>Finished rounds</small></span><b>${SX.hmin(W.focus)}</b><span class="chev">›</span></button>` : ''}${has('plan') ? `<div class="it"><span class="t"><b>Study planned</b><small>${isParent() ? 'Their own blocks: total only' : '<a href="#me/day">Plan in Day view</a>'}</small></span><b>${SX.hmin(W.study)}</b></div>` : ''}</div>`)(SX.weekTotals(k)) : ''}<div class="h2">Sessions <button class="btn sm" data-fhelp style="padding:2px 8px;border-radius:50%">?</button></div><div class="card">${k.subjects.map(sesRow).join('') || '<p class="empty">No tuition booked right now.</p>'}</div>${dlb}`;
+    return `<div class="ph"><div class="tt"><h1>${progT(k)}</h1>${R0 ? `<p>${esc(R0.label)} · ${FDOC.rangeL(R0)}</p>` : ''}</div><div class="acts"><a class="btn" href="#me/exams">${isParent() ? 'Exams' : 'My exams'}</a></div></div>${kidChips()}${LDon(k) ? LADDER.progTop(k) : ''}${tg}${isParent() && window.FUP ? FUP.famCard(k) : ''}${marks}${secureCard(k)}${window.SX ? (W => `<div class="h2">${has('review') || has('habits') || has('focus') || has('plan') ? 'This week' : 'School'}</div><div class="card">${has('review') ? `<a class="it" href="#me/review"><span class="t"><b>Review</b><small>Week, month, term, year</small></span><span class="chev">›</span></a>` : ''}${has('habits') ? `<a class="it" href="#me/habits"><span class="t"><b>Habits</b><small>Attendance, SRAs on their day, reports</small></span><span class="chev">›</span></a>` : ''}<a class="it" href="#me/school"><span class="t"><b>School results</b></span><span class="chev">›</span></a>${has('focus') ? `<button class="it" style="width:100%" data-sxd="ftime"><span class="t"><b>Focus time</b><small>Finished rounds</small></span><b>${SX.hmin(W.focus)}</b><span class="chev">›</span></button>` : ''}${has('plan') ? `<div class="it"><span class="t"><b>Study planned</b><small>${isParent() ? 'Their own blocks: total only' : '<a href="#me/day">Plan in Day view</a>'}</small></span><b>${SX.hmin(W.study)}</b></div>` : ''}</div>`)(SX.weekTotals(k)) : ''}<div class="h2">Sessions <button class="btn sm" data-fhelp style="padding:2px 8px;border-radius:50%">?</button></div><div class="card">${k.subjects.map(sesRow).join('') || '<p class="empty">No tuition booked right now.</p>'}</div>${dlb}`;
   }
   /* one topic: its objective grid and what Secure needs (Mockup 46, frame 3) */
   function topicPage(kk, tk){ const k = kids().find(x => x.subjects.some(s => s.k === kk)) || kid(); if(!k) return emptyNoKids();
@@ -393,7 +397,7 @@ window.FAM = (function(){
     const xi = exInfo(k, x);
     const ps = ((k.prog && k.prog.subs) || []).find(p => p.k === kk), many = k.subjects.length > 1;
     const swS = many ? `<label class="f"><span>Subject</span><select class="in" data-fsubsw>${k.subjects.map(s0 => `<option value="${esc(s0.k)}"${s0.k === kk ? ' selected' : ''}>${esc(sub(s0.sub))}</option>`).join('')}</select></label>` : '';
-    return `${crumb('#me/progress', progT(k))}<div class="ph"><div class="tt"><h1>${esc(sub(x.sub))}</h1><p>${progT(k)}${ps && ps.code ? ' · ' + esc(ps.code) : ''}${ps && ps.tier ? ' ' + esc(ps.tier) : ''} · ${esc(x.tutor)}</p></div></div>${swS}${ps && window.PROG ? PROG.subject(ps) : ''}
+    return `${crumb('#me/progress', progT(k))}<div class="ph"><div class="tt"><h1>${esc(sub(x.sub))}</h1><p>${progT(k)}${ps && ps.code ? ' · ' + esc(ps.code) : ''}${ps && ps.tier ? ' ' + esc(ps.tier) : ''} · ${esc(x.tutor)}</p></div></div>${swS}${ps && window.PROG ? PROG.subject(ps, LDon(k) ? {rows: LADDER.topicRows(ps)} : {}) : ''}${ldCtx(k, x.sub) || ''}
       ${xi ? EXUI.block(xi, isParent() ? '' : `data-fextg="${esc(x.k)}"`, false) : ''}
       ${(T => T.length && !(ps && ps.topics.length) ? `<div class="h2">Topics</div><div class="card">${T.map(t => `<div class="it"><span class="t"><b>${esc(t.tk)}</b><small style="white-space:normal">${esc(t.word || '')}${t.fu ? ` · ${esc(firstN(t.fu.tutor || x.tutor))}: ${esc(t.fu.l.toLowerCase())} by ${dshort(t.fu.by)}` : ''}</small>${t.cmt ? `<small style="white-space:normal">“${esc(t.cmt)}”</small>` : ''}</span>${t.word ? `<span class="band b-${t.wc}">${esc(t.word)}</span>` : ''}</div>`).join('')}</div>` : '')((k.topics || []).filter(t => nsub(t.sub) === nsub(x.sub)))}
       ${(M => M && (M.w.length || M.sra.length) ? `<div class="card pad"><b>Assessments</b><p class="note" style="margin:0 0 4px">% each time</p>${MARKS.line(M)}${MARKS.avgs(M)}</div>
@@ -511,6 +515,7 @@ window.FAM = (function(){
   function page(sub0, a1, a2){
     if(!data || !opened || Date.now() - (data.at || 0) > 60000){ opened = true; fetchData(); }   /* always fresh when the app opens */
     if(!data) return emptyNoKids();
+    if(me().role === 'student' && !window.VIEWAS && LDon(kid())) setTimeout(() => LADDER.moment(kid()), 500);
     if(sub0 === 'practice') return a1 === 'pack' ? takeHome() : practice();
     if(sub0 === 'own') return ownPage();
     if(window.FPGM && sub0 === 'invite' && !isParent()) return FPGM.invite();
@@ -524,6 +529,7 @@ window.FAM = (function(){
     if(sub0 === 'trk' && window.FTRK){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + FTRK.page(k, a1); }
     if(sub0 === 'mara' && window.MARA2) return MARA2.famPage('#me/calendar');
     if(sub0 === 'tt' && window.TT){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + TT.famPage(k, isParent(), `<a class="crumb" href="#me/calendar">‹ Calendar</a>`); }
+    if((sub0 === 'badges' || sub0 === 'streaks') && LDon(kid())){ const k = kid(); return kidChips() + LADDER[sub0 + 'Page'](k, crumb('#me/progress', progT(k))); }
     if(sub0 === 'progress' || sub0 === 'sessions') return progress();
     if(sub0 === 'subject') return subject(decodeURIComponent(a1 || ''));
     if(sub0 === 'topic') return topicPage(decodeURIComponent(a1 || ''), decodeURIComponent(location.hash.split('/').slice(3).join('/') || ''));

@@ -564,7 +564,7 @@ export async function familyData(me, opt = {}) {
     const fuAll = Object.values((await store().get("kv/lhq_fu", { type: "json" })) || {}), objAll = packS ? objL : ((await store().get("kv/lhq_obj", { type: "json" })) || {});
     let TC = null; try { TC = (await import("./syl.mjs")).withSyl(topicsCtx(), (await store().get("kv/lhq_syl", { type: "json" })) || {}); } catch (e) { TC = null; }
     const prog = { subs: its.map(it => PG.subjectProgress({ it, TC, S: allS, ent, fu: fuAll, obj: objAll, last: SR.seqOf(it).length - 1, t })), own: PG.ownMarks(sras) };
-    const streak = PG.streaks(allS, t);
+    const streak = Object.assign({}, PG.streaks(allS, t), PG.streaks2(ent, t));
     /* the weekly summary (Mockup 48): the last 7 days and the next 7, from what's already logged */
     const wa = S.addDays(t, -6), wnx = S.addDays(t, 7), inW = d => d >= wa && d <= t, here = e => ["attended", "late", "present"].includes(e.a);
     const wS = ent.filter(e => e && !e.x && e.ty === "s" && inW(e.d) && here(e)), wR = allS.filter(x => !x.pack && !x.runup && inW(x.doOn) && (x.status === "in" || (x.due && x.due < t)));
