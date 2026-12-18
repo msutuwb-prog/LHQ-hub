@@ -93,6 +93,8 @@ export async function handle(req, context) {
     if (req.method === "POST" && path === "join") return await (await import("./join.mjs")).joinPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "", req.headers.get("user-agent") || "");
     if (req.method === "GET" && path === "rreqpub") return await (await import("./res.mjs")).pubGet(req);
     if (req.method === "POST" && path === "rreqpub") return await (await import("./res.mjs")).pubPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "");
+    if (req.method === "GET" && path === "gspub") return await (await import("./gs.mjs")).pubGet(req);
+    if (req.method === "POST" && path === "gspub") return await (await import("./gs.mjs")).pubPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "");
     if (req.method === "GET" && path === "preqpub") return await (await import("./pgm.mjs")).pubGet(req);
     if (req.method === "POST" && path === "preqpub") return await (await import("./pgm.mjs")).pubPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "");
     if (req.method === "POST" && path === "mpub") return await mpubPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "");
@@ -135,6 +137,8 @@ export async function handle(req, context) {
     if (req.method === "GET" && path === "master") return await masterGet(req, me);
     if (req.method === "GET" && path === "content") return await contentGet(me);
     if (req.method === "GET" && path === "place") return await placeGet(me);
+    if (req.method === "POST" && path === "gsx") return await (await import("./gs.mjs")).admPost(req, me);
+    if (req.method === "GET" && path === "gsdoc") return await (await import("./gs.mjs")).docGet(req, me);
     if (req.method === "POST" && path === "place") return await placePost(req, me);
     if (req.method === "POST" && path === "cmp") return await cmpPost(req, me);
     if (req.method === "GET" && path === "cmp") return await cmpMine(me);

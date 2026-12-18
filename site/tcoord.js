@@ -60,6 +60,40 @@ if(typeof window !== 'undefined') window.TC = (function(){
 
   const I = () => ((store.get('lhq_intake', {}) || {}).items) || {};
   const saveI = (id, patch) => { const o = JSON.parse(JSON.stringify(store.get('lhq_intake', {}) || {})); o.items = o.items || {}; o.items[id] = Object.assign({}, o.items[id], patch, {upd: Date.now(), updBy: ME().name}); store.set('lhq_intake', o); };
+  /* Getting started (Mockup 65b): the family's link and answers (lhq_gs, saved by the Hub), and the workplan draft */
+  const GSON = () => !!window.GSF && (!window.GATE || GATE.on('gsf', ME()));
+  const GS = () => store.get('lhq_gs', {}) || {};
+  const gsUrl = c => location.origin + '/gs.html#' + c, isoOf = ms => new Date(ms).toISOString().slice(0, 10);
+  function gsSummary(a, id, doc){ const S = window.GSF, p = S.prog(a.prog), cnt = sb => { const c = Object.values((a.top || {})[sb] || {}), n = k => c.filter(v => S.has(v, k)).length; return c.length ? `topics: ${n('c')} covered, ${n('r')} revise, ${n('l')} learn` : ''; };
+    return `<div class="card">${[['Programme', p ? p.n : '–'], ['School · Year', [a.school, a.year].filter(Boolean).join(' · ')], ['Level · exam', [a.level, a.session, a.centre ? 'centre: ' + a.centre : ''].filter(Boolean).join(' · ')]].map(([l, v]) => `<div class="it"><span class="t"><b>${l}</b><small>${e(v || '–')}</small></span></div>`).join('')}
+      ${(a.subs || []).map(sb => { const r = (a.res || {})[sb] || {}; return `<div class="it"><span class="t"><b>${e(sb)}</b><small>${e(['now ' + (r.gr || '–') + (r.from ? ' (' + r.from.toLowerCase() + ')' : ''), (a.tgt || {})[sb] ? 'target ' + a.tgt[sb] : '', cnt(sb)].filter(Boolean).join(' · '))}</small></span></div>`; }).join('')}
+      ${a.want ? `<div class="it"><span class="t"><b>What they want</b><small>${e(a.want)}</small></span></div>` : ''}${a.needs ? `<div class="it"><span class="t"><b>Affects learning</b><small>${e(a.needs)}</small></span></div>` : ''}
+      ${a.par ? `<div class="it"><span class="t"><b>Contact</b><small>${e([a.par.name, a.par.phone, a.par.email, a.par.pays === 'oth' ? 'paid by ' + a.par.payer : a.par.pays === 'grd' ? 'guardian pays' : 'parent pays'].filter(Boolean).join(' · '))}</small></span></div>` : ''}
+      <div class="it"><span class="t"><b>School report</b><small>${doc ? 'Added' : 'Not added'}</small></span>${doc ? `<button class="btn sm" data-gsdoc="${id}">Open</button>` : ''}</div></div>`; }
+  function gsCard(x){ if(!GSON()) return ''; const g = GS()[x.id];
+    if(!g || g.st === 'x') return `<div class="card pad"><div class="cap">Getting started</div><p class="note" style="margin:0 0 10px">The family's five steps: about the student, school results, topics, goals and contacts. The tutor places from their answers.</p><button class="btn n sm" data-gsl="${x.id}">Make the link</button></div>`;
+    if(g.st === 'done') return `<div class="h2">Getting started · filled in ${nice(isoOf(g.doneAt))}</div>${gsSummary(g.ans || {}, x.id, g.doc)}`;
+    const ended = (g.exp || 0) < Date.now(), wa = 'https://wa.me/?text=' + encodeURIComponent(`Hello. Please fill in LHQ's Getting started for ${first(x.student)}: ${gsUrl(g.code)} It takes about 10 minutes and the link works for 14 days.`);
+    return `<div class="card pad"><div class="cap">Getting started · ${ended ? 'link ended' : 'waiting for the family'}</div><p class="note" style="margin:0 0 8px">${ended ? 'Ended' : 'Works until'} ${nice(isoOf(g.exp))}. Send it on WhatsApp, or fill it in with the family.</p>
+      <input class="in" readonly value="${e(gsUrl(g.code))}" aria-label="Getting started link">
+      <div class="acts" style="gap:8px;flex-wrap:wrap">${ended ? '' : `<button class="btn sm" data-gscopy="${e(g.code)}">Copy</button><a class="btn sm" target="_blank" rel="noopener" href="${e(wa)}">WhatsApp</a><a class="btn sm" target="_blank" rel="noopener" href="gs.html#${e(g.code)}">Fill in now</a>`}<button class="btn sm" data-gsl="${x.id}">${ended ? 'New link' : 'Extend 14 days'}</button><button class="btn sm" data-gsx="${x.id}">Stop</button></div></div>`; }
+  /* the workplan draft on the placement page: weeks, topics in order, kind and sessions; week by week below */
+  function wpList(lv, sb){ const S = window.GSF; return S.topicsOf(lv, S.matchSub(lv, sb)); }
+  function wpView(y){ const w = y.wp; if(!w || !window.GSF) return ''; const W = GSF.weeks(w.rows, y.n);
+    return `<details style="margin-top:8px"><summary class="note" style="cursor:pointer">Workplan · ${w.rows.length} topic${w.rows.length === 1 ? '' : 's'} · ${W.length} of ${w.wk} weeks · tentative</summary><div class="card" style="margin-top:6px">${W.map(x => `<div class="it"><span class="t"><b>Week ${x.w}</b><small>${x.items.map(it => `${e(it.t)} · ${GSF.KIND[it.k]} ${it.n}`).join(' · ')}</small></span></div>`).join('')}</div></details>`; }
+  function wpBlock(y, i){ if(!GSON()) return ''; const S = window.GSF, w = y.wp, L = wpList(PF.lv, y.sub);
+    if(!w) return L.length ? `<div class="cap" style="margin-top:10px">Workplan draft</div><button class="btn sm" data-wp="${i}|new">Draft from the syllabus</button>` : '';
+    const need = S.need(w.rows), have = (+y.n || 1) * (+w.wk || 1), left = L.filter(t => !w.rows.some(r => r.t === t));
+    return `<div class="cap" style="margin-top:10px">Workplan draft · tentative</div>
+      <div class="r2"><label class="f"><span>Weeks</span><input class="in" inputmode="numeric" data-wpwk="${i}" value="${e(w.wk)}"></label><p class="note" style="align-self:end;margin:0 0 10px">${need} sessions planned · ${have} fit in ${w.wk} weeks at ${e(y.n)} a week</p></div>
+      ${need > have ? '<div class="warn" style="margin:6px 0">More than the weeks hold: shorten or remove topics, add weeks, or add sessions a week.</div>' : ''}
+      ${y.wpNote ? `<p class="note" style="margin:4px 0">${e(y.wpNote)}</p>` : ''}
+      <div class="card" style="margin:8px 0">${w.rows.map((r, j) => `<div class="it" style="flex-wrap:wrap;gap:6px"><span class="t" style="flex:1 1 150px"><b style="white-space:normal">${e(r.t)}</b><small>${r.q ? 'Family not sure · ' : ''}${S.KIND[r.k]} · ${r.n} session${r.n === 1 ? '' : 's'}</small></span>
+        <div class="chips" style="margin:0">${['learn', 'again', 'rev'].map(k => `<button type="button" class="chip${r.k === k ? ' on' : ''}" data-wp="${i}|k|${j}|${k}">${S.KIND[k]}</button>`).join('')}</div>
+        <span style="display:inline-flex;align-items:center;gap:2px"><button type="button" class="ib" data-wp="${i}|n|${j}|-1" aria-label="One session fewer">−</button><b style="min-width:18px;text-align:center">${r.n}</b><button type="button" class="ib" data-wp="${i}|n|${j}|1" aria-label="One session more">+</button></span>
+        ${j ? `<button type="button" class="ib" data-wp="${i}|up|${j}" aria-label="Move up">↑</button>` : ''}<button type="button" class="ib" data-wp="${i}|rm|${j}" aria-label="Remove ${e(r.t)}">✕</button></div>`).join('') || '<p class="empty">No topics.</p>'}</div>
+      ${left.length ? `<select class="in" data-wpadd="${i}"><option value="">Add a topic</option>${left.map(t => `<option>${e(t)}</option>`).join('')}</select>` : ''}
+      ${wpView(y)}`; }
   const R = () => store.get('lhq_results', {}) || {};
   const saveR = (key, f) => { const o = JSON.parse(JSON.stringify(R())); o[key] = f(Object.assign({before: {}, sch: []}, o[key])); store.set('lhq_results', o); };
   const REV = () => store.get('lhq_trev', {}) || {};
@@ -175,8 +209,9 @@ if(typeof window !== 'undefined') window.TC = (function(){
       <div class="tc-k" data-full>${D().STAGES.map(([k, l, w]) => { const X = by(k); return `<div class="tc-col"><div class="tc-ch"><b>${l}</b><small>${w}</small><em>${X.length}</em></div>${X.map(x => `<a class="tc-i${late(x) ? ' late' : ''}" href="#tc/intake/${x.id}"><b>${e(x.student)}</b><small>${e(sub(x, k))}</small></a>`).join('') || '<p class="note" style="margin:4px 2px">None</p>'}</div>`; }).join('')}</div>
       `; }
   function sub(x, k){ const P = x.plan || x.place || {};
-    if(k === 'ready') return [x.year, (x.subs || []).join(', ')].filter(Boolean).join(' · ');
-    if(k === 'place') return `${x.placer || 'no tutor yet'} · due ${nice(x.due)}`;
+    const gst = () => { if(!GSON()) return ''; const g = GS()[x.id]; return !g || g.st === 'x' ? '' : g.st === 'done' ? ' · Getting started ✓' : ' · Getting started sent'; };
+    if(k === 'ready') return [x.year, (x.subs || []).join(', ')].filter(Boolean).join(' · ') + gst();
+    if(k === 'place') return `${x.placer || 'no tutor yet'} · due ${nice(x.due)}` + gst();
     if(k === 'approve') return (P.subs || []).map(y => `${y.sub} ${y.n} a week`).join(' · ') + (x.place ? ' · ' + x.place.by : '');
     if(k === 'quote'){ const q = quoteOf(x); return q ? `${q.number} · ${q.type === 'invoice' ? 'invoiced' : 'quote ' + (q.sentAt ? 'sent' : 'made')}` : 'with admin to price'; }
     if(k === 'first'){ const c = cards().find(c => nk(c.student) === nk(x.student)); return c ? `started ${nice(c.periodStart)} · ask family and tutor` : ''; }
@@ -199,14 +234,15 @@ if(typeof window !== 'undefined') window.TC = (function(){
     const head = `<a class="crumb" href="#tc/intake">‹ Intake</a><div class="ph"><div class="tt"><h1>${e(x.student)}</h1><p>${e(D().STAGES.find(y => y[0] === s)[1])}${x.place ? ' · placed by ' + e(P.by) + ' · ' + nice(new Date(P.at).toISOString().slice(0, 10)) : ''}</p></div><div class="acts"><button class="btn sm" data-tcdel="${x.id}">Remove</button></div></div>`;
     if(s === 'ready' || s === 'place') return head + `<div class="card pad"><div class="f"><span>Tutor to place them</span></div><select class="in" id="tcPl"><option value="">Choose</option>${T.map(n => `<option${nk(n) === nk(x.placer) ? ' selected' : ''}>${e(n)}</option>`).join('')}</select>
       <label class="f"><span>Due</span><input class="in" type="date" id="tcDu" value="${e(x.due || HD.addDays(t0(), 3))}"></label><button class="btn n" data-tcask="${x.id}">${s === 'place' ? 'Send again' : 'Ask them to place'}</button></div>
-      <p class="note">No trial session: the tutor meets the student (or reads the school report), fills in Before LHQ and recommends the plan.</p>`;
+      <p class="note">No trial session: the tutor meets the student (or reads the school report), fills in Before LHQ and recommends the plan.</p>${gsCard(x)}`;
     if(s === 'approve'){ const subs = (x.plan && x.plan.subs) || (P.subs || []).map(y => Object.assign({tutor: P.by, tt: ''}, y));
       return head + subs.map((y, i) => `<div class="card pad"><div class="cap">${e(y.sub)} · ${y.n} a week · ${y.len} min</div>
         <p class="note" style="margin:0 0 8px">${e(P.prog || '')}${y.target ? ' · target ' + e(y.target) : ''} · now ${e(y.grade || '–')}${y.pct != null ? ' (' + y.pct + '%)' : ''}${y.pred ? ' · predicted ' + e(y.pred) : ''}</p>
         ${y.weak ? `<p class="note" style="margin:0 0 8px">Weak: ${e(y.weak)}</p>` : ''}
         <div class="r2"><label class="f"><span>Sessions a week</span><input class="in" inputmode="numeric" data-tcn="${i}" value="${y.n}"></label><label class="f"><span>Tutor</span><select class="in" data-tct="${i}">${T.map(n => `<option${nk(n) === nk(y.tutor) ? ' selected' : ''}>${e(n)}</option>`).join('')}</select></label></div>
-        <label class="f"><span>Draft timetable</span><input class="in" data-tctt="${i}" value="${e(y.tt || '')}" placeholder="Mon, Wed 15:00 · Sat 09:00"></label></div>`).join('') +
+        <label class="f"><span>Draft timetable</span><input class="in" data-tctt="${i}" value="${e(y.tt || '')}" placeholder="Mon, Wed 15:00 · Sat 09:00"></label>${wpView(y)}</div>`).join('') +
         (P.note ? `<div class="card pad"><div class="cap">From ${e(P.by)}</div><p style="margin:0">${e(P.note)}</p></div>` : '') +
+        (GSON() && (GS()[x.id] || {}).st === 'done' ? `<div class="h2">Getting started</div>${gsSummary(GS()[x.id].ans || {}, x.id, GS()[x.id].doc)}` : '') +
         `<div class="acts" style="gap:8px"><button class="btn" data-tcback="${x.id}">Back to the tutor</button><button class="btn n" data-tcok="${x.id}">Approve · send to admin</button></div>
         <p class="note">Admin gets "Quote ready to price" with the subjects, sessions, tutor and timetable filled in. Nobody types the plan twice. Before LHQ goes on the student's record.</p>`; }
     if(s === 'quote'){ const q = quoteOf(x); return head + `<div class="card pad"><p style="margin:0">${q ? `${e(q.number)} · ${q.type === 'invoice' ? 'invoiced' : q.sentAt ? 'quote sent ' + nice(new Date(q.sentAt).toISOString().slice(0, 10)) : 'quote made, not sent yet'}` : 'With admin to price.'}</p></div><p class="note">When the tuition card is made, this moves on to the first-week check.</p>`; }
@@ -319,21 +355,36 @@ if(typeof window !== 'undefined') window.TC = (function(){
   function tutorBlock(){ if(window.GATE && !GATE.on('tcoord', ME())) return ''; if(PL === null){ PL = []; loadPL(); return ''; }
     return PL.length ? `<div class="h2">To place <em>${PL.length}</em></div><div class="card">${PL.map(x => `<a class="it" href="#teach/place/${x.id}"><span class="t"><b>Place ${e(x.student)}</b><small>Asked by ${e(first(x.by))} · due ${nice(x.due)}${(x.subs || []).length ? ' · ' + e(x.subs.join(', ')) : ''}</small></span><span class="chev">›</span></a>`).join('')}</div>` : ''; }
   let PF = null;
+  /* the placement form, filled from Getting started where the family has answered (Mockup 65b) */
+  const PROG_OF = {t2t: 'Term to term', fast: 'Fast Track', hol: 'Holiday'};
+  function pfFrom(x){ const g = GSON() ? x.gs : null, S = window.GSF, lv = (g && g.level) || (S ? S.levelOfYear(x.year) : '');
+    const subs = g && (g.subs || []).length ? g.subs : (x.subs && x.subs.length ? x.subs : ['']), wk = g && S.prog(g.prog) ? (S.prog(g.prog).wk || 12) : 12;
+    const F = {id: x.id, lv, yr: g ? [g.year, g.school].filter(Boolean).join(' · ') : (x.year || ''), school: '', exam: g ? [g.level, g.session === 'Not sure yet' ? '' : g.session].filter(Boolean).join(' · ') : '', prog: (g && PROG_OF[g.prog]) || 'Term to term', note: '',
+      subs: subs.map(sb => ({sub: sb, pct: '', grade: g ? ((g.res || {})[sb] || {}).gr || '' : '', pred: '', weak: '', n: 2, len: 60, target: g ? (g.tgt || {})[sb] || '' : ''}))};
+    if(GSON()) F.subs.forEach(y => { const L = wpList(lv, y.sub), ch = g && (g.top || {})[y.sub]; if(!L.length) return;
+      y.wp = {wk, rows: S.draft(L, ch || {})}; if(!ch) y.wpNote = 'No topic choices from the family: every topic is drafted as Learn. Change what you know from the placement.'; });
+    return F; }
   function placePage(id){ if(PL === null){ PL = []; loadPL(); } const x = (PL || []).find(y => y.id === id); if(!x) return `<a class="crumb" href="#teach">‹ Home</a><p class="empty">${PL && PL.length === 0 ? 'Not found, or already sent.' : 'Getting it…'}</p>`;
-    if(!PF || PF.id !== id) PF = {id, yr: x.year || '', school: '', exam: '', prog: 'Term to term', note: '', subs: (x.subs && x.subs.length ? x.subs : ['']).map(s => ({sub: s, pct: '', grade: '', pred: '', weak: '', n: 2, len: 60, target: ''}))};
+    if(!PF || PF.id !== id) PF = pfFrom(x);
     return `<a class="crumb" href="#teach">‹ Home</a><div class="ph"><div class="tt"><h1>Place ${e(x.student)}</h1><p>Asked by ${e(first(x.by))} · due ${nice(x.due)}</p></div></div>
+      ${GSON() && x.gs ? `<div class="h2">From Getting started</div>${gsSummary(x.gs, x.id, x.gs.doc)}` : ''}
       <div class="card pad"><div class="r2"><label class="f"><span>Year · school</span><input class="in" data-pf="yr" value="${e(PF.yr)}"></label><label class="f"><span>Exam · series</span><input class="in" data-pf="exam" value="${e(PF.exam)}" placeholder="IGCSE · June 2027"></label></div></div>
       ${PF.subs.map((y, i) => `<div class="card pad"><label class="f"><span>Subject</span><input class="in" data-ps="${i}|sub" value="${e(y.sub)}"></label>
         <div class="cap" style="margin-top:6px">Before LHQ</div>
         <div class="r2"><label class="f"><span>Latest school result %</span><input class="in" inputmode="numeric" data-ps="${i}|pct" value="${e(y.pct)}"></label><label class="f"><span>Grade · predicted</span><input class="in" data-ps="${i}|grade" value="${e(y.grade)}" placeholder="C · B"></label></div>
         <label class="f"><span>Weak topics</span><input class="in" data-ps="${i}|weak" value="${e(y.weak)}"></label>
         <div class="cap" style="margin-top:6px">Recommendation</div>
-        <div class="r2"><label class="f"><span>Sessions a week</span><input class="in" inputmode="numeric" data-ps="${i}|n" value="${e(y.n)}"></label><label class="f"><span>Target grade</span><input class="in" data-ps="${i}|target" value="${e(y.target)}"></label></div></div>`).join('')}
+        <div class="r2"><label class="f"><span>Sessions a week</span><input class="in" inputmode="numeric" data-ps="${i}|n" value="${e(y.n)}"></label><label class="f"><span>Target grade</span><input class="in" data-ps="${i}|target" value="${e(y.target)}"></label></div>${wpBlock(y, i)}</div>`).join('')}
       <button class="btn sm" data-pfadd>+ Another subject</button>
       <div class="f"><span>Programme</span></div><div class="chips">${['Term to term', 'Fast Track', 'Holiday'].map(p => `<button type="button" class="chip${PF.prog === p ? ' on' : ''}" data-pfp="${p}">${p}</button>`).join('')}</div>
       <label class="f"><span>Notes for the Coordinator</span><textarea class="in" data-pf="note" rows="3">${e(PF.note)}</textarea></label>
       <button class="btn n full" data-pfsend="${id}">Send to ${e(first(x.by))}</button>`; }
-  const readPF = () => { document.querySelectorAll('[data-pf]').forEach(i => PF[i.dataset.pf] = i.value); document.querySelectorAll('[data-ps]').forEach(i => { const [n, k] = i.dataset.ps.split('|'); PF.subs[+n][k] = i.value; }); };
+  const readPF = () => { document.querySelectorAll('[data-pf]').forEach(i => PF[i.dataset.pf] = i.value); document.querySelectorAll('[data-ps]').forEach(i => { const [n, k] = i.dataset.ps.split('|'); PF.subs[+n][k] = i.value; });
+    document.querySelectorAll('[data-wpwk]').forEach(i => { const y = PF.subs[+i.dataset.wpwk]; if(y && y.wp) y.wp.wk = Math.max(1, Math.min(52, Math.round(+i.value || y.wp.wk))); }); };
+  /* the workplan: weeks and sessions a week change the fit; a topic added from the syllabus joins as Learn */
+  document.addEventListener('change', ev => { const t = ev.target; if(!PF || !location.hash.startsWith('#teach/place')) return;
+    if(t.dataset.wpadd !== undefined && t.value){ readPF(); const y = PF.subs[+t.dataset.wpadd]; if(y && y.wp) y.wp.rows.push({t: t.value, k: 'learn', n: GSF.PER.learn}); return re(); }
+    if(t.dataset.wpwk !== undefined || (t.dataset.ps && /\|(n|sub)$/.test(t.dataset.ps))){ readPF(); re(); } });
 
   /* ---------- families: raise a concern ---------- */
   let FC = null, fcAt = 0;
@@ -362,13 +413,13 @@ if(typeof window !== 'undefined') window.TC = (function(){
   const saveCrit = L => { const k = Object.assign({}, SET().kpi || {}); k.crit = L; saveSettings({kpi: k}); re(); };
 
   /* ---------- clicks ---------- */
-  document.addEventListener('click', ev => { if(window.VIEWAS) return; const t = ev.target.closest('[data-tcadd],[data-tcask],[data-tcok],[data-tcback],[data-tcfirst],[data-tcsettle],[data-tcdel],[data-tcby],[data-tcf],[data-tcrow],[data-tcres],[data-tcobs],[data-tcbook],[data-cmh],[data-cmsend],[data-cmclose],[data-tcnewc],[data-rv],[data-rvsend],[data-pfadd],[data-pfp],[data-pfsend],[data-who],[data-whocopy],[data-crit],[data-critdel],[data-critadd],[data-critsave],[data-critreset],#fcGo'); if(!t) return; const x = t.dataset;
+  document.addEventListener('click', ev => { if(window.VIEWAS) return; const t = ev.target.closest('[data-tcadd],[data-tcask],[data-tcok],[data-tcback],[data-tcfirst],[data-tcsettle],[data-tcdel],[data-tcby],[data-tcf],[data-tcrow],[data-tcres],[data-tcobs],[data-tcbook],[data-cmh],[data-cmsend],[data-cmclose],[data-tcnewc],[data-rv],[data-rvsend],[data-pfadd],[data-pfp],[data-pfsend],[data-wp],[data-gsl],[data-gsx],[data-gscopy],[data-gsdoc],[data-who],[data-whocopy],[data-crit],[data-critdel],[data-critadd],[data-critsave],[data-critreset],#fcGo'); if(!t) return; const x = t.dataset;
     if(x.tcadd !== undefined) return addSheet(x.tcadd);
     if(x.tcask){ const pl = document.getElementById('tcPl').value, du = document.getElementById('tcDu').value; if(!pl) return toast('Choose the tutor.');
       ask({id: x.tcask, placer: pl, due: du}).then(() => { toast('Sent to ' + first(pl)); re(); }).catch(err => toast(err.message)); return; }
     if(x.tcok || x.tcback){ const id = x.tcok || x.tcback, it = I()[id], P = it.place || {};
       if(x.tcback){ saveI(id, {st: 'place'}); toast('Back with ' + first(it.placer)); return re(); }
-      const subs = (P.subs || []).map((y, i) => ({sub: y.sub, n: +((document.querySelector(`[data-tcn="${i}"]`) || {}).value || y.n), len: y.len || 60, tutor: (document.querySelector(`[data-tct="${i}"]`) || {}).value || P.by, tt: (document.querySelector(`[data-tctt="${i}"]`) || {}).value || '', target: y.target}));
+      const subs = (P.subs || []).map((y, i) => Object.assign({sub: y.sub, n: +((document.querySelector(`[data-tcn="${i}"]`) || {}).value || y.n), len: y.len || 60, tutor: (document.querySelector(`[data-tct="${i}"]`) || {}).value || P.by, tt: (document.querySelector(`[data-tctt="${i}"]`) || {}).value || '', target: y.target}, y.wp ? {wp: y.wp} : {}));
       saveI(id, {st: 'quote', plan: {subs, prog: P.prog}, apprAt: Date.now(), apprBy: ME().name});
       saveR(skey(it.student), r => { (P.subs || []).forEach(y => { if(y.pct != null && y.pct !== '' && !(r.before || {})[y.sub]) r.before = Object.assign({}, r.before, {[y.sub]: {pct: +y.pct, grade: y.grade || '', d: t0()}}); }); return r; });
       memo.at = 0; toast('Approved · with admin to price'); location.hash = '#tc/intake'; return; }
@@ -385,6 +436,16 @@ if(typeof window !== 'undefined') window.TC = (function(){
     if(x.rv){ const [k, v] = x.rv.split('|'), id = location.hash.split('/')[2], cur = REV()[id] || {}; saveRev(id, {[k]: cur[k] === v ? '' : v, note: (document.getElementById('rvN') || {}).value || cur.note || ''}); return re(); }
     if(x.rvsend){ const cur = REV()[x.rvsend] || {}; if(!cur.rec || !cur.conv) return toast('Choose a recommendation and how the conversation went.'); const w = document.getElementById('rvW'); if(cur.conv === 'no' && w && !w.value) return toast('Say why.');
       saveRev(x.rvsend, {st: 'sent', note: (document.getElementById('rvN') || {}).value || '', why: w ? w.value : ''}); toast(cur.conv === 'agreed' ? 'With admin for the renewal quote' : 'Saved'); location.hash = '#tc/rev'; return; }
+    if(x.wp){ readPF(); const [i, act, j, v] = x.wp.split('|'), y = PF.subs[+i], S = window.GSF; if(!y) return;
+      if(act === 'new'){ y.wp = {wk: 12, rows: S.draft(wpList(PF.lv, y.sub), {})}; return re(); }
+      const R = y.wp.rows, k = +j;
+      if(act === 'k'){ R[k].k = v; R[k].n = S.PER[v]; delete R[k].q; } else if(act === 'n') R[k].n = Math.max(1, Math.min(20, R[k].n + +v)); else if(act === 'up' && k > 0) R.splice(k - 1, 0, R.splice(k, 1)[0]); else if(act === 'rm') R.splice(k, 1);
+      return re(); }
+    if(x.gsl){ t.disabled = true; hub.api('gsx', {method: 'POST', body: JSON.stringify({action: 'link', id: x.gsl})}).then(() => hub.pull()).then(() => { toast('Link ready'); re(); }).catch(err => { t.disabled = false; toast(err.message); }); return; }
+    if(x.gsx){ t.disabled = true; hub.api('gsx', {method: 'POST', body: JSON.stringify({action: 'cancel', id: x.gsx})}).then(() => hub.pull()).then(() => { toast('Link stopped'); re(); }).catch(err => { t.disabled = false; toast(err.message); }); return; }
+    if(x.gscopy){ const u = gsUrl(x.gscopy); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Copied')).catch(() => toast(u)); return; }
+    if(x.gsdoc){ t.disabled = true; hub.api('gsdoc?id=' + encodeURIComponent(x.gsdoc)).then(r => { t.disabled = false; const m = /^data:([^;]+);base64,(.*)$/.exec(r.d || ''); if(!m) return toast('That report can’t be opened.');
+        const b = atob(m[2]), u8 = new Uint8Array(b.length); for(let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i); window.open(URL.createObjectURL(new Blob([u8], {type: m[1]})), '_blank', 'noopener'); }).catch(err => { t.disabled = false; toast(err.message); }); return; }
     if(x.pfadd !== undefined){ readPF(); PF.subs.push({sub: '', pct: '', grade: '', pred: '', weak: '', n: 2, len: 60, target: ''}); return re(); }
     if(x.pfp){ readPF(); PF.prog = x.pfp; return re(); }
     if(x.pfsend){ readPF(); const subs = PF.subs.filter(y => y.sub.trim()).map(y => { const [g, p] = String(y.grade || '').split(/[·,\/]/).map(s => s.trim()); return Object.assign({}, y, {grade: g || '', pred: p || ''}); }); if(!subs.length) return toast('Add a subject.');

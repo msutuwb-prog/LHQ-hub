@@ -37,6 +37,7 @@
     {k: 'advisor', n: 'Business Advisor', a: 'Business', d: 'Read-only account: money against Budget, five-year plan, funding, risks, comments, board report', needs: ['plan'], def: 'off', r: [/^#adv/], set: ['advset']},
     {k: 'team', n: 'Team page', a: 'Business', d: "Key staff's duties, Today lists and figures (Director)", def: 'dir', r: [/^#team/], set: ['teamduties']},
     {k: 'tcoord', n: 'Tuition Coordinator', a: 'Teaching', d: 'Intake and placement, on plan, observations, complaints, end-of-tuition reviews; Who does what', def: 'dir', r: [/^#tc\b/, /^#teach\/place/, /^#me\/concern/], set: ['who', 'obscrit'], cards: ['tcin', 'tcoff', 'tccmp', 'tcrev']},
+    {k: 'gsf', n: 'Getting started', a: 'Teaching', d: "The family's five steps before placement (topics: Covered, Revise, Learn) and the workplan the Hub drafts for the tutor", needs: ['tcoord'], def: 'off', r: []},
     /* Hide for now (Feature audit, 9 Dec): off at launch; switching one on later is not new work */
     {k: 'reflect', n: 'Weekly reflection', a: 'Families', d: "Students' week, month and term review, two lines a week", needs: ['famacc'], def: 'off', r: [/^#me\/review/]},
     {k: 'bdoscore', n: 'BDO scoreboard and week', a: 'Business', d: 'Scores against targets and the week page', needs: ['bdo'], def: 'off', r: [/^#score/, /^#bweek/], cards: ['score']},
@@ -46,7 +47,7 @@
   const BY = Object.fromEntries(F.map(x => [x.k, x]));
   /* the launch set (Mockup 30, frame 8); the Director can change it */
   const LAUNCH = {logging: 'on', sra: 'on', famacc: 'on', practice: 'on', spend: 'on', bal: 'on', plan: 'on', dreport: 'pilot', tt: 'pilot', kpi: 'pilot', fams: 'pilot', bdo: 'pilot',
-    master: 'dir', counts: 'dir', pay: 'dir', prep: 'off', kpipay: 'off', settle: 'off', content: 'on', tcoord: 'dir', advisor: 'off', reflect: 'off', bdoscore: 'off', sbx: 'off'};
+    master: 'dir', counts: 'dir', pay: 'dir', prep: 'off', kpipay: 'off', settle: 'off', content: 'on', tcoord: 'dir', gsf: 'off', advisor: 'off', reflect: 'off', bdoscore: 'off', sbx: 'off'};
 
   let SET = null;
   const setOf = s => (s || SET || readSet() || {}).gate || {};

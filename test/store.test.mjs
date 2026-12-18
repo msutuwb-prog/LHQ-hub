@@ -1020,3 +1020,40 @@ test("Mockup 64: the Director covering a role — History says (as TC); only the
   const r2 = await hub(new Request("http://x/api/hub/tutor", { method: "GET", headers: { authorization: "Bearer " + tok, "x-lhq-hat": "tc" } }), {});
   assert.equal(r2.status, 200, "a tutor's hat header is ignored, not refused");
 });
+
+test("Getting started 65b: off by default; the link; the family's five steps; the tutor places from the answers and sends a workplan", async () => {
+  const { pgStore } = await import("../netlify/lib/pgstore.mjs");
+  const tok = (await call("signin", { id: "emmanuel.mkwamba", password: "Maths!2026x" })).j.token, TN = (await call("tutor", null, tok, "GET")).j.me.name;
+  const S0 = (await pgStore.get("kv/lhq_settings")) || {};
+  await pgStore.setJSON("kv/lhq_settings", Object.assign({}, S0, { gate: Object.assign({}, S0.gate, { tcoord: { st: "on" } }) }));
+  assert.equal((await call("place", { id: "ings1", student: "Chisomo Phiri", year: "Year 10", subs: ["Maths"], placer: TN, due: "2026-12-23" }, DIR)).status, 200);
+  assert.equal((await call("gsx", { action: "link", id: "ings1" }, DIR)).status, 403, "switched off by default");
+  assert.equal((await call("gspub?c=ABC", null, null, "GET")).status, 404);
+  const S1 = await pgStore.get("kv/lhq_settings"); await pgStore.setJSON("kv/lhq_settings", Object.assign({}, S1, { gate: Object.assign({}, S1.gate, { gsf: { st: "on" } }) }));
+  assert.equal((await call("gsx", { action: "link", id: "nope" }, DIR)).status, 404);
+  const l = await call("gsx", { action: "link", id: "ings1" }, DIR); assert.equal(l.status, 200, JSON.stringify(l.j)); const code = l.j.code;
+  assert.equal((await call("gsx", { action: "link", id: "ings1" }, tok)).status, 403, "a tutor doesn't make links");
+  const g = await call("gspub?c=" + code, null, null, "GET"); assert.equal(g.status, 200); assert.equal(g.j.student, "Chisomo Phiri"); assert.deepEqual(g.j.subs, ["Maths"]);
+  const ans = { prog: "t2t", student: "Chisomo Phiri", school: "Bishop Mackenzie", year: "Year 10", level: "IGCSE", session: "May/June 2027", subs: ["Mathematics"],
+    res: { Mathematics: { gr: "C", from: "Midterm, this term" } }, top: { Mathematics: { "Number": "c", "Algebra and graphs": "cr", "Trigonometry": "l" } }, tgt: { Mathematics: "A" }, want: "Confidence before mocks", par: { name: "Grace Phiri", phone: "0999 123 456", pays: "par" } };
+  let p = await call("gspub", { c: code, ans }); assert.equal(p.status, 400); assert.match(p.j.error, /school report/, "Term to Term needs the report");
+  p = await call("gspub", { c: code, ans, doc: "data:text/html;base64,PGI+" }); assert.equal(p.status, 400, "only photos and PDFs");
+  p = await call("gspub", { c: code, ans, doc: "data:image/jpeg;base64,/9j/4AAQ" }); assert.equal(p.status, 200, JSON.stringify(p.j));
+  assert.equal((await call("gspub", { c: code, ans, doc: "data:image/jpeg;base64,/9j/4AAQ" })).j.already, true, "sent once");
+  assert.equal((await call("gspub?c=" + code, null, null, "GET")).j.st, "done");
+  /* the Hub keeps it: a client can't rewrite it through sync */
+  const st = await pgStore.get("kv/lhq_gs"); assert.equal(st.ings1.ans.par.name, "Grace Phiri"); assert.equal(st.ings1.doc, 1); assert.equal(st.ings1.ans.days, undefined);
+  /* the tutor's placement carries the answers and the report */
+  const pl = await call("place", null, tok, "GET"); const it = pl.j.items.find(x => x.id === "ings1");
+  assert.ok(it && it.gs, JSON.stringify(pl.j).slice(0, 300)); assert.equal(it.gs.top.Mathematics.Trigonometry, "l"); assert.equal(it.gs.tgt.Mathematics, "A");
+  const d = await call("gsdoc?id=ings1", null, tok, "GET"); assert.equal(d.status, 200); assert.match(d.j.d, /^data:image\/jpeg/);
+  /* the tutor sends the placement with a workplan; the server keeps a clean one */
+  const wp = { wk: 12, rows: [{ t: "Algebra and graphs", k: "rev", n: 1, q: 1 }, { t: "Trigonometry", k: "learn", n: 3 }, { t: "", k: "learn", n: 2 }, { t: "Vectors", k: "weird", n: 99 }] };
+  const sp = await call("place", { id: "ings1", yr: "Year 10 · Bishop Mackenzie", exam: "IGCSE · May/June 2027", prog: "Term to term", subs: [{ sub: "Mathematics", grade: "C", n: 3, target: "A", wp }] }, tok);
+  assert.equal(sp.status, 200, JSON.stringify(sp.j));
+  const I = (await pgStore.get("kv/lhq_intake")).items.ings1; assert.equal(I.st, "approve");
+  assert.deepEqual(I.place.subs[0].wp, { wk: 12, rows: [{ t: "Algebra and graphs", k: "rev", n: 1 }, { t: "Trigonometry", k: "learn", n: 3 }, { t: "Vectors", k: "learn", n: 20 }] });
+  /* stopping the link */
+  assert.equal((await call("gsx", { action: "cancel", id: "ings1" }, DIR)).status, 200);
+  assert.equal((await call("gspub?c=" + code, null, null, "GET")).status, 404);
+});
