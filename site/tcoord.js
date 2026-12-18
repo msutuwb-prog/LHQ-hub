@@ -20,7 +20,8 @@
   const JOB_OF = x => x.job === 'mu' ? 'mu' : x.g === 'disp' ? 'disp' : ['cant', 'seen', 'notutor', 'tell', 'clsent'].includes(x.g) || x.g === 'ask' || x.href === '#asks' ? 'tt'
     : ['rprep', 'rguide', 'rweek', 'rnote', 'rmiss', 'flag', 'slip', 'late2', 'pkout'].includes(x.g) ? 'trep' : x.g === 'hol' ? 'hol' : x.g === 'tcint' ? 'intake' : x.g === 'tccmp' ? 'cmp' : x.g === 'tcrev' ? 'renew' : x.g === 'mchg' ? 'mchg' : x.g === 'mask' ? 'intake' : null;
   /* no Tuition Coordinator yet: the Director covers the role (Mockup 64, 17 Dec), so the jobs keep their Who does what owner as if one existed */
-  const owner = (set, job, hasTC, cover) => hasTC || cover ? (((set || {}).who || {})[job] || 'tc') : 'admin';
+  const ADMIN_KEEPS = ['mu', 'tt'];   // 18 Dec: make-ups and timetable changes stay with Admin while the Director covers the role
+  const owner = (set, job, hasTC, cover) => { const w = ((set || {}).who || {})[job]; return hasTC ? (w || 'tc') : cover ? (w || (ADMIN_KEEPS.includes(job) ? 'admin' : 'tc')) : 'admin'; };
   const STAGES = [['ready', 'Ready to enrol', 'BDO or admin'], ['place', 'Placement', 'tutor · within 3 days'], ['approve', 'Plan to approve', 'Coordinator'], ['quote', 'Quote and payment', 'admin'], ['first', 'First-week check', 'Coordinator · after week 1'], ['review', '4-week review', 'Coordinator']];
   /* who acts on a student-subject: falling marks while keeping the Learn & Study system → teaching; not keeping it → L&S */
   function tag(x){ const ch = x.ch, keep = x.keep;
@@ -352,7 +353,7 @@ if(typeof window !== 'undefined') window.TC = (function(){
       <p class="sec-p">Give someone a role in People &amp; access: that role's lines leave your Today list and bell and go to them. With Keep me copied on you still see them, for info.</p>` : '';
     return `<h2 class="sec-h">Who does what</h2><p class="sec-p">Move a job and everything with it moves: the right to act, notifications, Needs attention, Today and Team duties.</p>
       ${roles}<div class="h2">Jobs</div>
-      <div class="card">${D().JOBS.map(([k, l, opts]) => { const cur = tc ? (w[k] || 'tc') : 'admin'; return `<div class="it" style="flex-wrap:wrap;gap:8px"><span class="t" style="flex:1 1 220px"><b style="white-space:normal">${l}</b></span><div class="chips" style="margin:0">${opts.map(o => `<button type="button" class="chip${cur === o ? ' on' : ''}" data-who="${k}|${o}"${tc ? '' : ' disabled'}>${o === 'tc' && !hasTC() ? 'TC (you)' : D().WHO[o]}</button>`).join('')}</div></div>`; }).join('')}
+      <div class="card">${D().JOBS.map(([k, l, opts]) => { const cur = D().owner(SET(), k, hasTC(), covTC()); return `<div class="it" style="flex-wrap:wrap;gap:8px"><span class="t" style="flex:1 1 220px"><b style="white-space:normal">${l}</b></span><div class="chips" style="margin:0">${opts.map(o => `<button type="button" class="chip${cur === o ? ' on' : ''}" data-who="${k}|${o}"${tc ? '' : ' disabled'}>${o === 'tc' && !hasTC() ? 'TC (you)' : D().WHO[o]}</button>`).join('')}</div></div>`; }).join('')}
         <div class="it"><span class="t"><b>Keep me copied</b><small>When someone holds a role, you still see its items, for info</small></span><button type="button" class="lp-sw${w.copy !== false ? ' on' : ''}" data-whocopy role="switch" aria-checked="${w.copy !== false}" aria-label="Keep me copied"></button></div></div>`; }
   function critPage(){ if(ME().role !== 'director') return '<p class="empty">Director only.</p>'; const C = crit();
     return `<h2 class="sec-h">Observations</h2><p class="sec-p">What you and the Tuition Coordinator score, 1 to 5, when sitting in on a session. Match your printed form. Old observations keep their scores.</p>

@@ -92,8 +92,7 @@ try {
   LG.e.e2es1x.cf = { s: "confirmed", by: st, at: Date.now() };
   LG.e.e2es2x.cf = { s: "disputed", by: st, from: st, at: Date.now(), note: "Started 15 minutes late", lost: 15 };
   await pgStore.setJSON("kv/lhq_logs", LG);
-  /* Mockup 64: with no Tuition Coordinator the Director covers the role; this run hands timetable changes and make-ups to Admin in Who does what */
-  { const S0 = (await pgStore.get("kv/lhq_settings", { type: "json" })) || {}; const sv = await api(D, "sync", { kv: { lhq_settings: Object.assign({}, S0, { who: Object.assign({}, S0.who, { tt: "admin", mu: "admin" }) }) } }); check(!sv.error, "the Director hands timetable changes and make-ups to Admin (Who does what)", JSON.stringify(sv).slice(0, 200)); }
+  /* Mockup 64 + 18 Dec: with no Tuition Coordinator the Director covers the role, but make-ups and timetable changes stay with Admin */
   const rows = await sql("SELECT id, confirm FROM logs WHERE id IN ('e2es1x','e2es2x') ORDER BY id");
   check(JSON.stringify(rows) === JSON.stringify([{ id: "e2es1x", confirm: "confirmed" }, { id: "e2es2x", confirm: "disputed" }]), "the database has one confirmed and one disputed", JSON.stringify(rows));
   await pull(D); await go(D, "", 1500);
