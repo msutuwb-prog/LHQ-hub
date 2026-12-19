@@ -1261,7 +1261,7 @@ function renderDoc(){
   const inc = T==='receipt' ? [] : includedList();
   const pay = T==='receipt' ? `<span class="cap">Questions</span><br>Call ${esc(S.popphone)} or email ${esc(S.email)}.`
     : `<span class="cap">How to pay</span><br>${esc(S.bank)} · ${esc(S.accname)} · ${esc(S.branch)} · <b>${esc(S.accno)}</b><br>Mobile money ${esc(S.mobile)} (add the withdrawal fee). Proof of payment: ${esc(S.popphone)} or ${esc(S.email)}.`;
-  h += `<div class="lg-foot"><div>${pay}</div><div>${inc.length ? `<span class="cap">Every LHQ enrolment includes</span><br><span class="lg-inc">${inc.map(esc).join(' · ')}</span><br>` : ''}<span class="mut">${esc(S.email)} · ${esc(S.phone)}${!(S.privacy && S.privacy.on === false) ? `<br>Privacy notice: ${esc(location.host)}/privacy.html` : ''}</span></div></div></div>`;
+  h += `<div class="lg-foot"><div>${pay}</div><div>${inc.length ? `<span class="cap">Every LHQ enrolment includes</span><br><span class="lg-inc">${inc.map(esc).join(' · ')}</span><br>` : ''}<span class="mut">${esc(S.email)} · ${esc(S.phone)}${false && !(S.privacy && S.privacy.on === false) ? `<br>Privacy notice: ${esc(location.host)}/privacy.html` : ''}</span></div></div></div>`;
   F('doc').innerHTML = h;
   const two = T !== 'receipt' && doc.ttOn !== false && tsOn(); F('doc2').hidden = !two; F('doc2').innerHTML = two ? tsPage() : '';
   if(typeof fitPreview === 'function') try{ fitPreview(); }catch(e){}

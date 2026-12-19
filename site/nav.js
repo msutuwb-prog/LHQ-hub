@@ -44,7 +44,8 @@
   const okPage = k => k !== 'business' || bizOK();
   const roleMenu = () => { const m = who(); return window.MENUS && m.role !== 'director' && m.role !== 'tutor' && !(m.perms || []).includes('advisor') ? MENUS.menuFor(m, setts(), okPage) : null; };
   const asItem = k => { const p = MENUS.PAGES[k]; return [k, p[0], 'index.html' + p[1]]; };
-  const privOn = () => { try{ const P = (JSON.parse(localStorage.getItem('lhq_settings') || '{}') || {}).privacy; return !(P && P.on === false); }catch(e){ return true; } };
+  const privOn = () => false;   // the privacy notice is shelved (19 Dec)
+  const privOn0 = () => { try{ const P = (JSON.parse(localStorage.getItem('lhq_settings') || '{}') || {}).privacy; return !(P && P.on === false); }catch(e){ return true; } };
   const HOWASK0 = [['how','How LHQ works','index.html#how'], ['ask','Who to ask','index.html#ask']];   // D4: every staff account
   const howask = () => (window.LEARN && LEARN.on() ? [['learn','Learning','index.html#learn']] : []).concat(window.CARDUI && CARDUI.on() ? [['onb','Onboarding','index.html#cards']] : []).concat(HOWASK0, privOn() ? [['privacy','Privacy','privacy.html']] : []);   // Learning (Mockup 61) when switched on   // + the privacy notice when on (15 Dec)
   const pool = () => { const R = roleMenu(); if(R) return (R.teach ? [['teach','Teaching','index.html#teach']] : []).concat(R.bar.map(asItem), R.more.map(asItem), howask(), [['settings','Settings','index.html#settings']]);
@@ -77,15 +78,18 @@
   function setLayout(v){ try{ localStorage.setItem(KEY, v); }catch(e){} apply(); }
   function apply(){ document.body.classList.toggle('hn-L-side', layout() === 'side'); document.body.classList.toggle('hn-L-bottom', layout() !== 'side'); }
   let current = '';
-  const onKey = L => { if(L.some(x => x[0] === current) || ['tutor','student','parent'].includes(who().role)) return current; return moreItems().some(x => x[0] === current) ? 'more' : current; };
+  /* the Director working as a role (19 Dec): Home is that role's Home, not listed twice */
+  const wornHome = () => { const w = window.COVER && COVER.wearing && who().role === 'admin' && COVER.wearing(); return w && COVER.RK[w] ? COVER.RK[w].home.slice(1) : ''; };
+  const wfix = L => { const wh = wornHome(); return wh ? L.filter(x => x[0] !== wh).map(x => x[0] === 'home' ? ['home', 'Home', 'index.html#' + wh] : x) : L; };
+  const onKey = L => { if(wornHome() && current === wornHome()) return 'home'; if(L.some(x => x[0] === current) || ['tutor','student','parent'].includes(who().role)) return current; return moreItems().some(x => x[0] === current) ? 'more' : current; };
   function draw(){
     { const sb = document.getElementById('hnSearch'); if(sb) sb.hidden = !who().role; }
     const logo = window.lhqTheme ? lhqTheme.logo() : 'logo.png';
     const side = document.getElementById('hnSide'), bar = document.getElementById('hnBar');
     if(side) side.innerHTML = `<a class="hn-logo" href="index.html#${{tutor:'teach', student:'me', parent:'me'}[who().role] || 'home'}"><img class="lhq-logo" src="${logo}" alt="LHQ Learning Solutions"></a>
       ${['tutor','student','parent'].includes(who().role) ? '' : `<a class="hn-new" data-nk="new" href="index.html#new">${ic('plus',18,2.4)}<span>New</span></a>`}
-      ${(SL => SL.map(([k,l,h]) => `<a class="hn-i ${onKey(SL)===k?'on':''}" data-nk="${k}" href="${h}">${ic(l === 'Home' ? 'home' : icK(k),20)}<span>${l}</span></a>`).join(''))(sideItems())}`;
-    const BL = items(); if(bar) bar.innerHTML = BL.map(([k,l,h]) => `<a class="${onKey(BL)===k?'on':''}" data-nk="${k}" href="${h}">${ic(l === 'Home' ? 'home' : icK(k),22)}<span class="hn-l">${l}</span></a>`).join('');
+      ${(SL => SL.map(([k,l,h]) => `<a class="hn-i ${onKey(SL)===k?'on':''}" data-nk="${k}" href="${h}">${ic(l === 'Home' ? 'home' : icK(k),20)}<span>${l}</span></a>`).join(''))(wfix(sideItems()))}`;
+    const BL = wfix(items()); if(bar) bar.innerHTML = BL.map(([k,l,h]) => `<a class="${onKey(BL)===k?'on':''}" data-nk="${k}" href="${h}">${ic(l === 'Home' ? 'home' : icK(k),22)}<span class="hn-l">${l}</span></a>`).join('');
   }
   function mount(section){
     current = section;

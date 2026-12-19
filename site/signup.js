@@ -53,6 +53,7 @@
     {id: 'where', h: 'Where it’s kept', x: 'On secure servers run for LHQ outside Malawi, protected by passwords and encryption.'},
     {id: 'long', h: 'How long', x: 'While you’re with LHQ, then 2 years for records and 6 years for money records.'},
     {id: 'rights', h: 'Your rights', x: 'See, correct or delete your information, or stop us using it. Complaints: MACRA (the data protection authority).'}];
-  const priv = set => { const P = (set && set.privacy) || {}; return {on: P.on !== false, secs: Array.isArray(P.secs) ? P.secs : PRIV, at: P.at || 0}; };
+  /* the privacy notice is shelved (19 Dec): off everywhere, its text kept */
+  const priv = set => { const P = (set && set.privacy) || {}; return {on: false, secs: Array.isArray(P.secs) ? P.secs : PRIV, at: P.at || 0}; };
   G.SIGNUP = {FIXED, TYPES, DEF, GRADES, gradesFor, list, onList, step, steps, answers, lines, PRIV, priv};
 })(typeof window !== 'undefined' ? window : globalThis);
