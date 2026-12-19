@@ -225,6 +225,8 @@ function renderCardEditor(){
           <div class="fld"><span class="lbl">Session length</span>${cardPickBtn(`cs:${i}:mins`, s.mins, 'Choose')}</div>
         </div>
         <div class="fld"><span class="lbl">Assessments</span>${cardPickBtn(`cs:${i}:tf`, s.tf || 'Weekly', 'Weekly')}</div>
+        ${window.SRA && SRA.seqOf ? `<label><span>Review spacing · Custom (optional)</span><input data-k="revs" value="${esc(s.revs || '')}" placeholder="${esc('Programme: ' + SRA.seqOf({ct: doc.tt}).slice(1).join(', ') + ' days')}" inputmode="numeric"></label>
+        <p class="hint" style="margin:-6px 0 12px">Days after the Learning Day, e.g. 2, 5, 14, 45. Blank = the programme’s spacing. The Tuition Coordinator decides a Custom spacing.</p>` : ''}
         <div class="cs-times">
           <label><span>Start time (optional)</span><input type="time" data-k="start" value="${esc(s.start)}"></label>
           <span class="cs-dash">–</span>

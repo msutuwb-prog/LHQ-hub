@@ -26,7 +26,7 @@ window.MARKS = (function(){
       /* a cell per review, Learning Day to R5: {p, a} the tutor's SRA % and the ARS % (-1 none), {p, self} self-marked, {pk} still at home in the pack */
       const T = {}, row = tk => (T[tk] = T[tk] || [null, null, null, null, null, null]);
       (M.p || []).filter(x => x.sub === sub && x.rv >= 0 && x.rv <= 12).forEach(x => { const r = row(x.tk); if(r[x.rv] == null) r[x.rv] = {pk: 1}; });
-      (M.r || []).filter(x => x.sub === sub && x.rv >= 0 && x.rv <= 12).sort((a, b) => (a.self ? 0 : 1) - (b.self ? 0 : 1) || a.d.localeCompare(b.d)).forEach(x => { row(x.tk)[x.rv] = x.self ? {p: x.p, self: 1} : {p: x.p, a: x.a == null ? -1 : x.a}; });
+      (M.r || []).filter(x => x.sub === sub && x.rv >= 0 && x.rv <= 12).sort((a, b) => (a.self ? 0 : 1) - (b.self ? 0 : 1) || a.d.localeCompare(b.d)).forEach(x => { row(x.tk)[x.rv] = x.self ? {p: x.p, self: 1} : {p: x.p, a: x.a == null ? -1 : x.a, d: x.d}; });
       const last = w.length ? w[w.length - 1].p : null, prev = w.length > 1 ? w[w.length - 2].p : null;
       return {sub, w, last, diff: last != null && prev != null ? last - prev : null, sra: Object.entries(T).slice(-8)};
     });
@@ -68,9 +68,18 @@ window.MARKS = (function(){
     return {ars: mean(A.map(c => c.a)), sra: mean(C.map(c => c.p)), k: A.length, n: C.length}; };
   const ICG = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5.5" height="5.5" rx="1"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1"/></svg>';
   const ICL = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17l5-4 4 2 7-10"/></svg>';
-  function cellH(c, m, tp, i){
+  /* the progress ladder (Mockup 66): with MARKS.ctx.lad, each marked square takes the average of its ARS % and SRA %, then the
+     band, with its letter; the review that made a topic Secure shows ✓; tapping a square opens what's behind it. Headings follow
+     the programme's spacing (LD, +2, +5 …) when it's known. Hand-in statuses and self-marked sheets keep their own marks. */
+  const LD = () => !!(window.LADDER && API.ctx && API.ctx.lad);
+  const heads = s => { const q = LD() && API.ctx.seq && API.ctx.seq[s.sub]; return q ? HDR.map((h, i) => i === 0 ? 'LD' : q[i] != null ? String(q[i]) : 'X') : HDR; };
+  const lastI = a => { let j = -1; a.forEach((c, i) => { if(c && c.p != null && !c.self && !c.pk) j = i; }); return j; };
+  function cellH(c, m, tp, i, s){
     const lab = `${esc(tp)} · review ${i + 1}${i === 0 ? ' (Learning Day)' : ''}`;
     if(!c) return '<td class="no">–</td>';
+    if(LD() && m !== 'both' && !c.pk && !c.self && c.p != null){ const a = s.sra.find(x => x[0] === tp), sec = API.ctx.sec && API.ctx.sec.has(s.sub + '|' + tp) && a && lastI(a[1]) === i;
+      const v = LADDER.avg(c.a, c.p), k = sec ? 4 : LADDER.step(v);
+      return `<td class="ld">${LADDER.sq(k, `role="button" tabindex="0" data-mkcell="${encodeURIComponent(s.sub)}|${encodeURIComponent(tp)}|${i}" aria-label="${lab} · ${LADDER.L[k].n}"`, `${tp} · ${LADDER.L[k].n}${v != null ? ' · ' + v + '%' : ''}`)}</td>`; }
     if(c.pk) return `<td class="pk" title="${lab} · in the take-home pack">P</td>`;
     if(c.self) return m === 'sra' ? `<td class="sm" title="${lab} · ${c.p}% · self-marked, not in averages">${c.p}</td>` : `<td class="no" title="${lab} · self-marked">·</td>`;
     if(m === 'both') return c.a >= 0 ? `<td class="bo" title="${lab} · ARS and SRA">✓</td>` : `<td class="so" title="${lab} · SRA only, no ARS">SRA</td>`;
@@ -91,8 +100,8 @@ window.MARKS = (function(){
     const tiles = `<div class="mk-t3">${[['ars', 'ARS average', x.ars != null ? x.ars + '%' : '–'], ['sra', 'SRA average', x.sra != null ? x.sra + '%' : '–'], ['both', 'ARS with SRA', x.n ? `${x.k} of ${x.n}` : '–']].map(([k, l, v]) => `<button type="button" class="${m === k ? 'on' : ''}" data-mkm="${key}|${k}" aria-pressed="${m === k}"><span>${l}</span><b>${v}</b></button>`).join('')}</div>`;
     const head = `<div class="mk-hd"><b>${m === 'ars' ? 'ARS recall' : m === 'sra' ? 'SRA marks' : 'Handed in'}</b>${m === 'both' ? '' : `<span class="seg sm mk-vw">${[['grid', ICG, 'Grid'], ['graph', ICL, 'Graph']].map(([k, ic, l]) => `<button type="button" class="${st.v === k ? 'on' : ''}" data-mkv="${key}|${k}" aria-label="${l}" title="${l}">${ic}</button>`).join('')}</span>`}</div>`;
     const body = m !== 'both' && st.v === 'graph' ? graphH(s, m)
-      : `<table class="mk-g"><tr><th>Topic</th>${HDR.map(h => `<th>${h}</th>`).join('')}</tr>${s.sra.map(([tp, a]) => `<tr><td class="tp" title="${esc(tp)}">${esc(tp)}</td>${a.map((c, i) => cellH(c, m, tp, i)).join('')}</tr>`).join('')}</table>
-      ${m === 'both' ? '<div class="mk-sc"><i class="bo"></i> ARS and SRA <i class="so"></i> SRA only · – not yet</div>' : `<div class="mk-sc">Low <i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s5"></i> High · – ${m === 'ars' ? 'no ARS or ' : ''}not yet</div>`}
+      : `<table class="mk-g"><tr><th>Topic</th>${heads(s).map(h => `<th>${h}</th>`).join('')}</tr>${s.sra.map(([tp, a]) => `<tr><td class="tp" title="${esc(tp)}">${esc(tp)}</td>${a.map((c, i) => cellH(c, m, tp, i, s)).join('')}</tr>`).join('')}</table>
+      ${m === 'both' ? '<div class="mk-sc"><i class="bo"></i> ARS and SRA <i class="so"></i> SRA only · – not yet</div>' : LD() ? LADDER.legend() + `<div class="mk-sc">${API.ctx.seq && API.ctx.seq[s.sub] ? 'Columns: the Learning Day, then days after it. ' : ''}Each square is the average of its ARS and SRA. Tap one to see why.</div>` : `<div class="mk-sc">Low <i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s5"></i> High · – ${m === 'ars' ? 'no ARS or ' : ''}not yet</div>`}
       ${m === 'sra' && s.sra.some(([, a]) => a.some(c => c && (c.pk || c.self))) ? '<div class="mk-sc"><i class="sm"></i> Self-marked · not in averages <i class="pk"></i> P · in the take-home pack</div>' : ''}`;
     return tiles + head + body;
   }
@@ -104,6 +113,18 @@ window.MARKS = (function(){
     const [key, v] = (b.dataset.mkm || b.dataset.mkv).split('|'), sub = decodeURIComponent(key), st = ST[sub] || (ST[sub] = {m: 'ars', v: 'grid'});
     if(b.dataset.mkm) st.m = v; else st.v = v;
     const s = CACHE[sub], box = b.closest('[data-mkc]'); if(s && box) box.innerHTML = inner(s); });
+  /* a square's details: objectives from the progress data (families) or the log entries (LHQ) */
+  function cellOpen(t){ const [sk, tk, si] = t.dataset.mkcell.split('|'), sub = decodeURIComponent(sk), tp = decodeURIComponent(tk), i = +si, s = CACHE[sub]; if(!s || !window.openSheet) return;
+    const a = (s.sra.find(x => x[0] === tp) || [0, []])[1], c = a[i]; if(!c) return; let j = i - 1; while(j >= 0 && !(a[j] && a[j].p != null && !a[j].self && !a[j].pk)) j--;
+    const X = API.ctx || {}, nk = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' '); let obj = [], d = '', by = '';
+    const T = X.prog && (X.prog.topics || []).find(t0 => nk(t0.tk) === nk(tp)), g = T && T.g, gc = g && g.c.filter(r => r.rv === i).slice(-1)[0];
+    if(gc) obj = g.l.map((l, n) => ({l, v: gc.q[n]}));
+    const e = (X.ent || []).filter(e0 => e0 && !e0.x && e0.ty === 'r' && nk(e0.sub) === nk(sub) && nk(e0.tk) === nk(tp) && (+e0.rv || 0) === i).slice(-1)[0];
+    if(e){ d = e.d; by = e.tutor || ''; if(!obj.length && e.qm && e.qx){ const ob = (X.obj || {})[nk(sub) + '|' + nk(tp)], L0 = ob && ob.l; obj = e.qx.map((mx, n) => ({l: (L0 && L0[n]) || 'Q' + (n + 1), v: +mx > 0 && e.qm[n] != null && e.qm[n] !== '' ? Math.round(+e.qm[n] / +mx * 100) : null})); } }
+    const head = heads(s)[i], sec = X.sec && X.sec.has(sub + '|' + tp) && lastI(a) === i;
+    openSheet(LADDER.cellSheet({tk: tp, head: i === 0 ? 'Learning Day' : 'Review ' + (i + 1) + (head && head !== HDR[i] ? ' (+' + head + ' days)' : ''), d: d || c.d, by, a: c.a, p: c.p, secure: sec, prev: j >= 0 ? a[j] : null, obj})); }
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-mkcell]'); if(t) cellOpen(t); });
+  document.addEventListener('keydown', e => { const t = e.key === 'Enter' && e.target.closest && e.target.closest('[data-mkcell]'); if(t){ e.preventDefault(); cellOpen(t); } });
   const change = d => d == null ? '' : `<small class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}</small>`;
   const css = document.createElement('style');
   css.textContent = `:root{--mk1:#e3ebf5;--mk2:#b9cde6;--mk3:#7fa3cf;--mk4:#3f73ae;--mk5:#0b3f7a}
@@ -123,7 +144,7 @@ window.MARKS = (function(){
 .mk-g td.pk{color:var(--muted);box-shadow:inset 0 0 0 1px var(--muted);background:none}.mk-sc i.pk{background:none;box-shadow:inset 0 0 0 1px var(--muted)}
 .mk-g td.bo,.mk-sc i.bo{background:var(--ok-bg,#e3f4ea);color:var(--ok)}.mk-g td.so,.mk-sc i.so{background:#f3d38a;color:#5a3d00;font-size:10px}
 .mk-t3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}.mk-t3 button{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
-.mk-t3 button span{display:block;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mk-t3 button b{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mk-t3 button span{display:block;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mk-t3 button b{display:block;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mk-t3 button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.mk-t3 button.on span{color:var(--accent)}
 .mk-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;min-height:34px}.mk-vw{margin:0!important;display:inline-flex!important}.mk-vw button{display:inline-flex;align-items:center;justify-content:center;min-width:40px;padding:5px 10px!important}
 .mk-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin-top:4px}.mk-lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
@@ -136,5 +157,6 @@ window.MARKS = (function(){
   document.head.appendChild(css);
   /* balanced columns on wide screens: 4 subjects sit 2 × 2, never 3 + 1 */
   const cols = n => `--n:${n};--c:${n <= 3 ? n : n === 4 ? 2 : 3}`;
-  return {akN, fromEntries, bySubject, spark, line, grid, change, pc, cols, avgs, ico, TY};
+  const API = {akN, fromEntries, bySubject, spark, line, grid, change, pc, cols, avgs, ico, TY, ctx: null};
+  return API;
 })();

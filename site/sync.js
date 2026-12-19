@@ -5,7 +5,7 @@
   'use strict';
   const API = '/api/hub/';
   const DOCS = 'lhq_saved';
-  const KV = ['lhq_rreq','lhq_preq','lhq_pgrp','lhq_paid','lhq_seen','lhq_sfb','lhq_syl','lhq_fam','lhq_bal','lhq_settings','lhq_templates','lhq_counters','lhq_repEdits','lhq_logs','lhq_tlinks','lhq_students','lhq_spend','lhq_budget','lhq_income','lhq_classes','lhq_avail','lhq_cardack','lhq_treps','lhq_makeups','lhq_reqs','lhq_clashes','lhq_moves','lhq_confirmer','lhq_sradone','lhq_sreports','lhq_notices','lhq_targets','lhq_myexams','lhq_kpi','lhq_pay','lhq_asks','lhq_school','lhq_fu','lhq_obj','lhq_fx','lhq_prof','lhq_bk','lhq_away','lhq_tt','lhq_groups','lhq_schcal','lhq_settle','lhq_content','lhq_mara','lhq_mbk','lhq_intake','lhq_results','lhq_cmp','lhq_trev','lhq_mask','lhq_mchg','lhq_mlog','lhq_adv','lhq_fund','lhq_risk','lhq_bank','lhq_trk','lhq_lsc'];
+  const KV = ['lhq_gs','lhq_rreq','lhq_preq','lhq_pgrp','lhq_paid','lhq_seen','lhq_sfb','lhq_syl','lhq_fam','lhq_bal','lhq_settings','lhq_templates','lhq_counters','lhq_repEdits','lhq_logs','lhq_tlinks','lhq_students','lhq_spend','lhq_budget','lhq_income','lhq_classes','lhq_avail','lhq_cardack','lhq_treps','lhq_makeups','lhq_reqs','lhq_clashes','lhq_moves','lhq_confirmer','lhq_sradone','lhq_sreports','lhq_notices','lhq_targets','lhq_myexams','lhq_kpi','lhq_pay','lhq_asks','lhq_school','lhq_fu','lhq_obj','lhq_fx','lhq_prof','lhq_bk','lhq_away','lhq_tt','lhq_groups','lhq_schcal','lhq_settle','lhq_content','lhq_mara','lhq_mbk','lhq_intake','lhq_results','lhq_cmp','lhq_trev','lhq_mask','lhq_mchg','lhq_mlog','lhq_adv','lhq_fund','lhq_risk','lhq_bank','lhq_trk','lhq_lsc'];
   const PRIVATE = ['lhq_bk','lhq_bal','lhq_spend','lhq_budget','lhq_income','lhq_prof','lhq_bank','lhq_lsc'];   // only sent to people allowed to see them; removed here when that changes
   const SESSION = 'lhq_session', BASE = 'lhq_syncBase', KVHASH = 'lhq_syncKv', REV = 'lhq_syncRev', DIRTY = 'lhq_syncDirty', EPOCH = 'lhq_syncEpoch';
   const ls = window.localStorage;
@@ -28,6 +28,7 @@
     if(window.VIEWAS && opts && opts.method && opts.method !== 'GET') throw new Error('View only · Exit to act as yourself');
     const s = session(), headers = {'content-type':'application/json'};
     if(s && s.token) headers.authorization = 'Bearer ' + s.token;
+    try{ const h = window.COVER && COVER.hat(); if(h) headers['x-lhq-hat'] = h; }catch(e){}   // the Director covering a role: History says "(as TC)"
     if(window.lhqSandbox && lhqSandbox()){ headers['x-lhq-sbx'] = '1'; try{ const as = JSON.parse(localStorage.getItem('lhq_sbxas') || 'null'); if(as && as.id) headers['x-lhq-as'] = as.id; }catch(e){} }
     /* a big upload (demo data, the Sandbox, a move) gets 2 minutes: on a slow connection sending it alone can take longer than 20 seconds (fixed 24 Nov) */
     const big = opts && typeof opts.body === 'string' && opts.body.length > 150000;

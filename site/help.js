@@ -105,7 +105,7 @@
     pg('me/practice', ['parent'], 'Reviews', '{child}\'s reviews. Each topic comes back on its Learning Day and after {spacing} days.', ['Each review is due the day after its date.', 'Late ones show the reason {child} gave.'], ''),
     pg('me/calendar', ['student', 'parent'], 'Calendar', 'Sessions, review days and make-ups.', ['Tap a day for the detail.', 'Can\'t make a session? Tell LHQ from the session, before it starts.', 'Times can change. When they do, you get a message and the change shows here.'], 'Your phone\'s calendar'),
     pg('me/day', ['student'], 'Your day', 'Sessions, reviews and study blocks for the day.', ['Review blocks come from your reviews. Ticks here are the same as on Reviews.', 'Suggested blocks: change or delete any of them.', 'LHQ sessions are locked. Can\'t come? Tell LHQ.'], ''),
-    pg('me/progress', ['student', 'parent'], 'Progress', 'Scores, habits and how each subject is going.', ['ARS and SRA scores are shown separately.', 'Secure: Review {reviews} at {secure}% or more.'], ''),
+    pg('me/progress', ['student', 'parent'], 'Progress', 'Scores, habits and how each subject is going.', ['ARS and SRA scores are shown separately.', 'Secure: the last review at ARS {arsSecure}% and SRA {secure}% or more.'], ''),
     pg('me/payments', ['parent'], 'Payments', 'Everything you have paid LHQ and what is still due, by invoice.', ['Pay by bank transfer or mobile money, with the invoice number as the reference.', 'Send proof of payment on WhatsApp.', 'Your receipt appears here once LHQ confirms it.'], 'Instalments, statements, receipts'),
     pg('me/focus', ['student'], 'Focus', 'Plan your week and time your study.', ['Plan the week around sessions and review dates.', 'Start a focus round; it counts towards your week.'], ''),
     pg('home', ['director', 'admin', 'accountant', 'tc', 'bdo'], 'Home', 'Needs attention first, then today.', ['Clear Needs attention from the top.', 'Tap a card to open it.', 'Choose what shows: Edit Home.'], ''),
@@ -162,7 +162,7 @@
     ['Why do I have more than one SRA today?', 'Each topic has its own dates. The Hub keeps it to at most {cap} a day.', ['student']],
     ['Who sees my scores?', 'You, your tutor, your parents and the LHQ staff who look after you.', ['student']],
     ['I lost my SRA sheet.', 'Ask your tutor for a reprint. The dates stay the same.', ['student']],
-    ['What happens after Review {reviews}?', '{secure}% or more and the topic is Secure. Below that, your tutor follows up and you get an extra review 30 days later. Secure topics come back before exams.', ['student', 'parent', 'tutor']],
+    ['What happens after Review {reviews}?', 'ARS {arsSecure}% and SRA {secure}% or more and the topic is Secure: no more SRAs; it comes back in weekly, monthly and past-paper assessments. Below that, your tutor sets a follow-up and you get one more review about 14 days later. Still below: Needs work.', ['student', 'parent', 'tutor']],
     ['How do I see my sessions in my phone\'s calendar?', 'Calendar › Phone calendar link. Google: Other calendars › From URL. iPhone: Settings › Calendar › Accounts › Add Subscribed Calendar. Google updates it every few hours. Keep the link private; New link stops the old one.', ['tutor', 'student', 'parent']],
     ['How often will I get a report?', 'Every week. Ask LHQ if you prefer every 2 weeks or monthly.', ['parent']],
     ['What is an SRA?', 'A Spaced Repetition Assessment: short questions on a topic {child} has learned, done {reviews} times over {last} days so it sticks.', ['parent']],
@@ -181,7 +181,7 @@
     ['Review 1 to {reviews}', 'The Learning Day, then after {spacing} days.'],
     ['Due', 'The day after a review\'s date. Not in by then: not handed in.'],
     ['Late', 'Handed in after the due day, with a reason. {excused} is excused.'],
-    ['Secure', 'Review {reviews} at {secure}% or more. Secure topics come back before exams.'],
+    ['Secure', 'The last review at ARS {arsSecure}% and SRA {secure}% or more. No more SRAs after it.'],
     ['Intervention', 'What the tutor does about a flagged score: reteach, retest, take-home sheets, recall practice, practice questions or an extra review. It closes with the next result.'],
     ['Run-up review', 'A Secure topic\'s one review in the weeks before the subject\'s first paper.'],
     ['Spacing', 'The days between reviews. LHQ\'s: {spacing}.'],
@@ -262,13 +262,13 @@
   const faqFor = (C, kind) => C.faq.filter(x => !x.for || !x.for.length || x.for.includes(kind));
   const stepsFor = (C, kind) => (C.steps[kind] || []).filter(k => STEP[k]).map(k => Object.assign({k}, STEP[k], (C.stepT || {})[k] ? {t: C.stepT[k]} : {}));
 
-  /* fill-ins: {spacing} {reviews} {last} {secure} {cap} {excused} {late} {child} */
+  /* fill-ins: {spacing} {reviews} {last} {secure} {arsSecure} {cap} {excused} {late} {child} */
   const and = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
-  function fill(t, x){ x = x || {}; const rev = Array.isArray(x.rev) && x.rev.length ? x.rev : [0, 1, 3, 7, 14, 30, 60];
-    const V = {spacing: and(rev.slice(1).map(String)), reviews: String(rev.length), last: String(rev[rev.length - 1]), secure: String(x.secure || 70), cap: String(x.cap || 3),
+  function fill(t, x){ x = x || {}; const rev = Array.isArray(x.rev) && x.rev.length ? x.rev : [0, 2, 5, 14, 45];
+    const V = {spacing: and(rev.slice(1).map(String)), reviews: String(rev.length), last: String(rev[rev.length - 1]), secure: String(x.secure || 70), arsSecure: String(x.arsSecure || 80), cap: String(x.cap || 3),
       excused: and(x.excused || ['Weekend']), late: and(x.reasons || ['Weekend', 'Sick', 'School workload', 'Forgot', 'Lost the sheet', 'Other']), child: x.child || 'your child'};
     return String(t == null ? '' : t).replace(/\{(\w+)\}/g, (m, k) => k in V ? V[k] : m); }
-  const FILLS = ['{spacing}', '{reviews}', '{last}', '{secure}', '{cap}', '{excused}', '{late}', '{child}'];
+  const FILLS = ['{spacing}', '{reviews}', '{last}', '{secure}', '{arsSecure}', '{cap}', '{excused}', '{late}', '{child}'];
 
   /* a section and key a suggestion or an edit points at; returns the value now in force */
   const SECS = ['sys', 'part', 'tour', 'steps', 'on', 'pages', 'faq', 'words', 'stepT', 'how'];

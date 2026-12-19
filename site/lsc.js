@@ -232,6 +232,8 @@ window.LSC = (function(){
     S.filter(s => !s.mara).forEach(s => { const L = bysFor((s.sub || []).map(x => x.sub)).filter(i => !(G[s.key] || {})[i.k]); if(L.length && Object.keys(G[s.key] || {}).length){ n++; L.forEach(i => { miss[i.n] = (miss[i.n] || 0) + 1; }); } });
     if(!n) return ''; return `<div class="h2">Before you start</div><div class="card"><a class="it" href="#lsc/keep"><span class="t"><b>${n} student${n === 1 ? '' : 's'} missing something</b><small>${e(Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => k.toLowerCase() + ' ' + v).join(' · '))}</small></span><span class="chev">›</span></a></div>`; }
   const todayJobs = () => isLSC() ? today().map(x => ({key: 'lsc:' + x.t, t: x.t, sub: x.sub, href: x.href})) : [];
+  /* the Director covering the role (Mockup 64): the same to-dos, on the Director's Home with an LSC tag */
+  const coverJobs = () => ME().role === 'director' && !window.VIEWAS ? today() : [];
 
   /* ---------- Settings › Learn & Study ---------- */
   /* Before you start, the session checklist and kinds of session: the Director edits; the L&S and Tuition Coordinators suggest */
@@ -294,5 +296,5 @@ window.LSC = (function(){
   document.addEventListener('change', ev => { const t = ev.target; if(t.dataset && t.dataset.lscset) saveS({[t.dataset.lscset]: +t.value}); if(t.hasAttribute && t.hasAttribute('data-lstut')){ TUT = t.value; re(); } });
   function route(a, b){ if(!may()) return '<p class="empty">For the Learning & Study Coordinator.</p>'; const W = h => `<div class="mw">${h}</div>`;
     if(a === 'keep') return W(keepPage()); if(a === 'stu') return W(stuPage(decodeURIComponent(b || ''))); if(a === 'start') return W(startPage(decodeURIComponent(b || ''))); if(a === 'work') return W(workPage()); if(a === 'log') return W(logPage(decodeURIComponent(b || ''))); return W(home()); }
-  return {route, home, settingsPage, todayJobs, isLSC, may};
+  return {route, home, settingsPage, todayJobs, coverJobs, isLSC, may};
 })();

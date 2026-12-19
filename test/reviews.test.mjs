@@ -18,12 +18,10 @@ test("Secure: the SRA at its mark and the ARS at its mark; no ARS, not Secure", 
   SR.setConf({});
 });
 
-test("ARS per objective: a default (on) plus one switch per subject", () => {
-  assert.equal(RD.objOn({ def: true, by: {} }, "Mathematics"), true);
-  assert.equal(RD.objOn({ def: true, by: { "english literature": false } }, "English Literature"), false);
-  assert.equal(RD.objOn({ def: false, by: { physics: true } }, "Physics"), true);
-  assert.equal(RD.objOn({ def: false, by: {} }, "Physics"), false);
-  assert.equal(RD.objOn({}, "Physics"), true, "on unless switched off");
+test("ARS per objective for every subject (18 Dec: the total-only fallback is gone)", () => {
+  assert.equal(RD.objOn({ def: false, by: { physics: false } }, "Physics"), true);
+  assert.equal(RD.objOn({}, "Mathematics"), true);
+  assert.equal(RD.objOn({}, ""), false, "no subject, nothing to mark");
 });
 
 test("ARS bands from the printed tracker, editable", () => {

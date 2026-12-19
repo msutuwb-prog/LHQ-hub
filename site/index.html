@@ -53,6 +53,10 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script src="pgm.js"></script>
 <script src="schools.js"></script>
 <script src="nlater.js"></script>
+<script src="cover.js"></script>
+<script src="gsf.js"></script>
+<script src="ladder.js"></script>
+<script src="learn.js"></script>
 <script src="signup.js"></script>
 <script src="signupui.js"></script>
 <script>LHQ_S('attn')</script>
@@ -471,7 +475,7 @@ html.lean .mc .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-w
 .pf-hl{margin:0;padding-left:18px}.pf-hl li{margin:3px 0}
 .pf-n{color:#6b7585;font-size:11px;margin:6px 0 0}
 .pf-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.pf-t th{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#6b7585;text-align:left;padding:4px 6px;border-bottom:1px solid #e4e7ec}
-.pf-t td{padding:5px 6px;border-bottom:1px solid #eef0f3}.pf-t .r{text-align:right;white-space:nowrap}.pf-t tr.tot td{font-weight:800;color:#073763;border-top:2px solid #e4e7ec}.pf-t tr.sub td{font-weight:700}
+.pf-t td{padding:5px 6px;border-bottom:1px solid #eef0f3}@media (max-width:699px){.pf-t td.r,.pf-t th.r{white-space:normal;overflow-wrap:anywhere}}.pf-t .r{text-align:right;white-space:nowrap}.pf-t tr.tot td{font-weight:800;color:#073763;border-top:2px solid #e4e7ec}.pf-t tr.sub td{font-weight:700}
 .pf-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .pf-b{margin:5px 0}.pf-b .h{display:flex;justify-content:space-between;gap:8px}.pf-b .h span{color:#6b7585;font-weight:600}.pf-b .tr{height:6px;background:#f1f3f6;border-radius:9px;overflow:hidden;margin-top:3px}.pf-b .tr i{display:block;height:100%;background:#073763}
 .pf-paper .ins-leg{font-size:10.5px}.pf-paper svg{width:100%}
@@ -742,7 +746,7 @@ function bellItems0(){
   if(r === 'student' || r === 'parent') return FAM.bell();
   if(r === 'tutor') return TUT.bell();
   const att = attRows(attention(HD.students()));
-  const need = att.map(x => x.grp ? {t:`${x.items.length} ${GL[x.grp] || 'items'}`, s:'', href:'#home'} : {t:x.x.s.name, s:x.x.sub, href:x.x.href});
+  const need = att.map(x => x.grp ? {t:`${x.items.length} ${GL[x.grp] || 'items'}`, s:'', href:'#home', rt:rtOf(x.x)} : {t:x.x.s.name, s:x.x.sub, href:x.x.href, rt:rtOf(x.x)});
   const T = me().tutor && window.TUT ? TUT.bell() : {need: [], info: []};
   return {need: T.need.concat(need), info: T.info.concat((window.BELLINFO || []))};
 }
@@ -765,12 +769,16 @@ async function bellOpen(){
   const B = bellItems(), seen = +(localStorage.getItem(BELL_SEEN) || 0);
   const clr = window.NL ? NL.clearedAt() : 0, info0 = () => B.info.slice().sort((a, b) => (b.at || 0) - (a.at || 0));
   if(staffRole() && can('tutors')){ try{ const j = await hub.api('activity?from=' + encodeURIComponent(new Date(Date.now() - 3 * 864e5).toISOString())); window.BELLINFO = (j.rows || []).filter(x => x.who !== me().name).slice(0, 12).map(x => ({t:x.summary, s:x.who + ' · ' + ago(new Date(x.created_at).getTime()), at:new Date(x.created_at).getTime(), href:'#activity'})); B.info = B.info.concat(window.BELLINFO); }catch(e){} }
-  const row = (x, need) => `<a class="it" href="${esc(x.href || '#')}" data-close><span class="ico" style="color:var(${need ? '--am' : '--bl'})">${ic(need ? 'alert' : 'clock')}</span><span class="t"><b style="${!need && (x.at || 0) <= seen ? 'font-weight:600' : ''}">${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>${need && window.NL ? NL.dots(x) : '<span class="chev">›</span>'}</a>`;
+  const row = (x, need) => `<a class="it" href="${esc(x.href || '#')}" data-close${x.rt ? ` data-rhat="${x.rt}"` : ''}><span class="ico" style="color:var(${need ? '--am' : '--bl'})">${ic(need ? 'alert' : 'clock')}</span><span class="t"><b style="${!need && (x.at || 0) <= seen ? 'font-weight:600' : ''}">${x.rt && window.COVER ? COVER.tag(x.rt) : ''}${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>${need && window.NL ? NL.dots(x) : '<span class="chev">›</span>'}</a>`;
   B.info = bellItems().info; const cl = x => window.NL ? NL.isCleared(x) : false, INF = info0().filter(x => !cl(x)), OLD = info0().filter(cl);
-  openSheet(`<div class="hx"><h3>Notifications</h3><button class="ib" data-close>✕</button></div>
-    <div class="h2">Needs you <em>${B.need.length}</em></div><div class="card">${B.need.slice(0, 30).map(x => row(x, true)).join('') || '<p class="empty">Nothing. ✓</p>'}${window.NL ? NL.offLine(B.all) : ''}</div>
+  /* the Director covering roles (Mockup 64): filter the bell by role */
+  const CV = window.COVER && isDir() ? COVER.covering() : [], bf = CV.length ? COVER.bellFilter() : '', inF = x => !bf || (bf === 'd' ? !x.rt : x.rt === bf), NEED = B.need.filter(inF);
+  const pills = CV.length ? `<div class="rt-fp">${[['', 'All', B.need.length], ['d', 'Director', B.need.filter(x => !x.rt).length], ...CV.map(c => [c.k, c.s, B.need.filter(x => x.rt === c.k).length])].map(([k, l, n]) => `<button type="button" data-bellf="${k}" class="${bf === k ? 'on' : ''}">${l} ${n}</button>`).join('')}</div>` : '';
+  openSheet(`<div class="hx"><h3>Notifications</h3><button class="ib" data-close>✕</button></div>${pills}
+    <div class="h2">Needs you <em>${NEED.length}</em></div><div class="card">${NEED.slice(0, 30).map(x => row(x, true)).join('') || '<p class="empty">Nothing. ✓</p>'}${window.NL ? NL.offLine(B.all) : ''}</div>
     <div class="h2">For your info${INF.length ? '<button type="button" class="btn sm" id="bellClr">Clear all</button>' : ''}</div><div class="card">${INF.slice(0, 20).map(x => row(x, false)).join('') || '<p class="empty">Nothing new.</p>'}${OLD.length ? `<button type="button" class="it" id="bellOld"><span class="ico">${ic('box')}</span><span class="t"><b style="font-size:13.5px">Earlier</b><small>Cleared · last 30 days</small></span><span class="chev">›</span></button>` : ''}</div>`);
   if($('bellClr')) $('bellClr').onclick = () => { NL.clearInfo(INF); bellOpen(); };
+  document.querySelectorAll('[data-bellf]').forEach(b => b.onclick = () => { COVER.setBellFilter(b.dataset.bellf); bellOpen(); });
   if($('bellOld')) $('bellOld').onclick = () => earlierSheet(OLD);
   try{ localStorage.setItem(BELL_SEEN, String(Date.now())); }catch(e){}
 }
@@ -797,10 +805,12 @@ function render(){
   if(render.last !== route.page){ document.documentElement.classList.remove('flt-open'); render.last = route.page; }
   if(render.lastH !== location.hash){ document.documentElement.classList.remove('lean-open'); render.lastH = location.hash; }
   if(me().role === 'tutor' && !['teach','settings','set','exams','annview','welcome','how','ask','who'].includes(route.page)){ location.replace('#teach'); route = {page:'teach', args:[]}; }
+  /* a covered role's workspace (Mockup 64): Home is that role's Home until Back to Director */
+  if(window.COVER && COVER.wearing() && route.page === 'home' && !route.args.length){ const h = COVER.RK[COVER.wearing()].home.slice(1); location.replace('#' + h); route = {page:h, args:[]}; }
   if(window.LSC && LSC.isLSC() && !window.VIEWAS && route.page === 'home' && !route.args.length){ location.replace('#lsc'); route = {page:'lsc', args:[]}; }
   if(window.ADV && ADV.isAdv() && !window.VIEWAS && !['adv','board','plan','settings','set','annview','welcome'].includes(route.page)){ location.replace('#adv'); route = {page:'adv', args:[]}; }
   if(['student','parent'].includes(me().role) && !['me','settings','set','exams','annview','welcome','ask'].includes(route.page)){ location.replace('#me'); route = {page:'me', args:[]}; }
-  const sec = route.page === 'me' ? ({practice:'mprac', calendar:'mcal', progress:'mprog', sessions:'mprog', subject:'mprog', topic:'mprog', payments:'mpay', more:'more', habits: me().role === 'parent' ? 'more' : 'mprog', day:'mcal', week:'mcal', year:'mcal', blk:'mcal', review:'mprog', school:'mprog', reflect:'mprog', sounds:'more', sharing:'more', callink:'more', focus:'mfocus', report:'mrep', reminders:'more', bar:'more'}[route.args[0]] || 'me') : route.page === 'lsc' && !route.args[0] && window.LSC && LSC.isLSC() ? 'home' : route.page === 'adv' && window.ADV && ADV.isAdv() ? ({plan:'advplan', reports:'advrep', comments:'advcmt'}[route.args[0]] || 'adv') : route.page === 'board' && window.ADV && ADV.isAdv() ? 'advrep' : route.page === 'teach' && me().role === 'tutor' ? ({sra:'tsra', fu:'tsra', report:'trep', cal:'tcal', avail:'tcal', master:'tcal'}[route.args[0]] || 'teach') : {student:'students', bank:'business', trk:'lsc', set:'settings', person:'settings', new:'home', edithome:'home', biz:'business', perf:'reports', rep:'reports', srafig:'reports', fu:'reports', teach:'teach', tutors:'tutors', bookings:'tutors', reqs:'tutors', sessions:'tutors', confirm:'tutors', clashes:'tutors', content:'tutors', mara:'tutors', losses:'tutors', settle:'tutors', tmoney:'tutors', kpib:'tutors', master:'tutors', groups:'tutors', schoolcal:'tutors', calendar:'calendar', says:'tutors', more:'more', welcome: ['tutor'].includes(me().role) ? 'teach' : ['student','parent'].includes(me().role) ? 'me' : 'home'}[route.page] || route.page;
+  const sec = route.page === 'me' ? ({practice:'mprac', calendar:'mcal', progress:'mprog', sessions:'mprog', subject:'mprog', topic:'mprog', badges:'mprog', streaks:'mprog', payments:'mpay', more:'more', learn:'more', habits: me().role === 'parent' ? 'more' : 'mprog', day:'mcal', week:'mcal', year:'mcal', blk:'mcal', review:'mprog', school:'mprog', reflect:'mprog', sounds:'more', sharing:'more', callink:'more', focus:'mfocus', report:'mrep', reminders:'more', bar:'more'}[route.args[0]] || 'me') : route.page === 'lsc' && !route.args[0] && window.LSC && LSC.isLSC() ? 'home' : route.page === 'adv' && window.ADV && ADV.isAdv() ? ({plan:'advplan', reports:'advrep', comments:'advcmt'}[route.args[0]] || 'adv') : route.page === 'board' && window.ADV && ADV.isAdv() ? 'advrep' : route.page === 'teach' && me().role === 'tutor' ? ({sra:'tsra', fu:'tsra', report:'trep', cal:'tcal', avail:'tcal', master:'tcal'}[route.args[0]] || 'teach') : {student:'students', bank:'business', trk:'lsc', set:'settings', person:'settings', new:'home', edithome:'home', biz:'business', perf:'reports', rep:'reports', srafig:'reports', fu:'reports', teach:'teach', tutors:'tutors', bookings:'tutors', reqs:'tutors', sessions:'tutors', confirm:'tutors', clashes:'tutors', content:'tutors', mara:'tutors', losses:'tutors', settle:'tutors', tmoney:'tutors', kpib:'tutors', master:'tutors', groups:'tutors', schoolcal:'tutors', calendar:'calendar', says:'tutors', more:'more', welcome: ['tutor'].includes(me().role) ? 'teach' : ['student','parent'].includes(me().role) ? 'me' : 'home'}[route.page] || route.page;
   LHQNav.section(sec);
   const m = $('main');
   m.className = 'main' + (['edithome','new','teach'].includes(route.page) ? ' narrow' : '');   // Tutors full width since 15 Dec (Mockup 55)
@@ -808,6 +818,7 @@ function render(){
   const offK = route.page === 'activity' && route.args[1] ? null : {students: 'students', student: 'students', docs: 'docs', biz: 'business', activity: 'activity'}[route.page];   // a record's own History is open to staff
   const offHtml = offK && window.MENUS && MENUS.pageOff(me(), settingsKV(), offK) ? `<div class="ph"><div class="tt"><h1>${esc(MENUS.PAGES[offK][0])}</h1></div></div><p class="empty">This page isn't part of your role. The Director sets each role's pages in Settings › Menus &amp; quick actions.</p>` : '';
   m.innerHTML = (window.GATEUI && GATEUI.blocked()) || offHtml || P[route.page](...route.args) || '';
+  if(window.COVER && COVER.wearing()) m.insertAdjacentHTML('afterbegin', COVER.bar());
   if(window.PLUSUI) PLUSUI.mount(route.page);
   if(!['new','makeups'].includes(route.page)) LHQNav.visit(pageLabel());
   bind();
@@ -894,6 +905,7 @@ function pageLabel(){
   if(route.page === 'biz' && route.args[0] && route.args[0] !== 'home'){ const h = document.querySelector('#main h1'); if(h) return h.textContent.trim(); }
   if(['home','edithome','students','docs','biz','settings','reports'].includes(route.page)) return PAGE_LABEL[route.page];
   if(route.page === 'lsc' && !route.args[0]) return 'Learn & Study';
+  if(route.page === 'learn') return 'Learning';
   if(route.page === 'adv' && !route.args[0]) return window.ADV && ADV.isAdv() ? 'Home' : 'Advisor';
   return h ? h.textContent.trim().slice(0, 40) : (PAGE_LABEL[route.page] || 'Back');
 }
@@ -1025,6 +1037,8 @@ function attention(list){
   if(window.TEAM && isDir() && (!window.GATE || GATE.on('team', me()))) TEAM.needs().forEach(({p, d}) => out.push({w:-2, s:{name:`${d.n} · ${first(p.name)}`}, href:'#team/' + p.id, ico:'clock', col:'--rd', sub:d.sub, btn: p.away && p.give.length ? ['Reassign', '#team'] : ['Open', '#team/' + p.id]}));
   if(window.MARA2) MARA2.needs().forEach(x => out.push(x));
   if(window.ADV) ADV.needs().forEach(x => out.push(x));
+  if(window.COVER) COVER.lines().forEach(x => out.push(x));
+  if(window.LEARN) try{ LEARN.lines().forEach(x => out.push(x)); }catch(err){}   // Learning: overdue items, answers to review   // Mockup 64: the L&S and Content Coordinator's lines while the Director covers them
   if(window.TC){ TC.needs().forEach(x => out.push(x)); return TC.attnFilter(out).sort((a, b) => a.w - b.w); }
   return out.sort((a, b) => a.w - b.w);
 }
@@ -1120,11 +1134,19 @@ function attRows(att){
 }
 /* a Needs attention line as the bell shows it, so Later / Not needed match in both (Mockup 59) */
 const attItem = r => r.grp ? {t:`${r.items.length} ${GL[r.grp] || 'items'}`, s:'', href:'#home'} : {t:r.x.s.name, s:r.x.sub, href:r.x.href};
-const attRow = (x, sub) => `<div class="it" data-go="${x.href}" style="cursor:pointer${sub ? ';padding-left:42px' : ''}"><span class="ico" style="color:var(${x.col})">${ic(x.ico)}</span><span class="t"><b>${esc(x.s.name)}</b><small>${esc(x.sub)}</small></span>${x.btn ? `<a class="btn sm" href="${x.btn[1]}">${x.btn[0]}</a>` : ''}${!sub && window.NL ? NL.dots(attItem({x})) : ''}</div>`;
+const rtOf = x => window.COVER ? COVER.roleOf(x) : '';
+const attRow = (x, sub) => `<div class="it" data-go="${x.href}"${rtOf(x) ? ` data-rhat="${rtOf(x)}"` : ''} style="cursor:pointer${sub ? ';padding-left:42px' : ''}"><span class="ico" style="color:var(${x.col})">${ic(x.ico)}</span><span class="t"><b>${rtOf(x) ? COVER.tag(rtOf(x)) : ''}${esc(x.s.name)}</b><small>${esc(x.sub)}</small></span>${x.btn ? `<a class="btn sm" href="${x.btn[1]}">${x.btn[0]}</a>` : ''}${!sub && window.NL ? NL.dots(attItem({x})) : ''}</div>`;
 function attGroup(r){
   const L = r.items, open = attG[r.grp], names = [...new Set(L.map(x => x.s.name.replace(/ (hasn't seen|can't make) .*/, '')))];
-  return `<button class="it" data-attg="${r.grp}"><span class="ico" style="color:var(${r.x.col})">${ic(r.x.ico)}</span><span class="t"><b>${L.length} ${GL[r.grp] || 'items'}</b><small>${esc(names.slice(0, 2).join(', '))}${names.length > 2 ? ` and ${names.length - 2} more` : ''}</small></span>${window.NL ? NL.dots(attItem(r)) : ''}<span class="chev" style="${open ? 'transform:rotate(90deg)' : ''}">${ic('chev', 16, 2)}</span></button>${open ? L.map(x => attRow(x, true)).join('') : ''}`;
+  return `<button class="it" data-attg="${r.grp}"><span class="ico" style="color:var(${r.x.col})">${ic(r.x.ico)}</span><span class="t"><b>${rtOf(r.x) ? COVER.tag(rtOf(r.x)) : ''}${L.length} ${GL[r.grp] || 'items'}</b><small>${esc(names.slice(0, 2).join(', '))}${names.length > 2 ? ` and ${names.length - 2} more` : ''}</small></span>${window.NL ? NL.dots(attItem(r)) : ''}<span class="chev" style="${open ? 'transform:rotate(90deg)' : ''}">${ic('chev', 16, 2)}</span></button>${open ? L.map(x => attRow(x, true)).join('') : ''}`;
 }
+/* the Director covering roles (Mockup 64): Needs attention by role (Director, TC, LSC, CC) or by time */
+function attList(R){ const one = r => r.grp ? attGroup(r) : attRow(r.x), C = window.COVER && isDir() ? COVER.covering() : [];
+  if(!C.length || COVER.view() === 'time') return R.map(one).join('');
+  const by = {'': []}; C.forEach(c => by[c.k] = []); R.forEach(r => { const k = rtOf(r.x); (by[k] || by['']).push(r); });
+  const untag = h => h.replace(/<span class="rt-tag rt-(tc|lsc|cc)">[^<]*<\/span>/g, '');   // the group heading says it
+  return [['', 'Director'], ...C.map(c => [c.k, c.n])].filter(([k]) => by[k].length).map(([k, n]) => `<div class="rt-gh">${k ? COVER.tag(k) : '<span class="rt-tag rt-d">Director</span>'}${k ? esc(n) : ''}<em>${by[k].length}</em></div>${untag(by[k].map(one).join(''))}`).join(''); }
+const attViewSeg = () => window.COVER && isDir() && COVER.covering().length ? `<span class="rt-seg">${[['role', 'By role'], ['time', 'By time']].map(([k, l]) => `<button type="button" data-attview="${k}" class="${COVER.view() === k ? 'on' : ''}">${l}</button>`).join('')}</span>` : '';
 const PREVIEW_OR_DB = () => true;
 let attAll = false, attOpen = true; try{ attOpen = localStorage.getItem('lhq_attOpen') !== '0'; }catch(e){}
 
@@ -1167,8 +1189,8 @@ P.home = () => {
   ${PREVIEW && isDir() && !saved.length ? `<div class="card pad" style="border-color:var(--gold)"><div class="cap">Preview</div><p class="note" style="margin:0 0 10px">This preview has its own storage and is empty. Load six months of demo data to try every page.</p><a class="btn n" href="#set/demo">Demo data</a></div>` : ''}
   <div class="h3c"><div class="h3c-t">
   ${window.TODAY ? TODAY.block({hub: att.filter(x => x.job).map(x => ({key:x.job, t:x.s.name, sub:x.sub, href:x.btn ? x.btn[1] : x.href})).concat(window.BDO && !(window.TC && TC.isTC()) ? BDO.enqJobs() : [], window.FAMS && !(window.TC && TC.isTC()) ? FAMS.famJobs() : [], window.ADV ? ADV.todayJobs() : [], window.LSC ? LSC.todayJobs() : [], window.COMMS ? COMMS.arepJob() : [], window.PLAN && isDir() ? (PLAN.load(), PLAN.boardDue()) : []), ready: hub.session() && saved.length > 0}) : ''}
-  </div><div><div class="h2">Needs attention <span class="acts" style="align-items:center"><em>${AR.length || ''}</em><button class="btn sm" id="attTog">${attOpen ? 'Hide' : 'Show'}</button></span></div>
-  ${attOpen ? `<div class="card one">${AR.slice(0, attAll ? 999 : 15).map(r => r.grp ? attGroup(r) : attRow(r.x)).join('') || '<p class="empty">Nothing needs attention. ✓</p>'}${window.NL ? NL.offLine(AR0.map(attItem)) : ''}${AR.length > 15 && !attAll ? `<button class="it" id="attAll" style="justify-content:center"><b>Show all ${AR.length}</b></button>` : ''}</div>`
+  </div><div><div class="h2">Needs attention <span class="acts" style="align-items:center"><em>${AR.length || ''}</em>${attOpen ? attViewSeg() : ''}<button class="btn sm" id="attTog">${attOpen ? 'Hide' : 'Show'}</button></span></div>
+  ${attOpen ? `<div class="card one">${attList(AR.slice(0, attAll ? 999 : 15)) || '<p class="empty">Nothing needs attention. ✓</p>'}${window.NL ? NL.offLine(AR0.map(attItem)) : ''}${AR.length > 15 && !attAll ? `<button class="it" id="attAll" style="justify-content:center"><b>Show all ${AR.length}</b></button>` : ''}</div>`
     : `<p class="note" style="margin:-2px 2px 18px">${att.length} item${att.length === 1 ? '' : 's'} hidden. Needs attention always stays on Home so nothing is missed.</p>`}
   </div><div><div class="h2">Recent <a class="btn sm" href="#docs">All documents</a></div>
   <div class="card one">${recent.map(x => docRow(x, {when:true})).join('') || '<p class="empty">Nothing saved yet. Tap New to start with a quote.</p>'}</div></div></div>`;
@@ -1181,6 +1203,7 @@ P.bank = (a, b) => window.BANK ? BANK.route(a, b) : '';
 P.trk = (a, b) => window.TRKUI ? '<div class="mw">' + TRKUI.route(a, b) + '</div>' : '';
 P.lsc = (a, b) => window.LSC ? LSC.route(a, b) : '';
 P.enq = () => window.BDO ? BDO.enqPage() : '';
+P.learn = (a, b, c, d) => window.LEARN ? LEARN.route(a, b, c, d) : '';   // Learning (Mockups 61, 61b)
 P.enrol = () => window.ENROL ? ENROL.page() : '';
 P.fams = a => window.FAMS ? FAMS.page(a) : '';
 P.score = () => window.BDO ? BDO.scorePage() : '';
@@ -1260,6 +1283,10 @@ P.student = (key, tab = 'overview') => {
     PK.forEach(p => p.sheets.filter(x => x.status !== 'in').forEach(x => { const d = sd[sid(x)];
       if(d && d.sc != null && pc(d) != null) M.r.push({sub: x.sub, tk: x.topic, rv: x.stage, p: pc(d), d: x.doOn, self: 1}); else (M.p = M.p || []).push({sub: x.sub, tk: x.topic, rv: x.stage, d: x.doOn}); }));
     const B = MARKS.bySubject(M);
+    /* the progress ladder (Mockup 66): ladder squares, the programme's spacing as headings, tap for what's behind a square */
+    MARKS.ctx = window.LADDER && LADDER.on() ? (() => { const seq = {}, sec = new Set(); try{ const I = SCHED.items(saved.filter(d => typeOf(d) === 'card'), HD.today()).filter(it => SCHED.nk(it.st) === SCHED.nk(s.name));
+      I.forEach(it => { if(window.SRA && SRA.seqOf) seq[it.sub] = SRA.seqOf(it); }); if(window.SRA && SRA.build && SRA.topics && I.length){ SRA.topics(SRA.build(I, E, HD.today())).filter(o => o.secure === true).forEach(o => sec.add(o.sub + '|' + o.topic)); } }catch(err){}
+      return {lad: true, ent: E, obj: store.get('lhq_obj', {}) || {}, seq, sec}; })() : null;
     /* targets, On track and exams, per subject (exams.js) */
     const tgt = (() => { if(!window.EXUI) return '';
       const I = SCHED.items(saved.filter(d => typeOf(d) === 'card'), HD.today()).filter(it => SCHED.nk(it.st) === SCHED.nk(s.name)); if(!I.length) return '';
@@ -2193,12 +2220,17 @@ S.maraset = () => window.MARA2 ? MARA2.settingsPage() : '';
 S.advset = () => window.ADV ? ADV.settingsPage() : '';
 S.lsset = () => window.LSC ? LSC.settingsPage() : '';
 S.trkset = () => window.TRKUI ? TRKUI.settingsPage() : '';
-/* SRAs (6–8 Dec): the Secure mark, the exam run-up, late reasons and which are excused */
+/* SRAs (6–8 Dec): the Secure mark, the exam run-up, late reasons and which are excused; review spacing by programme (18 Dec) */
+const SEQN = [['term', 'Term to term'], ['fast', 'Fast track'], ['hol', 'Holiday'], ['mara', 'Marathon']];
 S.sraset = () => { const c = SRA.conf(), R = c.reasons;
   return `<h2 class="sec-h">SRAs and ARS</h2>
-    <div class="card pad"><label class="f"><span>Secure · SRA at Review ${SRA.LAST + 1} at or above</span><select class="in" data-srac="secure">${[60, 65, 70, 75, 80, 85, 90].map(v => `<option value="${v}"${+c.secure === v ? ' selected' : ''}>${v}%</option>`).join('')}</select></label>
-      <label class="f"><span>Secure · ARS at Review ${SRA.LAST + 1} at or above</span><select class="in" data-srac="arsSecure">${[40, 50, 55, 60, 65, 70, 75, 80].map(v => `<option value="${v}"${+c.arsSecure === v ? ' selected' : ''}>${v}%</option>`).join('')}</select></label>
-      <p class="note" style="margin:-4px 0 10px">Both marked by a tutor. Self-marked ones show as Secure · self-marked.</p>
+    <div class="h2"><span>Review spacing</span><span>days after the Learning Day</span></div>
+    <div class="card pad">${SEQN.map(([k, l]) => `<label class="f"><span>${l}</span><input class="in" data-sraseq="${k}" value="${esc(c.seq[k].slice(1).join(', '))}" inputmode="numeric" aria-label="${l} review days"></label>`).join('')}
+      <p class="note" style="margin:-4px 0 0">${c.seq.term.length} reviews for Term to term (Learning Day included). The TC can set a Custom spacing on one student’s subject. Changing a spacing moves the review dates of topics still in progress.</p></div>
+    <div class="card"><div class="it"><span class="t"><b>Parents see review scores</b><small>${SRA.conf().parSee ? 'On: ARS and SRA marks, streaks and Secure show to parents' : 'Off: parents see only whether each SRA was handed in on time, plus assessment marks'}</small></span><button class="lp-sw${SRA.conf().parSee ? ' on' : ''}" data-srapar role="switch" aria-checked="${!!SRA.conf().parSee}" aria-label="Parents see review scores"></button></div></div>
+    <div class="card pad"><label class="f"><span>Secure · SRA at the last review at or above</span><select class="in" data-srac="secure">${[60, 65, 70, 75, 80, 85, 90].map(v => `<option value="${v}"${+c.secure === v ? ' selected' : ''}>${v}%</option>`).join('')}</select></label>
+      <label class="f"><span>Secure · ARS at the last review at or above</span><select class="in" data-srac="arsSecure">${[40, 50, 55, 60, 65, 70, 75, 80, 85, 90].map(v => `<option value="${v}"${+c.arsSecure === v ? ' selected' : ''}>${v}%</option>`).join('')}</select></label>
+      <p class="note" style="margin:-4px 0 10px">Both marked by a tutor. Self-marked ones show as Secure · self-marked. Below either: a follow-up, then one extra review 14 days later; still below: Needs work.</p>
       <label class="f"><span>Exam run-up · Secure topics come back</span><select class="in" data-srac="runUp">${[[0, 'Off'], [14, 'In the 2 weeks before the first paper'], [21, 'In the 3 weeks before the first paper'], [28, 'In the 4 weeks before the first paper'], [42, 'In the 6 weeks before the first paper']].map(([v, l]) => `<option value="${v}"${+c.runUp === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
     <div class="h2"><span>Late reasons</span><span>tap to excuse</span></div>
     <div class="card pad"><div class="chips">${R.map(r => `<span class="chip${c.excused.includes(r) ? ' on' : ''}" style="display:inline-flex;gap:6px;align-items:center"><button type="button" data-srax="${esc(r)}" style="background:none;border:0;padding:0;font:inherit;color:inherit">${esc(r)}${c.excused.includes(r) ? ' · excused' : ''}</button><button type="button" data-srarm="${esc(r)}" aria-label="Remove ${esc(r)}" style="background:none;border:0;padding:0;color:var(--muted)">✕</button></span>`).join('')}</div>
@@ -2235,7 +2267,11 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-srtopic]'); if(!b || !window.SREAD) return; const [k, ...rest] = b.dataset.srtopic.split('|'), tk = rest.slice(1).join('|'), kk = k + '|' + rest[0];
   const tut = window.TUT && route.page === 'teach', E = tut ? TUT.live() : Object.values((store.get('lhq_logs', {e: {}}) || {}).e || {}).filter(x => x && !x.x), F = tut ? TUT.fu() : Object.values(store.get('lhq_fu', {}) || {});
   openSheet(`<div class="hx"><h3>${esc(tk)}</h3><button class="ib" data-close>✕</button></div><p class="sp">${esc((E.find(x => x.k === kk) || {}).st || '')} · ${esc(rest[0] ? (E.find(x => x.k === kk) || {}).sub || '' : '')}</p>${SREAD.topicHTML(E, kk, tk, F)}`); });
-const sraSave = patch => { const c = SRA.conf(); saveSettings({sraLate: Object.assign({reasons: c.reasons, excused: c.excused, secure: c.secure, arsSecure: c.arsSecure, runUp: c.runUp}, patch)}); };
+const sraSave = patch => { const c = SRA.conf(); saveSettings({sraLate: Object.assign({reasons: c.reasons, excused: c.excused, secure: c.secure, arsSecure: c.arsSecure, runUp: c.runUp, seq: c.seq, parSee: c.parSee}, patch)}); };
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-srapar]'); if(!b) return; sraSave({parSee: !SRA.conf().parSee}); render(); });
+document.addEventListener('change', e => { const t = e.target; if(!t || !t.dataset || !t.dataset.sraseq) return; const c = SRA.conf(), k = t.dataset.sraseq;
+  const L = [0].concat(String(t.value).split(/[^0-9]+/).filter(Boolean).map(Number)); if(!SRA.okSeq(L)){ toast('Days must go up, e.g. 2, 5, 14, 45'); render(); return; }
+  sraSave({seq: Object.assign({}, c.seq, {[k]: L})}); toast('Spacing saved'); render(); });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-srax],[data-srarm],[data-sraadd]'); if(!b) return; const c = SRA.conf();
   if(b.dataset.srax){ const r = b.dataset.srax; sraSave({excused: c.excused.includes(r) ? c.excused.filter(x => x !== r) : c.excused.concat(r)}); }
   else if(b.dataset.srarm){ const r = b.dataset.srarm; if(c.reasons.length < 2) return toast('Keep at least one'); sraSave({reasons: c.reasons.filter(x => x !== r), excused: c.excused.filter(x => x !== r)}); }
@@ -2291,9 +2327,7 @@ S.wsum = () => { const w = Object.assign({dow: 5, h: 18, inc: {}}, settingsKV().
 S.teachset = () => { const c = settingsKV(), sw = (id, on, t, sub) => `<div class="it"><span class="t"><b>${t}</b><small>${sub}</small></span><button class="lp-sw${on ? ' on' : ''}" id="${id}" role="switch" aria-checked="${on}" aria-label="${t}"></button></div>`;
   return `<h2 class="sec-h">Teaching</h2><div class="card">${sw('tsSee', !!c.tsee, 'Tutors see focus and study', 'Each student\'s weekly totals · students can hide theirs')}</div><p class="sec-p">Never block names, times or topics. Dates and busy times students choose to share reach their tutors either way.</p>
     ${(() => { const o = objConf(), all = [...new Set(saved.filter(d => d.type === 'card').flatMap(d => (d.subjects || []).map(x => x.name)).filter(Boolean))].sort((x, y) => x.localeCompare(y));
-      return `<div class="h2"><span>ARS per objective</span></div><div class="card">${sw('tsObj', o.def !== false, 'Default for new subjects', 'On: tutors mark each ARS question; the grid and “What it says” name the weak objective')}</div>
-      ${all.length ? `<div class="h2"><span>By subject</span><em>${all.length}</em></div><div class="card">${all.map(x => { const on = SREAD.objOn(o, x); return sw('', on, esc(x), on ? 'Per objective' : 'Total only, e.g. 12 / 17').replace('id=""', `data-tsobs="${esc(x)}"`); }).join('')}</div>` : ''}
-      <p class="sec-p">Students who Self Mark follow the same setting. Changing it keeps every mark already saved.</p>
+      return `<div class="h2"><span>ARS objectives</span></div><p class="sec-p">Every ARS is marked objective by objective, with the marks from its marking guide; the ARS score is the total. A topic needs its objectives and marks before its ARS can be marked.</p>
       <div class="card"><button type="button" class="it" data-tsobl><span class="t"><b>Topic objectives</b><small>${Object.keys(store.get('lhq_obj', {}) || {}).length} topics set by tutors or you · the rest from the syllabus</small></span><span class="chev">›</span></button></div>`; })()}`; };
 /* the ARS-per-objective setting: a default (on) plus one switch per subject */
 function objConf(){ const o = settingsKV().obj || {}; return {def: o.def !== false, by: Object.assign({}, o.by || {})}; }

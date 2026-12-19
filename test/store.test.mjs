@@ -1001,6 +1001,100 @@ test("Mockup 39: a marked SRA's comment (shared), its intervention as a follow-u
   assert.equal((await call("tutor", { action: "fu", op: "add", k, st: "Joshua Mbozi", sub: "Mathematics", tk: "Ratio", act: "cxyz1", lab: "Peer teaching", by: day(3), before: 50 }, tok)).j.f.lab, "Peer teaching", "the Director's own interventions");
   assert.equal((await call("tutor", { action: "fu", op: "add", k, st: "Joshua Mbozi", sub: "Mathematics", tk: "Ratio", act: "bogus", by: day(3), before: 50 }, tok)).status, 400);
   const par = (await call("signin", { id: "grace.mbozi", password: "Lilongwe#2026G" })).j.token;
+  const { pgStore } = await import("../netlify/lib/pgstore.mjs");
+  const f0 = await call("family", null, par, "GET"); const K0 = f0.j.kids[0];
+  assert.deepEqual(K0.topics, [], "18 Dec: parents don't see review results by default"); assert.equal(K0.hideRev, true); assert.deepEqual(K0.marks.r, []); assert.equal(K0.streak, null);
+  const S0 = (await pgStore.get("kv/lhq_settings")) || {}; await pgStore.setJSON("kv/lhq_settings", Object.assign({}, S0, { sraLate: Object.assign({}, S0.sraLate, { parSee: true }) }));
   const f = await call("family", null, par, "GET"); const T = f.j.kids[0].topics, t = T.find(x => x.tk === "Fractions");
+  await pgStore.setJSON("kv/lhq_settings", S0);
   assert.ok(t, JSON.stringify(T)); assert.equal(t.word, "Going well", "the last 3 average (90, 50) = 70"); assert.equal(t.fu.l, "Recall practice"); assert.equal(t.cmt, "Rushed · Skipped Q4");
+});
+
+test("Mockup 64: the Director covering a role — History says (as TC); only the Director can wear a hat", async () => {
+  const r = await hub(new Request("http://x/api/hub/sync", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + DIR, "x-lhq-hat": "tc" },
+    body: JSON.stringify({ upserts: [{ doc: { id: "q64", type: "quote", number: "QUO-0640", student: "Hat Test", total: 1000 } }] }) }), {});
+  assert.equal(r.status, 200);
+  const A = (await call("activity", null, DIR, "GET")).j.rows.filter(x => /QUO-0640/.test(x.summary));
+  assert.ok(A.length && A.every(x => / \(as TC\)$/.test(x.who)), JSON.stringify(A.map(x => x.who)));
+  const tok = (await call("signin", { id: "emmanuel.mkwamba", password: "Maths!2026x" })).j.token;
+  const r2 = await hub(new Request("http://x/api/hub/tutor", { method: "GET", headers: { authorization: "Bearer " + tok, "x-lhq-hat": "tc" } }), {});
+  assert.equal(r2.status, 200, "a tutor's hat header is ignored, not refused");
+});
+
+test("Getting started 65b: off by default; the link; the family's five steps; the tutor places from the answers and sends a workplan", async () => {
+  const { pgStore } = await import("../netlify/lib/pgstore.mjs");
+  const tok = (await call("signin", { id: "emmanuel.mkwamba", password: "Maths!2026x" })).j.token, TN = (await call("tutor", null, tok, "GET")).j.me.name;
+  const S0 = (await pgStore.get("kv/lhq_settings")) || {};
+  await pgStore.setJSON("kv/lhq_settings", Object.assign({}, S0, { gate: Object.assign({}, S0.gate, { tcoord: { st: "on" } }) }));
+  assert.equal((await call("place", { id: "ings1", student: "Chisomo Phiri", year: "Year 10", subs: ["Maths"], placer: TN, due: "2026-12-23" }, DIR)).status, 200);
+  assert.equal((await call("gsx", { action: "link", id: "ings1" }, DIR)).status, 403, "switched off by default");
+  assert.equal((await call("gspub?c=ABC", null, null, "GET")).status, 404);
+  const S1 = await pgStore.get("kv/lhq_settings"); await pgStore.setJSON("kv/lhq_settings", Object.assign({}, S1, { gate: Object.assign({}, S1.gate, { gsf: { st: "on" } }) }));
+  assert.equal((await call("gsx", { action: "link", id: "nope" }, DIR)).status, 404);
+  const l = await call("gsx", { action: "link", id: "ings1" }, DIR); assert.equal(l.status, 200, JSON.stringify(l.j)); const code = l.j.code;
+  assert.equal((await call("gsx", { action: "link", id: "ings1" }, tok)).status, 403, "a tutor doesn't make links");
+  const g = await call("gspub?c=" + code, null, null, "GET"); assert.equal(g.status, 200); assert.equal(g.j.student, "Chisomo Phiri"); assert.deepEqual(g.j.subs, ["Maths"]);
+  const ans = { prog: "t2t", student: "Chisomo Phiri", school: "Bishop Mackenzie", year: "Year 10", level: "IGCSE", session: "May/June 2027", subs: ["Mathematics"],
+    res: { Mathematics: { gr: "C", from: "Midterm, this term" } }, top: { Mathematics: { "Number": "c", "Algebra and graphs": "cr", "Trigonometry": "l" } }, tgt: { Mathematics: "A" }, want: "Confidence before mocks", par: { name: "Grace Phiri", phone: "0999 123 456", pays: "par" } };
+  let p = await call("gspub", { c: code, ans }); assert.equal(p.status, 400); assert.match(p.j.error, /school report/, "Term to Term needs the report");
+  p = await call("gspub", { c: code, ans, doc: "data:text/html;base64,PGI+" }); assert.equal(p.status, 400, "only photos and PDFs");
+  p = await call("gspub", { c: code, ans, doc: "data:image/jpeg;base64,/9j/4AAQ" }); assert.equal(p.status, 200, JSON.stringify(p.j));
+  assert.equal((await call("gspub", { c: code, ans, doc: "data:image/jpeg;base64,/9j/4AAQ" })).j.already, true, "sent once");
+  assert.equal((await call("gspub?c=" + code, null, null, "GET")).j.st, "done");
+  /* the Hub keeps it: a client can't rewrite it through sync */
+  const st = await pgStore.get("kv/lhq_gs"); assert.equal(st.ings1.ans.par.name, "Grace Phiri"); assert.equal(st.ings1.doc, 1); assert.equal(st.ings1.ans.days, undefined);
+  /* the tutor's placement carries the answers and the report */
+  const pl = await call("place", null, tok, "GET"); const it = pl.j.items.find(x => x.id === "ings1");
+  assert.ok(it && it.gs, JSON.stringify(pl.j).slice(0, 300)); assert.equal(it.gs.top.Mathematics.Trigonometry, "l"); assert.equal(it.gs.tgt.Mathematics, "A");
+  const d = await call("gsdoc?id=ings1", null, tok, "GET"); assert.equal(d.status, 200); assert.match(d.j.d, /^data:image\/jpeg/);
+  /* the tutor sends the placement with a workplan; the server keeps a clean one */
+  const wp = { wk: 12, rows: [{ t: "Algebra and graphs", k: "rev", n: 1, q: 1 }, { t: "Trigonometry", k: "learn", n: 3 }, { t: "", k: "learn", n: 2 }, { t: "Vectors", k: "weird", n: 99 }] };
+  const sp = await call("place", { id: "ings1", yr: "Year 10 · Bishop Mackenzie", exam: "IGCSE · May/June 2027", prog: "Term to term", subs: [{ sub: "Mathematics", grade: "C", n: 3, target: "A", wp }] }, tok);
+  assert.equal(sp.status, 200, JSON.stringify(sp.j));
+  const I = (await pgStore.get("kv/lhq_intake")).items.ings1; assert.equal(I.st, "approve");
+  assert.deepEqual(I.place.subs[0].wp, { wk: 12, rows: [{ t: "Algebra and graphs", k: "rev", n: 1 }, { t: "Trigonometry", k: "learn", n: 3 }, { t: "Vectors", k: "learn", n: 20 }] });
+  /* stopping the link */
+  assert.equal((await call("gsx", { action: "cancel", id: "ings1" }, DIR)).status, 200);
+  assert.equal((await call("gspub?c=" + code, null, null, "GET")).status, 404);
+});
+
+test("Learning 61/61b: off by default; the Director adds; it reaches the right people; watch, answer, prompts, follow-up, review", async () => {
+  const { pgStore } = await import("../netlify/lib/pgstore.mjs");
+  const tok = (await call("signin", { id: "emmanuel.mkwamba", password: "Maths!2026x" })).j.token;
+  assert.equal((await call("learn", null, DIR, "GET")).status, 403, "switched off by default");
+  const S1 = (await pgStore.get("kv/lhq_settings")) || {}; await pgStore.setJSON("kv/lhq_settings", Object.assign({}, S1, { gate: Object.assign({}, S1.gate, { learning: { st: "on" } }) }));
+  assert.equal((await call("learn", { action: "save", kind: "video", t: "No link", for: "role:tutor" }, DIR)).status, 400, "a video needs a link");
+  assert.equal((await call("learn", { action: "save", kind: "video", t: "x", vids: [{ url: "https://youtu.be/abcdefghijk" }] }, tok)).status, 403, "only the Director adds");
+  const sv = await call("learn", { action: "save", kind: "video", t: "Giving feedback students act on", for: "role:tutor", req: true, within: 14, pr: "staff", fu: true,
+    vids: [{ url: "https://www.youtube.com/watch?v=abcdefghijk", t: "Feedback", len: "18 min", q: ["What are the three parts?"] }] }, DIR);
+  assert.equal(sv.status, 200, JSON.stringify(sv.j)); const id = sv.j.id;
+  const set = await call("learn", { action: "save", kind: "set", t: "Excel basics", for: "role:office", req: true, within: 21, pr: "staff",
+    vids: [{ url: "https://youtu.be/aaaaaaaaaaa", t: "One", q: ["Q"] }, { url: "https://youtu.be/bbbbbbbbbbb", t: "Two", q: ["Q"] }] }, DIR);
+  const par = await call("learn", { action: "save", kind: "course", t: "Keeping your child safe online", for: "par:all", link: "https://www.open.edu/x", pr: "staff" }, DIR);
+  assert.equal(par.status, 200);
+  /* the tutor sees the tutors' item only; it reaches them today */
+  const g = await call("learn", null, tok, "GET"); assert.equal(g.status, 200, JSON.stringify(g.j));
+  assert.deepEqual(g.j.items.map(x => x.id), [id], "not the office staff's set or the parents' course"); assert.ok(g.j.prog[id].st, "the clock starts when it reaches them"); assert.equal(g.j.rev, false);
+  assert.equal((await call("learn", { action: "watch", id: set.j.id, vid: "x", w: 50 }, tok)).status, 404, "not theirs");
+  const vid = g.j.items[0].vids[0].id;
+  assert.equal((await call("learn", { action: "prompts", id, p: { stood: "x", three: ["a"] } }, tok)).status, 400, "the video comes first");
+  let r = await call("learn", { action: "vdone", id, vid, ans: ["Praise, then a fix"] }, tok); assert.equal(r.status, 400); assert.match(r.j.error, /90%/);
+  await call("learn", { action: "watch", id, vid, w: 95 }, tok);
+  assert.equal((await call("learn", { action: "vdone", id, vid, ans: [""] }, tok)).status, 400, "the question needs an answer");
+  assert.equal((await call("learn", { action: "vdone", id, vid, ans: ["Praise, then a fix"] }, tok)).status, 200);
+  assert.equal((await call("learn", { action: "prompts", id, p: { stood: "Marks alone don't help" } }, tok)).status, 400, "at least one thing to do differently");
+  r = await call("learn", { action: "prompts", id, p: { stood: "Marks alone don't help", unl: "Writing only a mark", three: ["Ask why", "Wait 5 seconds", ""], by: "2027-01-15", fu: 2 } }, tok); assert.equal(r.status, 200, JSON.stringify(r.j));
+  const me1 = (await call("learn", null, tok, "GET")).j.prog[id]; assert.ok(me1.done); assert.ok(me1.fuDue, "a follow-up is set");
+  /* the Director's review queue */
+  const dg = await call("learn", null, DIR, "GET"); assert.ok(dg.j.rev); const pid = Object.keys(dg.j.progAll).find(k => (dg.j.progAll[k] || {})[id] && dg.j.progAll[k][id].p);
+  assert.ok(pid); assert.equal((await call("learn", { action: "reply", pid, id, what: "p", text: "Good choices." }, DIR)).status, 200);
+  assert.equal((await pgStore.get("kv/lhq_learnp"))[pid][id].reply.text, "Good choices.");
+  assert.equal((await call("learn", { action: "fu", id, r: ["y", "n"], ch: "Students answer more" }, tok)).status, 200);
+  assert.deepEqual((await pgStore.get("kv/lhq_learnp"))[pid][id].fua.r, ["y", "n"]);
+  /* who gets what: parents, students by Year and programme, office jobs */
+  const L = await import("../netlify/lib/hub/learn.mjs");
+  assert.deepEqual(L.tagsOf({ role: "parent" }), ["par:all"]);
+  assert.deepEqual(L.tagsOf({ role: "student", name: "Ada Banda" }, [{ student: "Ada Banda", year: "Year 10", tt: "fast" }]), ["stu:all", "stu:y:Year 10", "stu:p:fast"]);
+  assert.ok(L.tagsOf({ role: "admin", perms: ["tcoord"] }).includes("perm:tcoord"));
+  assert.equal(L.stateOf({ req: true, within: 7, vids: [], secs: [] }, { st: "2026-12-01" }, "2026-12-10").late, true, "past the deadline");
 });

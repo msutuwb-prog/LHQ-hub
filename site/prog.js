@@ -14,18 +14,19 @@
   const css = () => { if(typeof document === 'undefined' || document.getElementById('pgCss')) return; const st = document.createElement('style'); st.id = 'pgCss'; st.textContent = CSS; document.head.appendChild(st); };
   const band = p => { if(p == null) return ''; const B = G.SREAD && G.SREAD.arsBand ? G.SREAD.arsBand(p) : {i: p >= 80 ? 0 : p >= 60 ? 1 : p >= 40 ? 2 : 3}; return 'pg-c pg-c' + B.i; };
   const cell = p => p == null ? '<span style="color:var(--muted)">–</span>' : `<span class="${band(p)}">${p}</span>`;
-  const stateTag = t => t.st === 'secure' ? '<span class="tag ok">Secure</span>' : t.st === 'self' ? '<span class="tag am">Secure · self-marked</span>' : t.st === 'extra' ? '<span class="tag am">Extra review</span>' : t.st === 'rev' ? `<span class="tag ${t.lS != null && t.lS < 50 ? 'rd' : 'am'}">Review ${t.rv} of ${t.of}</span>` : '<span class="tag">Learning Day</span>';
+  const stateTag = t => t.st === 'secure' ? '<span class="tag ok">Secure</span>' : t.st === 'self' ? '<span class="tag am">Secure · self-marked</span>' : t.st === 'needs' ? '<span class="tag rd">Needs work</span>' : t.st === 'extra' ? '<span class="tag am">Extra review</span>' : t.st === 'rev' ? `<span class="tag ${t.lS != null && t.lS < 50 ? 'rd' : 'am'}">Review ${t.rv} of ${t.of}</span>` : '<span class="tag">Learning Day</span>';
 
   /* all subjects */
   function list(P, href){ css(); const S = (P && P.subs) || []; if(!S.length) return '';
-    return `<div class="card">${S.map(s => `<a class="it" href="${href(s)}"><span class="t"><b>${esc(s.sub)}</b><small>${s.taught == null ? s.topics.length + ' topics logged' : `Taught ${s.taught}% · Secure ${s.secure}%`}</small></span><span class="chev">›</span></a>`).join('')}</div>`; }
+    return `<div class="card">${S.map(s => `<a class="it" href="${href(s)}"><span class="t"><b>${esc(s.sub)}</b><small>${s.taught == null ? s.topics.length + ' topics logged' : `Taught ${s.taught}%${s.secure != null ? ` · Secure ${s.secure}%` : ''}`}</small></span><span class="chev">›</span></a>`).join('')}</div>`; }
 
   /* one subject: tiles and topics */
   function subject(s, o){ css(); o = o || {}; if(!s) return '';
-    const tiles = s.taught == null ? '' : `<div class="pg-two"><div><span>Taught</span><b>${s.taught}%</b><span>${s.nTaught} of ${s.total} topics</span></div><div><span>Secure</span><b>${s.secure}%</b><span>${s.nSecure} of ${s.total} topics</span></div></div>`;
-    const row = t => `<button type="button" class="it" data-pgtk="${esc(s.k)}" data-pgt="${esc(t.tk)}"><span class="t"><b>${esc(t.tk)}${t.own ? ' <span class="pg-tg pg-own">Not in the syllabus</span>' : ''}</b><small style="white-space:normal">${t.aS == null ? 'No marks yet' : `Average · ARS ${pc(t.aA)} · SRA ${pc(t.aS)}<br>Latest · ARS ${pc(t.lA)} · SRA ${pc(t.lS)}${t.rt ? ` <span class="pg-tg pg-rt">Retest ${[t.rt.a != null ? 'ARS ' + t.rt.a + '%' : '', t.rt.s != null ? 'SRA ' + t.rt.s + '%' : ''].filter(Boolean).join(' · ')}</span>` : ''}`}</small></span>${stateTag(t)}<span class="chev">›</span></button>`;
+    const tiles = s.taught == null ? '' : `<div class="pg-two"><div><span>Taught</span><b>${s.taught}%</b><span>${s.nTaught} of ${s.total} topics</span></div>${s.secure != null ? `<div><span>Secure</span><b>${s.secure}%</b><span>${s.nSecure} of ${s.total} topics</span></div>` : ''}</div>`;
+    const row = t => `<button type="button" class="it" data-pgtk="${esc(s.k)}" data-pgt="${esc(t.tk)}"><span class="t"><b>${esc(t.tk)}${t.own ? ' <span class="pg-tg pg-own">Not in the syllabus</span>' : ''}</b><small style="white-space:normal">${s.secure == null ? (t.st === 'new' ? 'Learning Day' : `Review ${t.rv} of ${t.of}`) : t.aS == null ? 'No marks yet' : `Average · ARS ${pc(t.aA)} · SRA ${pc(t.aS)}<br>Latest · ARS ${pc(t.lA)} · SRA ${pc(t.lS)}${t.rt ? ` <span class="pg-tg pg-rt">Retest ${[t.rt.a != null ? 'ARS ' + t.rt.a + '%' : '', t.rt.s != null ? 'SRA ' + t.rt.s + '%' : ''].filter(Boolean).join(' · ')}</span>` : ''}`}</small></span>${stateTag(t)}<span class="chev">›</span></button>`;
     const ns = (s.notStarted || []);
-    return tiles + `<div class="card">${s.topics.length ? `<div class="cap" style="padding:12px 12px 0">Topics · averages from LHQ marks</div>${s.topics.map(row).join('')}` : '<p class="empty">No topics logged yet.</p>'}
+    if(o.rows != null) return tiles + o.rows;
+    return tiles + `<div class="card">${s.topics.length ? `<div class="cap" style="padding:12px 12px 0">${s.secure == null ? 'Topics' : 'Topics · averages from LHQ marks'}</div>${s.topics.map(row).join('')}` : '<p class="empty">No topics logged yet.</p>'}
       ${ns.length ? `<div class="it" style="cursor:default"><span class="t"><b style="font-weight:700">Not taught yet · ${ns.length}</b><small style="white-space:normal">${esc(ns.slice(0, 12).join(' · '))}${ns.length > 12 ? ' · …' : ''}</small></span></div>` : ''}</div>`; }
 
   /* one topic: the grid and what Secure needs */

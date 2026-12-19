@@ -46,7 +46,8 @@ export default async (req, context) => {
       try { const r = await one("SELECT count(*)::int AS n FROM people"); return json({ database: "on", tables: "ready", people: r.n, preview }); }
       catch (e) { return json({ database: e && e.name === "MissingDatabaseConnectionError" ? "off" : "error", detail: e && e.name === "MissingDatabaseConnectionError" ? "Netlify Database isn't set up for this site yet." : String(e.message || e).slice(0, 200), preview }, 503); }
     }
-    const me = await whoAmI(req, context);
+    const me0 = await whoAmI(req, context), HT = { tc: "TC", lsc: "LSC", cc: "CC" }[String(req.headers.get("x-lhq-hat") || "")];
+    const me = me0 && HT && me0.role === "director" ? Object.assign({}, me0, { hat: HT }) : me0;
     if (!me) return fail("Please sign in again.", 401);
     if (req.method === "GET" && path === "me") return json({ me: redact("people", me, me) });
     if (req.method === "GET" && path === "changes") return json(await changes(me, Math.max(0, Number(url.searchParams.get("since")) || 0)));

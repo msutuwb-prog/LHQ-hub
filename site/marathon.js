@@ -42,9 +42,9 @@
   /* topic library (Mockup 32): parts defined once and used every run. lib: {"IGCSE|mathematics": [{id, name, title, ch, syl, obj: [], know, bring, pam, pages, st: draft|review|ok, by, at}]} */
   const libOf = (K, lv, sub) => ((K && K.lib) || {})[(lv || 'IGCSE') + '|' + nk(sub)] || [];
   const partOf = (K, lv, sub, name) => libOf(K, lv, sub).find(p => nk(p.name) === nk(name)) || null;
-  /* reviews: the Learn & Study intervals (Learning Day, then 1, 3, 7, 14 days and a month) */
-  const REV = [0, 1, 3, 7, 14, 30];
-  const revDates = (d, iv) => (Array.isArray(iv) && iv.length ? iv : REV).map(n => addD(d, +n || 0));
+  /* reviews: the Learn & Study spacing for Marathon (Learning Day, then 2, 5, 14 and 45 days) */
+  const REV = [0, 2, 5, 14, 45];   // Marathon uses the Term to term spacing (18 Dec); Settings › SRAs can change it
+  const revDates = (d, iv) => (Array.isArray(iv) && iv.length ? iv : (G.SRA && G.SRA.conf && G.SRA.conf().seq && G.SRA.conf().seq.mara) || REV).map(n => addD(d, +n || 0));
   /* live changes (Mockup 32d): proposals until Thursday 18:00, replies by Friday 18:00 (Settings › Marathon › Changes) */
   const CHG = {pDay: -2, pAt: '18:00', rDay: -1, rAt: '18:00', silent: true, one: true, offer: true, sugg: '08:00', direct: false};
   const chgConf = set => Object.assign({}, CHG, ((set || {}).mara || {}).chg || {});

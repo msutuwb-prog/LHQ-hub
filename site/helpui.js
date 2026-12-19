@@ -18,7 +18,7 @@ window.HELPUI = (function(){
   const settings = () => { try{ return (typeof settingsKV === 'function' ? settingsKV() : (window.HD && HD.settings) || {}) || {}; }catch(x){ return {}; } };
   const ctx = () => { const s = settings(), t = s.trk || {}, c = window.SRA && SRA.conf ? SRA.conf() : {};
     let child = ''; try{ const k = window.FAM && FAM.kid && FAM.kid(); child = k ? first(k.name) : ''; }catch(x){}
-    return {rev: Array.isArray(t.rev) && t.rev.length ? t.rev : (window.TRK && TRK.DEF), cap: t.cap || 3, secure: c.secure, reasons: c.reasons, excused: c.excused, child}; };
+    return {rev: c.seq && c.seq.term ? c.seq.term : Array.isArray(t.rev) && t.rev.length ? t.rev : (window.TRK && TRK.DEF), cap: t.cap || 3, secure: c.secure, arsSecure: c.arsSecure, reasons: c.reasons, excused: c.excused, child}; };
   const F = t => H.fill(t, ctx());
   const api = (body, q) => hub.api('help' + (q || ''), body ? {method: 'POST', body: JSON.stringify(body)} : {});
 

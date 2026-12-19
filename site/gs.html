@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LHQ · Getting started</title>
+<link rel="icon" href="icon-32.png"><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--a:#073763;--on:#fff;--gold:#f4b223;--ink:#14213d;--mu:#6b7585;--ln:#e4e7ec;--ln2:#eef0f3;--bg:#f5f6f8;--sf:#fff;--sf2:#eef1f5;--am:#7a5400;--amb:#fdf3d9;--bl:#1f4aa8;--blb:#e8eefb;--rd:#a1261b;--rdb:#fdecea;--ok:#1d6b3f;--okb:#e6f4ec}
+@media(prefers-color-scheme:dark){:root{--a:#f4b223;--on:#14213d;--ink:#e8edf4;--mu:#93a0b3;--ln:#253246;--ln2:#1f2a3a;--bg:#0d1420;--sf:#141d2b;--sf2:#1c2738;--am:#f4c35a;--amb:#3a2e12;--bl:#9db8f5;--blb:#18264a;--rd:#f3a69e;--rdb:#3a1714;--ok:#8fd6ad;--okb:#163223}}
+*{box-sizing:border-box}body{margin:0;font:14.5px/1.45 Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+h1{font-size:24px;margin:6px 0 2px;color:var(--a)}.sub{color:var(--mu);margin:0 0 12px;font-size:13.5px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--ln);border-radius:11px;background:var(--sf);font:inherit;color:var(--ink)}label.f{display:block;font-size:12px;font-weight:800;color:var(--mu);margin:10px 0 4px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;overflow:hidden;margin:0 0 10px}.ss{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--ln2)}.card>.ss:first-child{border-top:0}.ss .t{flex:1;min-width:0}.ss .t b{display:block;cursor:pointer;overflow-wrap:anywhere}.ss .t small{display:block;color:var(--mu);font-size:12.5px}.ss .cb{width:22px;height:22px}.ss.off .t{opacity:.5}
+.h2{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);margin:14px 2px 6px}
+.tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--sf2);color:var(--mu);white-space:nowrap}.tag.am{background:var(--amb);color:var(--am)}.tag.bl{background:var(--blb);color:var(--bl)}
+.warn{border-left:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--sf));padding:9px 11px;border-radius:9px;font-size:13px;margin:8px 0}
+.btn{border:0;border-radius:11px;padding:11px 16px;font:inherit;font-weight:800;cursor:pointer;background:var(--a);color:var(--on)}.btn.g{background:var(--sf);color:var(--ink);border:1px solid var(--ln)}.btn.full{width:100%}
+.ok{background:var(--okb);border-radius:14px;padding:16px;text-align:center;color:var(--ok)}.ok b{display:block;font-size:19px;margin-bottom:6px}
+.empty{color:var(--mu);text-align:center;padding:24px 10px}.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:520px){.r2{grid-template-columns:1fr}}
+.link{background:none;border:0;color:var(--a);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0}
+.w{max-width:560px;margin:0 auto;padding:18px 16px 60px}header{display:flex;align-items:center;gap:10px;margin-bottom:6px}header img{height:34px}
+.sub{color:var(--mu);margin:0 0 14px;font-size:13.5px}.pad{padding:14px 16px}.it{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--ln2)}.it:first-of-type{border-top:0}.it .t{flex:1;min-width:0}.it small{display:block;color:var(--mu);font-size:12.5px}
+.cap{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);margin:0 0 4px}label.f{display:block;margin:10px 0 0}label.f span{display:block;font-size:12px;font-weight:800;color:var(--mu);margin-bottom:4px}
+.note{color:var(--mu);font-size:13px}.acts{display:flex;gap:8px;margin-top:14px}.acts .btn{flex:1}.tag.ok{background:var(--okb);color:var(--ok)}.tag.rd{background:color-mix(in srgb,var(--rd) 14%,transparent);color:var(--rd)}
+
+.steps{display:flex;gap:4px;margin:0 0 12px}.steps i{flex:1;height:5px;border-radius:4px;background:var(--ln)}.steps i.on{background:var(--a)}
+.pills{display:flex;gap:6px;flex-wrap:wrap}.pill{border:1px solid var(--ln);border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;background:var(--sf);color:var(--ink);cursor:pointer}.pill.on{background:var(--a);color:var(--on);border-color:var(--a)}
+.tp{padding:11px 14px;border-top:1px solid var(--ln2)}.tp:first-child{border-top:0}.tp b{display:block;font-size:14px;margin-bottom:7px}.tp .pills .pill{flex:1;text-align:center;padding:7px 4px}.tp small{display:block;color:var(--mu);font-size:12px;margin-top:6px}
+.chosen{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.chosen span{display:inline-flex;align-items:center;gap:6px;background:var(--sf2);border-radius:99px;padding:5px 6px 5px 11px;font-size:13px;font-weight:700}.chosen button{border:0;background:none;color:var(--mu);font:inherit;font-weight:800;cursor:pointer;padding:0 4px}
+.up{display:block;border:1.5px dashed var(--ln);border-radius:12px;padding:14px;text-align:center;color:var(--mu);font-size:13px;font-weight:700;cursor:pointer}.up.has{border-style:solid;border-color:var(--ok);color:var(--ok)}
+.sr{padding:12px 14px;border-top:1px solid var(--ln2)}.sr:first-child{border-top:0}.sr .cap{margin-bottom:6px}
+a{color:var(--a);font-weight:700}
+</style></head><body><div class="w"><header><picture><source srcset="logo-white.png" media="(prefers-color-scheme: dark)"><img src="logo.png" alt="LHQ Learning Solutions"></picture></header><div id="app"><p class="empty">Loading…</p></div></div>
+<script src="topics.js"></script><script src="gsf.js"></script>
+<script>
+/* LHQ · Getting started (Mockup 65b, approved 17–18 Dec 2026). The family fills this in before placement, from a link LHQ sends
+   (no account, works for 14 days, only for that student), or with LHQ at the centre. Five steps: about the student, latest school
+   results, topics (Covered / Revise / Learn; Marathon and Exam Drill skip it), goals, contacts. No days or times: LHQ proposes the
+   timetable. Answers are kept on this phone until sent. Served by /api/hub/gspub. */
+(function(){
+  const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const S = window.GSF, code = location.hash.slice(1).replace(/[^A-Za-z0-9]/g, '').toUpperCase(), KEY = 'lhq_gs_' + code;
+  const api = async body => { const r = await fetch('/api/hub/gspub' + (body ? '' : '?c=' + encodeURIComponent(code)), body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {}); const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || 'Something went wrong. Please call LHQ on +265 992 525 250.'); return j; };
+  const first = n => String(n || '').trim().split(/\s+/)[0];
+  const keep = () => { try{ localStorage.setItem(KEY, JSON.stringify({a: A, step: STEP, si: SI})); }catch(e){} };
+  let A = {res: {}, top: {}, tgt: {}, par: {pays: 'par'}, subs: []}, STEP = 1, SI = 0, DOC = '', DOCN = '';
+  const opt = (L, v, ph) => (ph ? `<option value="">${esc(ph)}</option>` : '') + L.map(o => { const [val, lab] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}"${val === v ? ' selected' : ''}>${esc(lab)}</option>`; }).join('');
+  const pills = (L, v, attr) => `<div class="pills">${L.map(([k, l]) => `<button type="button" class="pill${v === k ? ' on' : ''}" ${attr}="${esc(k)}">${esc(l)}</button>`).join('')}</div>`;
+  const ST = () => S.steps(A), N = () => ST().indexOf(STEP) + 1;
+  const NAMES = {1: 'About the student', 2: 'Latest school results', 3: 'Topics', 4: 'Goals', 5: 'Contacts'};
+  const bar = () => `<div class="steps">${ST().map((s, i) => `<i class="${i < N() ? 'on' : ''}"></i>`).join('')}</div>`;
+  const warnBox = m => `<div class="warn" id="gw">${esc(m)}</div>`;
+  const P = () => S.prog(A.prog);
+  /* subjects with a topic list, for step 3 */
+  const topicSubs = () => (A.subs || []).filter(s => S.topicsOf(A.level, s).length);
+  function head(sub){ return `<h1>Getting started</h1><p class="sub">Step ${N()} of ${ST().length} · ${esc(sub || NAMES[STEP])}</p>${bar()}`; }
+  function draw(){ keep(); const p = P(); let h = '';
+    if(STEP === 1){ const subsL = A.level ? S.subjectsOf(A.level).filter(s => !(A.subs || []).includes(s)) : [];
+      h = head() + `<div class="card pad">
+        <label class="f"><span>Programme</span><select data-a="prog">${opt(S.PROGS.map(x => [x.id, x.n]), A.prog, 'Choose')}</select></label>
+        <label class="f"><span>Student’s name</span><input data-a="student" value="${esc(A.student || '')}" maxlength="80" autocomplete="off"></label>
+        <label class="f"><span>School</span><input data-a="school" value="${esc(A.school || '')}" maxlength="80"></label>
+        <div class="r2"><label class="f"><span>Year</span><select data-a="year">${opt(S.YEARS, A.year, 'Choose')}</select></label><label class="f"><span>Level</span><select data-a="level">${opt(S.LEVELS, A.level, 'Choose')}</select></label></div>
+        <label class="f"><span>Exam session</span><select data-a="session">${opt(S.SESSIONS, A.session || 'Not sure yet')}</select></label>
+        ${p && p.centre ? `<label class="f"><span>Exam centre</span><input data-a="centre" value="${esc(A.centre || '')}" maxlength="80" placeholder="Where they sit the exam"></label>` : ''}
+        <label class="f"><span>Subjects</span>${A.level ? `<select id="gsAdd">${opt(subsL, '', subsL.length ? 'Add a subject' : 'All added')}</select>` : '<p class="note" style="margin:0">Choose the level first.</p>'}</label>
+        <div class="chosen">${(A.subs || []).map(s => `<span>${esc(s)}<button type="button" data-rm="${esc(s)}" aria-label="Remove ${esc(s)}">✕</button></span>`).join('')}</div></div>`; }
+    if(STEP === 2){ h = head() + `<div class="card">${(A.subs || []).map(s => { const r = A.res[s] || {}; return `<div class="sr"><div class="cap">${esc(s)}</div><div class="r2"><label class="f" style="margin:0"><span>Grade</span><select data-res="${esc(s)}|gr">${opt(S.GRADES, r.gr, 'Choose')}</select></label><div></div></div>
+        <label class="f"><span>From</span></label>${pills(S.FROM.map(f => [f, f]), r.from, `data-from="${esc(s)}" data-v`)}</div>`; }).join('')}
+        <div class="sr"><div class="cap">School report${p && p.doc ? '' : ' (optional)'}</div><label class="up${DOC ? ' has' : ''}" for="gsDoc">${DOC ? '✓ ' + esc(DOCN) + ' · change' : 'Add a photo or PDF'}</label><input type="file" id="gsDoc" accept="image/*,application/pdf" hidden></div></div>
+        <div class="warn">Required. LHQ uses these as “Before LHQ”, then compares them with midterm and end-of-term results to show the tuition is working.</div>`; }
+    if(STEP === 3){ const L = topicSubs(), s = L[SI] || L[0], T = S.topicsOf(A.level, s), ch = A.top[s] || {};
+      h = head(s + ' topics') + `<p class="note" style="margin:-4px 0 10px">Tap what fits. Covered: done at school. Revise: done, needs revision. Learn: needs teaching. Leave it blank if you’re not sure; the tutor decides.</p><div class="card">${T.map(t => { const c = ch[t] || ''; return `<div class="tp"><b>${esc(t)}</b><div class="pills">${[['c', 'Covered'], ['r', 'Revise'], ['l', 'Learn']].map(([k, l]) => `<button type="button" class="pill${S.has(c, k) ? ' on' : ''}" data-tp="${esc(s)}|${esc(t)}|${k}">${l}</button>`).join('')}</div><small>${esc(S.LINE[c])}</small></div>`; }).join('')}</div>`; }
+    if(STEP === 4){ h = head() + `<div class="card pad"><div class="r2">${(A.subs || []).map(s => `<label class="f"><span>${esc(s)} · target</span><select data-tgt="${esc(s)}">${opt(S.GRADES.filter(g => g !== 'U'), A.tgt[s], 'Choose')}</select></label>`).join('')}</div>
+        <label class="f"><span>What do you want from LHQ? (optional)</span><textarea data-a="want" rows="2" maxlength="400" placeholder="e.g. confidence in Algebra before mocks">${esc(A.want || '')}</textarea></label>
+        <label class="f"><span>Anything that affects learning (optional)</span><textarea data-a="needs" rows="2" maxlength="400" placeholder="e.g. needs extra time in exams">${esc(A.needs || '')}</textarea></label></div>
+        <p class="note">No days or times here. LHQ proposes the timetable after placement, and you can ask to change it.</p>`; }
+    if(STEP === 5){ const q = A.par; h = head() + `<div class="card pad">
+        <label class="f"><span>Parent or guardian’s name</span><input data-p="name" value="${esc(q.name || '')}" maxlength="80" autocomplete="name"></label>
+        <div class="r2"><label class="f"><span>WhatsApp number</span><input data-p="phone" value="${esc(q.phone || '')}" inputmode="tel" autocomplete="tel" maxlength="40"></label><label class="f"><span>Email (optional)</span><input data-p="email" value="${esc(q.email || '')}" inputmode="email" maxlength="80"></label></div>
+        <label class="f"><span>Who pays</span></label>${pills(S.PAYS, q.pays || 'par', 'data-pays')}
+        ${q.pays === 'oth' ? `<label class="f"><span>Their name</span><input data-p="payer" value="${esc(q.payer || '')}" maxlength="80"></label>` : ''}</div>
+        <p class="note">LHQ contacts you on WhatsApp about the plan, the timetable and the quote.</p>`; }
+    const last = STEP === ST()[ST().length - 1], s3 = STEP === 3 ? topicSubs() : [], more3 = STEP === 3 && SI < s3.length - 1;
+    h += `<div class="acts">${N() > 1 || (STEP === 3 && SI > 0) ? '<button class="btn g" id="gBack">Back</button>' : ''}<button class="btn" id="gNext">${last ? 'Send to LHQ' : more3 ? 'Next: ' + esc(s3[SI + 1]) : 'Next'}</button></div>
+      <p class="note" style="text-align:center">Your answers stay on this phone until you send them. Questions? Call LHQ on <a href="tel:+265992525250">+265 992 525 250</a></p>`;
+    $('app').innerHTML = h; window.scrollTo(0, 0); }
+  /* typing */
+  document.addEventListener('input', ev => { const t = ev.target, d = t.dataset;
+    if(d.a){ A[d.a] = t.value; if(d.a === 'year' && !A.level){ A.level = S.levelOfYear(t.value); draw(); } else if(['prog', 'level'].includes(d.a)){ if(d.a === 'level') A.subs = (A.subs || []).filter(s => S.subjectsOf(A.level).includes(s)); draw(); } else keep(); }
+    if(d.res){ const [s, k] = d.res.split('|'); A.res[s] = Object.assign({}, A.res[s], {[k]: t.value}); keep(); }
+    if(d.tgt){ A.tgt[d.tgt] = t.value; keep(); }
+    if(d.p){ A.par[d.p] = t.value; keep(); }
+    if(t.id === 'gsAdd' && t.value){ A.subs = (A.subs || []).concat([t.value]); draw(); } });
+  document.addEventListener('change', ev => { const t = ev.target; if(t.id !== 'gsDoc' || !t.files[0]) return; const f = t.files[0];
+    const done = (d, n) => { DOC = d; DOCN = n; draw(); };
+    if(f.type === 'application/pdf'){ if(f.size > 650000) return alert('That PDF is too large. Take a photo of the report instead.'); const r = new FileReader(); r.onload = () => done(r.result, f.name); r.readAsDataURL(f); return; }
+    const img = new Image(), u = URL.createObjectURL(f); img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); done(c.toDataURL('image/jpeg', 0.72), 'Photo of the report'); }; img.onerror = () => alert('That picture can’t be read. Try another.'); img.src = u; });
+  document.addEventListener('click', async ev => { const t = ev.target.closest('button,[data-rm]'); if(!t) return; const d = t.dataset;
+    if(d.rm){ A.subs = A.subs.filter(s => s !== d.rm); return draw(); }
+    if(d.from !== undefined){ A.res[d.from] = Object.assign({}, A.res[d.from], {from: d.v}); return draw(); }
+    if(d.tp){ const [s, tk, k] = d.tp.split('|'); A.top[s] = Object.assign({}, A.top[s], {[tk]: S.tap((A.top[s] || {})[tk] || '', k)}); return draw(); }
+    if(d.pays){ A.par.pays = d.pays; return draw(); }
+    if(t.id === 'gBack'){ if(STEP === 3 && SI > 0){ SI--; return draw(); } const L = ST(); STEP = L[L.indexOf(STEP) - 1]; if(STEP === 3 && !topicSubs().length) STEP = L[L.indexOf(STEP) - 1]; if(STEP === 3) SI = Math.max(0, topicSubs().length - 1); return draw(); }
+    if(t.id === 'gNext'){ const m = S.missing(A, STEP, !!DOC); if(m){ const w = $('gw'); if(w) w.textContent = m; else $('app').insertAdjacentHTML('afterbegin', warnBox(m)); window.scrollTo(0, 0); return; }
+      if(STEP === 3 && SI < topicSubs().length - 1){ SI++; return draw(); }
+      const L = ST(), i = L.indexOf(STEP);
+      if(i < L.length - 1){ STEP = L[i + 1]; SI = 0; if(STEP === 3 && !topicSubs().length) STEP = L[i + 2]; return draw(); }
+      t.disabled = true; try{ const j = await api({c: code, ans: A, doc: DOC}); try{ localStorage.removeItem(KEY); }catch(e){} $('app').innerHTML = `<div class="ok"><b>Sent to LHQ</b>${esc(j.text || 'LHQ will be in touch.')}</div>`; }
+      catch(e){ t.disabled = false; $('app').insertAdjacentHTML('afterbegin', warnBox(e.message)); window.scrollTo(0, 0); } } });
+  if(!code){ $('app').innerHTML = '<p class="empty">This link isn’t complete. Ask LHQ for a new one.</p>'; return; }
+  api().then(j => { if(j.st === 'done'){ $('app').innerHTML = `<div class="ok"><b>Already sent to LHQ</b>Thank you. LHQ has ${esc(first(j.student))}’s answers.</div>`; return; }
+    let saved = null; try{ saved = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){}
+    if(saved && saved.a){ A = Object.assign(A, saved.a); STEP = saved.step || 1; SI = saved.si || 0; }
+    else { A.student = j.student || ''; A.year = S.YEARS.includes(j.year) ? j.year : ''; A.level = S.levelOfYear(A.year); A.subs = [...new Set((j.subs || []).map(s => S.matchSub(A.level, s)).filter(Boolean))]; }
+    draw(); }).catch(e => { $('app').innerHTML = `<p class="empty">${esc(e.message)}</p>`; });
+})();
+</script></body></html>

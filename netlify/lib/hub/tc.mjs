@@ -33,7 +33,15 @@ export async function placeGet(me) {
   if (!isTutor(me)) return fail("This part is for tutors.", 403);
   if (!(await gOn("tcoord", me))) return NOT_ON();
   const I = ((await store().get("kv/lhq_intake", { type: "json" })) || {}).items || {};
-  return json({ items: Object.values(I).filter(x => x && !x.del && nk(x.placer) === nk(me.name) && ["place"].includes(x.st)) });
+  const items = Object.values(I).filter(x => x && !x.del && nk(x.placer) === nk(me.name) && ["place"].includes(x.st));
+  return json({ items: (await gOn("gsf", me)) ? await (await import("./gs.mjs")).forPlace(items) : items });
+}
+/* the workplan the tutor sends with a placement (Getting started, Mockup 65b): weeks, and topics in order with their kind and sessions */
+const WPK = ["learn", "again", "rev"];
+export function wpOf(w) {
+  if (!w || typeof w !== "object" || !Array.isArray(w.rows)) return null;
+  const rows = w.rows.slice(0, 80).map(r => ({ t: String((r || {}).t || "").trim().slice(0, 120), k: WPK.includes((r || {}).k) ? r.k : "learn", n: Math.max(1, Math.min(20, Math.round(+(r || {}).n || 1))) })).filter(r => r.t);
+  return rows.length ? { wk: Math.max(1, Math.min(52, Math.round(+w.wk || 1))), rows } : null;
 }
 export async function placePost(req, me) {
   if (!(await gOn("tcoord", me))) return NOT_ON();
@@ -51,7 +59,7 @@ export async function placePost(req, me) {
   if (!isTutor(me)) return fail("This part is for tutors.", 403);
   const I = ((await store().get("kv/lhq_intake", { type: "json" })) || {}).items || {}, x = I[txt(b.id, 40)];
   if (!x || x.del || nk(x.placer) !== nk(me.name)) return fail("That placement isn't yours.", 404);
-  const subs = (Array.isArray(b.subs) ? b.subs : []).slice(0, 8).map(y => ({ sub: txt(y.sub, 60), pct: y.pct === "" || y.pct == null ? null : Math.max(0, Math.min(100, +y.pct || 0)), grade: txt(y.grade, 10), pred: txt(y.pred, 10), weak: txt(y.weak, 300), n: Math.max(1, Math.min(10, +y.n || 1)), len: Math.max(30, Math.min(180, +y.len || 60)), target: txt(y.target, 10) })).filter(y => y.sub);
+  const subs = (Array.isArray(b.subs) ? b.subs : []).slice(0, 8).map(y => ({ sub: txt(y.sub, 60), pct: y.pct === "" || y.pct == null ? null : Math.max(0, Math.min(100, +y.pct || 0)), grade: txt(y.grade, 10), pred: txt(y.pred, 10), weak: txt(y.weak, 300), n: Math.max(1, Math.min(10, +y.n || 1)), len: Math.max(30, Math.min(180, +y.len || 60)), target: txt(y.target, 10), wp: wpOf(y.wp) })).filter(y => y.sub).map(y => { if (!y.wp) delete y.wp; return y; });
   if (!subs.length) return fail("Add at least one subject.");
   const place = { yr: txt(b.yr, 20), school: txt(b.school, 80), exam: txt(b.exam, 60), prog: txt(b.prog, 30), subs, note: txt(b.note, 800), by: me.name, at: now };
   await writeKv("lhq_intake", old => { const o = Object.assign({ items: {} }, old); o.items = Object.assign({}, o.items); o.items[x.id] = Object.assign({}, o.items[x.id], { place, st: "approve" }); return o; });

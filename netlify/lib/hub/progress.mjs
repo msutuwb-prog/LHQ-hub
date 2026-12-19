@@ -29,7 +29,7 @@ export function subjectProgress({ it, TC, S, ent, fu, obj, last, t }) {
   const syl = syllabusOf(TC, it.x), mine = S.filter(x => x.k === it.k);
   const taughtSet = new Set(mine.filter(x => x.stage === 0 && x.learnt && x.learnt <= t).map(x => nk(x.topic)));
   const byTopic = new Map(); mine.forEach(x => { const id = nk(x.topic); const o = byTopic.get(id) || { tk: x.topic, of: 0, done: 0, secure: false, stage: -1, extra: false }; o.of++;
-    if (x.status === "in") { o.done++; if (!x.runup && x.stage > o.stage) { o.stage = x.stage; o.extra = !!x.extra; } }
+    if (x.status === "in") { o.done++; if (!x.runup && x.stage > o.stage) { o.stage = x.stage; o.extra = !!x.extra; } if (x.extra && x.secure === false) o.needs = true; }
     if (x.secure === true) o.secure = true; else if (x.secure === "self" && !o.secure) o.secure = "self"; byTopic.set(id, o); });
   const secSet = new Set([...byTopic.entries()].filter(([, o]) => o.secure === true).map(([id]) => id));
   /* Taught and Secure against the syllabus */
@@ -44,15 +44,18 @@ export function subjectProgress({ it, TC, S, ent, fu, obj, last, t }) {
     const ob = (obj || {})[nk(it.sub) + "|" + id], lab = ob && (ob.l || []).length ? ob.l : null;
     const grid = M.filter(e => e.qm && e.qx).map(e => ({ rv: +e.rv || 0, q: e.qx.map((m, i) => pcOf(e.qm[i], m)), a: aPc(e), s: pcOf(e.sc, e.mx) }));
     const F = (fu || []).filter(f => f && !f.x && f.k === it.k && nk(f.tk) === id && f.act === "retest" && f.res).sort((a, b) => (b.res.at || 0) - (a.res.at || 0))[0];
-    const st = o.secure === true ? "secure" : o.secure === "self" ? "self" : o.stage > last ? "extra" : M.length ? "rev" : "new";
-    return { tk: o.tk || (M[0] || {}).tk || id, own: !!syl && !inSyl.has(id), st, rv: o.stage >= 0 ? Math.min(o.stage, last) + 1 : 0, of: last + 1,
+    const st = o.secure === true ? "secure" : o.secure === "self" ? "self" : o.stage > last ? (o.needs ? "needs" : "extra") : M.length ? "rev" : "new";
+    /* for the topic path (19 Dec): the Learning Day, the next review, and the chapter it belongs to */
+    const its0 = mine.filter(x => nk(x.topic) === id), ld = its0.map(x => x.learnt).filter(Boolean).sort()[0], nx = its0.filter(x => x.status !== "in" && x.doOn).map(x => x.doOn).sort()[0];
+    const chap = syl ? (syl.topics.find(e => nk(e.t) === id || (e.sub || []).some(s0 => nk(s0) === id)) || {}).t : undefined;
+    return { tk: o.tk || (M[0] || {}).tk || id, own: !!syl && !inSyl.has(id), st, sd: st === "secure" && L0 ? L0.d : undefined, ld, nx, chap, rv: o.stage >= 0 ? Math.min(o.stage, last) + 1 : 0, of: last + 1,
       aA: avg(M.map(aPc)), aS: avg(M.map(e => pcOf(e.sc, e.mx))), lA: L0 ? aPc(L0) : null, lS: L0 ? pcOf(L0.sc, L0.mx) : null,
       rt: F ? { a: F.res.apc != null ? F.res.apc : null, s: F.res.pc != null ? F.res.pc : null, d: F.res.d } : null,
       g: lab || grid.length ? { l: lab || (grid[0] ? grid[0].q.map((x, i) => "Q" + (i + 1)) : []), f: ob ? ob.f || [] : [], c: grid } : null };
   }).sort((a, b) => ({ secure: 3, self: 2 }[a.st] || 0) - ({ secure: 3, self: 2 }[b.st] || 0) || String(a.tk).localeCompare(String(b.tk)));
   return { k: it.k, sub: it.sub, code: syl ? syl.code : "", tier: syl ? syl.tier : "", total: tot,
     taught: tot ? Math.round(tau / tot * 100) : null, secure: tot ? Math.round(sec / tot * 100) : null,
-    nTaught: Math.round(tau * 10) / 10, nSecure: Math.round(sec * 10) / 10, topics, notStarted };
+    nTaught: Math.round(tau * 10) / 10, nSecure: Math.round(sec * 10) / 10, topics, notStarted, order: syl ? syl.topics.map(e => e.t) : [] };
 }
 
 /* own marks: the student's self-marked reviews, apart from LHQ's */
@@ -81,4 +84,17 @@ export function streaks(S, t) {
   for (let i = 52; i >= 1; i--) { const x = new Date(thisW + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - 7 * i); const w = x.toISOString().slice(0, 10), o = W.get(w);
     const s = !o ? "p" : o.ok === o.n ? "y" : "n"; if (s === "y") { wrun++; if (wrun > wbest) wbest = wrun; } else if (s === "n") wrun = 0; weeks.push(s); }
   return { run, best, weeks: wrun, wbest, last12: weeks.slice(-12), ms: ms.filter(m => m.n <= best) };
+}
+
+/* Two more streaks (Mockup 66, decided 18 Dec). No freezes: a miss starts it again; days with nothing (weekends, holidays) and
+   excused days only pause them. ARS with every SRA: tutor-marked reviews in a row where the ARS was handed in with the SRA.
+   Sessions on time: sessions in a row the student came to on time, from the session log (late breaks it; absent breaks it
+   unless excused; cancelled or moved by LHQ pauses it). */
+export function streaks2(ent, t) {
+  const run = L => { let r = 0, b = 0; L.forEach(ok => { if (ok) { r++; if (r > b) b = r; } else r = 0; }); return { run: r, best: b }; };
+  const E = (ent || []).filter(e => e && !e.x && e.d && e.d <= t);
+  const R = E.filter(e => e.ty === "r" && e.h !== "m" && !e.self && pcOf(e.sc, e.mx) != null).sort((a, b) => String(a.d).localeCompare(String(b.d)) || (a.at || 0) - (b.at || 0));
+  const S = E.filter(e => e.ty === "s" && !["cancelled", "moved"].includes(e.a) && !(e.a === "absent" && (e.ex || e.why === "excused")))
+    .sort((a, b) => String(a.d + (a.t1 || "")).localeCompare(String(b.d + (b.t1 || ""))));
+  return { ars: run(R.map(e => !e.na && pcOf(e.ars, e.ao) != null)), time: run(S.map(e => ["attended", "present", "together"].includes(e.a || "attended"))) };
 }
