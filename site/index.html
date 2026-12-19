@@ -56,6 +56,7 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script src="cover.js"></script>
 <script src="gsf.js"></script>
 <script src="ladder.js"></script>
+<script src="learn.js"></script>
 <script src="signup.js"></script>
 <script src="signupui.js"></script>
 <script>LHQ_S('attn')</script>
@@ -809,7 +810,7 @@ function render(){
   if(window.LSC && LSC.isLSC() && !window.VIEWAS && route.page === 'home' && !route.args.length){ location.replace('#lsc'); route = {page:'lsc', args:[]}; }
   if(window.ADV && ADV.isAdv() && !window.VIEWAS && !['adv','board','plan','settings','set','annview','welcome'].includes(route.page)){ location.replace('#adv'); route = {page:'adv', args:[]}; }
   if(['student','parent'].includes(me().role) && !['me','settings','set','exams','annview','welcome','ask'].includes(route.page)){ location.replace('#me'); route = {page:'me', args:[]}; }
-  const sec = route.page === 'me' ? ({practice:'mprac', calendar:'mcal', progress:'mprog', sessions:'mprog', subject:'mprog', topic:'mprog', badges:'mprog', streaks:'mprog', payments:'mpay', more:'more', habits: me().role === 'parent' ? 'more' : 'mprog', day:'mcal', week:'mcal', year:'mcal', blk:'mcal', review:'mprog', school:'mprog', reflect:'mprog', sounds:'more', sharing:'more', callink:'more', focus:'mfocus', report:'mrep', reminders:'more', bar:'more'}[route.args[0]] || 'me') : route.page === 'lsc' && !route.args[0] && window.LSC && LSC.isLSC() ? 'home' : route.page === 'adv' && window.ADV && ADV.isAdv() ? ({plan:'advplan', reports:'advrep', comments:'advcmt'}[route.args[0]] || 'adv') : route.page === 'board' && window.ADV && ADV.isAdv() ? 'advrep' : route.page === 'teach' && me().role === 'tutor' ? ({sra:'tsra', fu:'tsra', report:'trep', cal:'tcal', avail:'tcal', master:'tcal'}[route.args[0]] || 'teach') : {student:'students', bank:'business', trk:'lsc', set:'settings', person:'settings', new:'home', edithome:'home', biz:'business', perf:'reports', rep:'reports', srafig:'reports', fu:'reports', teach:'teach', tutors:'tutors', bookings:'tutors', reqs:'tutors', sessions:'tutors', confirm:'tutors', clashes:'tutors', content:'tutors', mara:'tutors', losses:'tutors', settle:'tutors', tmoney:'tutors', kpib:'tutors', master:'tutors', groups:'tutors', schoolcal:'tutors', calendar:'calendar', says:'tutors', more:'more', welcome: ['tutor'].includes(me().role) ? 'teach' : ['student','parent'].includes(me().role) ? 'me' : 'home'}[route.page] || route.page;
+  const sec = route.page === 'me' ? ({practice:'mprac', calendar:'mcal', progress:'mprog', sessions:'mprog', subject:'mprog', topic:'mprog', badges:'mprog', streaks:'mprog', payments:'mpay', more:'more', learn:'more', habits: me().role === 'parent' ? 'more' : 'mprog', day:'mcal', week:'mcal', year:'mcal', blk:'mcal', review:'mprog', school:'mprog', reflect:'mprog', sounds:'more', sharing:'more', callink:'more', focus:'mfocus', report:'mrep', reminders:'more', bar:'more'}[route.args[0]] || 'me') : route.page === 'lsc' && !route.args[0] && window.LSC && LSC.isLSC() ? 'home' : route.page === 'adv' && window.ADV && ADV.isAdv() ? ({plan:'advplan', reports:'advrep', comments:'advcmt'}[route.args[0]] || 'adv') : route.page === 'board' && window.ADV && ADV.isAdv() ? 'advrep' : route.page === 'teach' && me().role === 'tutor' ? ({sra:'tsra', fu:'tsra', report:'trep', cal:'tcal', avail:'tcal', master:'tcal'}[route.args[0]] || 'teach') : {student:'students', bank:'business', trk:'lsc', set:'settings', person:'settings', new:'home', edithome:'home', biz:'business', perf:'reports', rep:'reports', srafig:'reports', fu:'reports', teach:'teach', tutors:'tutors', bookings:'tutors', reqs:'tutors', sessions:'tutors', confirm:'tutors', clashes:'tutors', content:'tutors', mara:'tutors', losses:'tutors', settle:'tutors', tmoney:'tutors', kpib:'tutors', master:'tutors', groups:'tutors', schoolcal:'tutors', calendar:'calendar', says:'tutors', more:'more', welcome: ['tutor'].includes(me().role) ? 'teach' : ['student','parent'].includes(me().role) ? 'me' : 'home'}[route.page] || route.page;
   LHQNav.section(sec);
   const m = $('main');
   m.className = 'main' + (['edithome','new','teach'].includes(route.page) ? ' narrow' : '');   // Tutors full width since 15 Dec (Mockup 55)
@@ -904,6 +905,7 @@ function pageLabel(){
   if(route.page === 'biz' && route.args[0] && route.args[0] !== 'home'){ const h = document.querySelector('#main h1'); if(h) return h.textContent.trim(); }
   if(['home','edithome','students','docs','biz','settings','reports'].includes(route.page)) return PAGE_LABEL[route.page];
   if(route.page === 'lsc' && !route.args[0]) return 'Learn & Study';
+  if(route.page === 'learn') return 'Learning';
   if(route.page === 'adv' && !route.args[0]) return window.ADV && ADV.isAdv() ? 'Home' : 'Advisor';
   return h ? h.textContent.trim().slice(0, 40) : (PAGE_LABEL[route.page] || 'Back');
 }
@@ -1035,7 +1037,8 @@ function attention(list){
   if(window.TEAM && isDir() && (!window.GATE || GATE.on('team', me()))) TEAM.needs().forEach(({p, d}) => out.push({w:-2, s:{name:`${d.n} · ${first(p.name)}`}, href:'#team/' + p.id, ico:'clock', col:'--rd', sub:d.sub, btn: p.away && p.give.length ? ['Reassign', '#team'] : ['Open', '#team/' + p.id]}));
   if(window.MARA2) MARA2.needs().forEach(x => out.push(x));
   if(window.ADV) ADV.needs().forEach(x => out.push(x));
-  if(window.COVER) COVER.lines().forEach(x => out.push(x));   // Mockup 64: the L&S and Content Coordinator's lines while the Director covers them
+  if(window.COVER) COVER.lines().forEach(x => out.push(x));
+  if(window.LEARN) try{ LEARN.lines().forEach(x => out.push(x)); }catch(err){}   // Learning: overdue items, answers to review   // Mockup 64: the L&S and Content Coordinator's lines while the Director covers them
   if(window.TC){ TC.needs().forEach(x => out.push(x)); return TC.attnFilter(out).sort((a, b) => a.w - b.w); }
   return out.sort((a, b) => a.w - b.w);
 }
@@ -1200,6 +1203,7 @@ P.bank = (a, b) => window.BANK ? BANK.route(a, b) : '';
 P.trk = (a, b) => window.TRKUI ? '<div class="mw">' + TRKUI.route(a, b) + '</div>' : '';
 P.lsc = (a, b) => window.LSC ? LSC.route(a, b) : '';
 P.enq = () => window.BDO ? BDO.enqPage() : '';
+P.learn = (a, b, c, d) => window.LEARN ? LEARN.route(a, b, c, d) : '';   // Learning (Mockups 61, 61b)
 P.enrol = () => window.ENROL ? ENROL.page() : '';
 P.fams = a => window.FAMS ? FAMS.page(a) : '';
 P.score = () => window.BDO ? BDO.scorePage() : '';

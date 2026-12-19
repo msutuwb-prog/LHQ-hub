@@ -137,6 +137,8 @@ export async function handle(req, context) {
     if (req.method === "GET" && path === "master") return await masterGet(req, me);
     if (req.method === "GET" && path === "content") return await contentGet(me);
     if (req.method === "GET" && path === "place") return await placeGet(me);
+    if (path === "learn") return await (await import("./learn.mjs"))[req.method === "GET" ? "get" : "post"](req, me);
+    if (req.method === "GET" && path === "learncert") return await (await import("./learn.mjs")).certGet(req, me);
     if (req.method === "POST" && path === "gsx") return await (await import("./gs.mjs")).admPost(req, me);
     if (req.method === "GET" && path === "gsdoc") return await (await import("./gs.mjs")).docGet(req, me);
     if (req.method === "POST" && path === "place") return await placePost(req, me);

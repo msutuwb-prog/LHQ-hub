@@ -192,7 +192,7 @@ window.FAM = (function(){
     const pay = isParent() ? owedLine() : '', stl = statusLine(k);
     return `<div class="ph"><div class="tt"><h1>Hi ${esc(window.PROF && !window.VIEWAS ? PROF.myName() : firstN(me().name))}</h1><p>${isParent() && kids().length === 1 ? esc(firstN(k.name)) + ' · ' : ''}${day(t)}</p></div>${isParent() ? '' : `<div class="acts"><button class="ib" type="button" data-ffeat aria-label="Your Hub">${ic('edit', 18)}</button></div>`}</div>${kidChips()}
       ${stl}${window.FPGM ? FPGM.card(k, isParent() && kids().some(x => (x.pay || []).some(p => p.over && p.balance > 0.5))) : ''}${wsumCard(k)}${streakLine(k)}${window.TODAY ? TODAY.block({hub: need.map(h => { const tx = (/<b>([\s\S]*?)<\/b>/.exec(h) || [, ''])[1].replace(/<[^>]+>/g, ''); return {key: 'f' + k.key + '|' + tx, t: tx, html: h}; }), ready: true, scope: 'f' + k.key + '|', add: !isParent()}) : need.length ? `<div class="h2">Needs you <em>${need.length}</em></div><div class="card" style="border-left:3px solid var(--gold)">${need.join('')}</div>` : ''}${window.FTRK && !isTrk() ? FTRK.bysCard(k) : ''}${window.PROF && !isTrk() ? PROF.famTodo(k, isParent() ? 'parent' : 'student') : ''}
-      ${today.length ? `<div class="h2">Sessions today</div><div class="card">${today.map(sesTell).join('')}</div>` : ''}${window.SX && has('cards') ? SX.homeCards(k) : ''}${!full() && !nAdded() ? moreAsk() : ''}
+      ${today.length ? `<div class="h2">Sessions today</div><div class="card">${today.map(sesTell).join('')}</div>` : ''}${window.LEARN && !window.VIEWAS ? LEARN.homeCard() : ''}${window.SX && has('cards') ? SX.homeCards(k) : ''}${!full() && !nAdded() ? moreAsk() : ''}
       ${k.changes.length ? `<div class="h2">Changes</div><div class="card">${k.changes.slice(0, 3).map(c => `<div class="it"><span class="f-mk bl">i</span><span class="t"><b>${esc(sub(c.sub))} → ${DAYN[c.to.day]} ${esc(c.to.s)}</b><small>was ${DAYN[c.from.day]} ${esc(c.from.s)}</small></span></div>`).join('')}</div>` : ''}
       ${window.FTRK ? FTRK.notes(k) : ''}${packCard(k, true)}<div class="h2">Sessions</div><div class="card">${k.subjects.map(sesRow).join('') || '<p class="empty">No tuition booked right now.</p>'}</div>${pay}`;
   }
@@ -461,6 +461,7 @@ window.FAM = (function(){
     return `<div class="ph"><div class="tt"><h1>More</h1></div></div>${priv}<div class="card">
       <a class="it" href="#settings"><span class="t"><b>My account</b></span><span class="chev">›</span></a>
       ${window.PROF ? `<a class="it" href="#me/profile"><span class="t"><b>${isParent() ? 'Details LHQ needs' : 'My profile'}</b></span><span class="chev">›</span></a>` : ''}
+      ${window.LEARN ? LEARN.moreRow() : ''}
       <a class="it" href="#me/exams"><span class="t"><b>${isParent() ? 'Exams' : 'My exams'}</b></span><span class="chev">›</span></a>
       <a class="it" href="#ask"><span class="t"><b>Who to ask</b><small>The right person at LHQ for each question</small></span><span class="chev">›</span></a>${(((typeof settingsKV === 'function' ? settingsKV() : {}) || {}).privacy || {}).on === false ? '' : '<a class="it" href="privacy.html"><span class="t"><b>Privacy</b><small>How LHQ looks after your information</small></span><span class="chev">›</span></a>'}
       ${window.FLSS ? `<a class="it" href="#me/how"><span class="t"><b>How it works</b><small>The LHQ Learn & Study System in short cards</small></span><span class="chev">›</span></a>` : ''}
@@ -529,6 +530,7 @@ window.FAM = (function(){
     if(sub0 === 'trk' && window.FTRK){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + FTRK.page(k, a1); }
     if(sub0 === 'mara' && window.MARA2) return MARA2.famPage('#me/calendar');
     if(sub0 === 'tt' && window.TT){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + TT.famPage(k, isParent(), `<a class="crumb" href="#me/calendar">‹ Calendar</a>`); }
+    if(sub0 === 'learn' && window.LEARN && LEARN.on()) return LEARN.route(a1, a2, ...location.hash.split('/').slice(4).map(decodeURIComponent));
     if((sub0 === 'badges' || sub0 === 'streaks') && LDon(kid())){ const k = kid(); return kidChips() + LADDER[sub0 + 'Page'](k, crumb('#me/progress', progT(k))); }
     if(sub0 === 'progress' || sub0 === 'sessions') return progress();
     if(sub0 === 'subject') return subject(decodeURIComponent(a1 || ''));
