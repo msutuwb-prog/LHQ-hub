@@ -61,6 +61,7 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script src="cardsets.js"></script>
 <script src="cardview.js"></script>
 <script src="cardsui.js"></script>
+<script src="proj.js"></script>
 <script src="signup.js"></script>
 <script src="signupui.js"></script>
 <script>LHQ_S('attn')</script>
@@ -910,6 +911,7 @@ function pageLabel(){
   if(['home','edithome','students','docs','biz','settings','reports'].includes(route.page)) return PAGE_LABEL[route.page];
   if(route.page === 'lsc' && !route.args[0]) return 'Learn & Study';
   if(route.page === 'learn') return 'Learning';
+  if(route.page === 'proj') return 'Projections';
   if(route.page === 'cards' && !route.args[0]) return 'Onboarding';
   if(route.page === 'adv' && !route.args[0]) return window.ADV && ADV.isAdv() ? 'Home' : 'Advisor';
   return h ? h.textContent.trim().slice(0, 40) : (PAGE_LABEL[route.page] || 'Back');
@@ -1209,6 +1211,7 @@ P.bank = (a, b) => window.BANK ? BANK.route(a, b) : '';
 P.trk = (a, b) => window.TRKUI ? '<div class="mw">' + TRKUI.route(a, b) + '</div>' : '';
 P.lsc = (a, b) => window.LSC ? LSC.route(a, b) : '';
 P.enq = () => window.BDO ? BDO.enqPage() : '';
+P.proj = (a) => window.PROJ ? PROJ.page(a) : '';   // Projections (Mockups 76-77)
 P.cards = (a) => window.CARDUI ? CARDUI.page(a) : '';   // Onboarding and card sets
 P.learn = (a, b, c, d) => window.LEARN ? LEARN.route(a, b, c, d) : '';   // Learning (Mockups 61, 61b)
 P.enrol = () => window.ENROL ? ENROL.page() : '';

@@ -128,7 +128,7 @@
   const TABS = [['','Overview'],['streams','Streams'],['costs','Costs'],['five','Five years'],['planner','Planner'],['partners','Partners'],['schools','Schools']];
   let CS = 'exp';
   const head = (t, sub, acts) => `<div class="ph"><div class="tt"><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
-  const tabs = on => `<div class="pl-tabs">${TABS.filter(([k]) => mayTab(k)).map(([k, l]) => `<a class="${on === k ? 'on' : ''}" href="#plan${k ? '/' + k : ''}">${l}</a>`).join('')}${isDir() ? `<a href="#plan/who" class="${on === 'who' ? 'on' : ''}">${ICX('eye', 14)} Who sees</a>` : ''}</div>`;
+  const tabs = on => `<div class="pl-tabs">${TABS.filter(([k]) => mayTab(k)).map(([k, l]) => `<a class="${on === k ? 'on' : ''}" href="#plan${k ? '/' + k : ''}">${l}</a>`).join('')}${mayTab('streams') ? '<a href="#proj">Projections</a>' : ''}${isDir() ? `<a href="#plan/who" class="${on === 'who' ? 'on' : ''}">${ICX('eye', 14)} Who sees</a>` : ''}</div>`;
   const vis = () => (D && D.vis) || {};
   const mayTab = k => isDir() || (k === 'planner' ? (vis().planner || true) : ['partners','schools'].includes(k) ? (vis().pp || (me().perms || []).includes('bdo')) : (vis().streams || vis().costs) && (k !== 'costs' || vis().costs));
   const mayEdit = () => isDir() || vis().edit;

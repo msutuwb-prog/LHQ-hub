@@ -29,7 +29,7 @@
     {k: 'spend', n: 'Spending and budgets', a: 'Business', d: '', def: 'on', r: [/^#biz\/spending/, /^#biz\/budgets/, /^#biz\/cat/, /^#biz\/allocations/], cards: ['spend']},
     {k: 'bal', n: 'Daily balances', a: 'Business', d: 'Accountant enters, Director sees', def: 'on', r: [/^#biz\/balances/], cards: ['bal']},
     {k: 'bdo', n: 'BDO planner', a: 'Business', d: 'Enquiries, partners, schools', def: 'on', r: [/^#enq/, /^#biz\/pipeline/, /^#biz\/marketing/, /^#plan\/partner/, /^#plan\/schools/], cards: ['enqs', 'partners', 'schools']},
-    {k: 'plan', n: 'Plan and five years', a: 'Business', d: 'Year planner, streams, board report', def: 'on', r: [/^#plan/, /^#board/]},
+    {k: 'plan', n: 'Plan and five years', a: 'Business', d: 'Year planner, streams, board report', def: 'on', r: [/^#plan/, /^#board/, /^#proj/]},
     {k: 'mara', n: 'Marathon', a: 'Teaching', d: 'Weekend sessions by topic, public booking page, bookings', def: 'dir', r: [/^#mara/, /^#me\/mara/, /^#teach\/mara/], set: ['maraset']},
     {k: 'lsc', n: 'Learning & Study Coordinator', a: 'Teaching', d: 'Getting started, keeping the system, check-ins, paper planners, is it working', def: 'dir', r: [/^#lsc/], set: ['lsset']},
     {k: 'trk', n: 'Trackers to print', a: 'Teaching', d: 'Spaced repetition trackers for any student, Marathon packs, reprint from today', def: 'dir', r: [/^#trk/, /^#teach\/trk/, /^#me\/trk/], set: ['trkset']},
