@@ -21,7 +21,9 @@
   const ALL = [['home','Home','index.html#home'],['students','Students','index.html#students'],['docs','Documents','index.html#docs'],['business','Business','index.html#biz'],['reports','Reports','index.html#reports'],['settings','Settings','index.html#settings']];
   /* Business shows for the Director, and for an admin given spending or profit and loss */
   function bizOK(){ try{ const m = (JSON.parse(localStorage.getItem('lhq_session') || 'null') || {}).me || {}; return m.role === 'director' || (m.role === 'admin' && (m.perms || []).some(k => k === 'spend' || k === 'pl')); }catch(e){ return false; } }
-  const who = () => { if(window.VIEWAS) return window.VIEWAS; try{ return (JSON.parse(localStorage.getItem('lhq_session') || 'null') || {}).me || {}; }catch(e){ return {}; } };
+  const who = () => { if(window.VIEWAS) return window.VIEWAS; let m = {}; try{ m = (JSON.parse(localStorage.getItem('lhq_session') || 'null') || {}).me || {}; }catch(e){}
+    /* the Director working as a role (19 Dec): the side bar is that role's, as its holder sees it; Director is one tap away in the switcher */
+    const w = m.role === 'director' && window.COVER && COVER.wearing(), r = w && COVER.RK[w]; return r ? Object.assign({}, m, {role: 'admin', perms: [r.perm]}) : m; };
   /* tutors see Teaching and Settings; staff who also teach get Teaching beside Home */
   const gate = L => L.filter(x => !window.GATEUI || GATEUI.okHref('#' + String(x[2]).split('#')[1]));
   const items = () => gate(items0());
