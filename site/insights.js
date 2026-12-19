@@ -123,37 +123,63 @@ window.INS = (function(){
     const prevTot = sum(Object.values(subPrev)), growing = sortObj(Object.fromEntries(Object.keys(subNow).filter(k => subPrev[k] > 0 && subPrev[k] >= prevTot * .03 && !/^(No invoice|Tuition)$/.test(k)).map(k => [k, chg(subNow[k], subPrev[k])])))[0];
     const P = pipeFigures(ms), Sx = sessFigures(ms), R = habits(ms);
     const catUp = sortObj(Object.fromEntries(Object.keys(f.byCat).map(c => [c, f.byCat[c] - (prev.byCat[c] || 0)])))[0];
-    return `<div class="kpis">
+    const own = (() => { const st = (HD.saved || []).filter(d => d && !d.del && d.type === 'invoice').map(i => HD.invState(i)).filter(x => x.balance > 0.005), ov = st.filter(x => x.over); return {amt: sum(st, x => x.balance), n: st.length, overN: ov.length, overAmt: sum(ov, x => x.balance)}; })();
+    const tile = (cap, v, sub, href) => `<${href && !BZED ? `a href="${href}"` : 'div'} class="card pad ins-tile"><div class="cap">${cap}</div><b>${v}</b><span>${sub}</span></${href && !BZED ? 'a' : 'div'}>`;
+    /* Mockup 75: the cards, each in its section */
+    const C = {
+      chart: () => `<div class="card pad"><div class="cap">Money in and payments, last 12 months</div>${lineChart(lastMonths(endOf(period), 12).map(m => b.monShort(m)), [
+        {name:'Money in', col:'var(--inc)', vals: lastMonths(endOf(period), 12).map(m => b.figures([m]).revenue)},
+        {name:'Payments', col:'var(--exp)', vals: lastMonths(endOf(period), 12).map(m => b.figures([m]).exp)},
+        {name:'Profit', col:'#2c7a4b', vals: lastMonths(endOf(period), 12).map(m => b.figures([m]).profit)}], {label:'Money in, payments and profit'})}</div>`,
+      owed: () => tile('Owed to LHQ', mkShort(own.amt), `${own.n} invoice${own.n === 1 ? '' : 's'} not fully paid${own.overN ? ` · <span style="color:var(--rd);font-weight:800">${own.overN} late · ${mkShort(own.overAmt)}</span>` : ''}`, '#biz/owed/' + period),
+      conv: () => tile('Quotes that became invoices', P.quoted.n ? pc(P.conv.n, P.quoted.n) + '%' : '–', `${P.conv.n} of ${P.quoted.n} · ${P.waiting.length} waiting now`, '#biz/pipeline/' + period),
+      renew: () => tile('Renewed', R.renewal != null ? R.renewal + '%' : '–', 'of periods that ended', '#biz/marketing/' + period),
+      stay: () => tile('Stay', R.stay ? R.stay.toFixed(1) + ' months' : '–', 'a student stays, on average'),
+      perstu: () => tile('Per student', R.perStu ? mkShort(R.perStu) : '–', 'money in a month'),
+      topprog: () => tile('Biggest programme', top ? esc(top[0]) : '–', top ? `${mkShort(top[1])} · ${pc(top[1], f.inc)}% of tuition` : 'No payments yet', '#biz/money/' + period),
+      renewprog: () => `<div class="card pad"><div class="cap">Renewals by programme</div>${R.renewByProg.length ? shareRows(R.renewByProg.map(x => ({k: x.k, v: x.p, extra: `${x.r} of ${x.n} renewed`, col: x.p >= 75 ? 'var(--ok)' : x.p >= 50 ? 'var(--gold)' : 'var(--rd)'})), 0, {fmt: v => v + '%'}) : '<p class="note" style="margin:6px 0 0">No periods ended in this time.</p>'}</div>`,
+      growing: () => tile('Fastest growing subject', growing ? esc(growing[0]) : '–', growing ? `${growing[1] >= 0 ? '▲' : '▼'} ${Math.abs(growing[1])}% vs ${prevWord(period)}` : 'Not enough to compare', '#biz/money/' + period),
+      days: () => tile('Days to pay', R.daysToPay != null ? R.daysToPay : '–', 'from invoice to payment, on average'),
+      ontime: () => tile('Paid on time', R.onTime != null ? R.onTime + '%' : '–', 'of invoices'),
+      disc: () => tile('Discounts', mkShort(R.discounts), 'given in this time'),
+      catup: () => tile('Biggest rise in payments', catUp && catUp[1] > 0 ? esc(catUp[0]) : '–', catUp && catUp[1] > 0 ? `+${mkShort(catUp[1])} vs ${prevWord(period)}` : 'Nothing went up', catUp ? `#biz/cat/${period}/${encodeURIComponent(catUp[0])}` : ''),
+      late: () => `<div class="card pad"><div class="cap">Families often paying late</div>${R.late.length ? R.late.map(x => `<a class="it" href="#student/${encodeURIComponent(x.k)}"><span class="t"><b>${esc(x.name)}</b><small>${x.n} of ${x.of} invoices paid after the due date</small></span><span class="chev">${ic('chev',16,2)}</span></a>`).join('') : '<p class="note" style="margin:6px 0 0">None. Good.</p>'}</div>`,
+      sess: () => tile('Sessions taught', Sx.taught, `${Math.round(Sx.hours)} hours · ${Sx.owed} make-up${Sx.owed === 1 ? '' : 's'} owed now`, '#biz/sessions/' + period),
+      busy: () => `<div class="card pad"><div class="cap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">Busiest times (current tuition cards)<span class="chips" style="margin-left:auto"><button type="button" class="chip${busyAll ? '' : ' on'}" data-bzall="0">In person</button><button type="button" class="chip${busyAll ? ' on' : ''}" data-bzall="1">All</button></span></div>${busy()}</div>`};
+    const L = bzLay(), head = `<div class="bz-hd"><span></span>${bzMay() ? `<button type="button" class="btn sm${BZED ? ' n' : ''}" data-bzed>${BZED ? 'Done' : 'Edit page'}</button>` : ''}</div>`;
+    const card = k => { const d = BZC[k], ctl = BZED ? `<span class="bz-ctl"><button type="button" class="ib" data-bzmv="${k}|-1" aria-label="Up">↑</button><button type="button" class="ib" data-bzmv="${k}|1" aria-label="Down">↓</button><button type="button" class="ib" data-bzhide="${k}" aria-label="Hide">✕</button></span>` : '';
+      let h = ''; try{ h = C[k](); }catch(err){ console.error(err); h = tile(d.n, '–', 'Couldn’t work this out'); } return `<div class="bz-c w${d.w || 1}${BZED ? ' ed' : ''}">${ctl}${h}</div>`; };
+    const secs = BZS.map(([sk, sn]) => { const ks = L.order.filter(k => BZC[k].s === sk && !L.hid.includes(k)); return ks.length ? `<div class="h2">${sn}</div><div class="bz-row">${ks.map(card).join('')}</div>` : ''; }).join('');
+    const hid = L.hid.filter(k => BZC[k]);
+    return `${BZCSS}<div data-full class="bz-ov">${head}<div class="kpis${BZED ? ' bz-lockd' : ''}">
       ${kpi('Money in' + (live ? ' so far' : ''), mkShort(f.revenue), cmp(f.revenue, prev.revenue, ly && ly.revenue), '#biz/money/' + period)}
       ${kpi('Payments' + (live ? ' so far' : ''), mkShort(f.exp), cmp(f.exp, prev.exp, ly && ly.exp, -1), '#biz/spending/' + period)}
       ${kpi('Profit' + (live ? ' so far' : ''), (f.profit < 0 ? '−' : '') + mkShort(Math.abs(f.profit)), `${f.revenue ? pc(f.profit, f.revenue) + '% margin · ' : ''}${arrow(chg(f.profit, prev.profit))}`, '#biz/pl/' + period)}
-      ${kpi('New students', String(R.newStu), `${R.active} in a tuition period now`, '#biz/marketing/' + period)}</div>
-    <div class="card pad"><div class="cap">Money in and payments, last 12 months</div>${lineChart(lastMonths(endOf(period), 12).map(m => b.monShort(m)), [
-      {name:'Money in', col:'var(--inc)', vals: lastMonths(endOf(period), 12).map(m => b.figures([m]).revenue)},
-      {name:'Payments', col:'var(--exp)', vals: lastMonths(endOf(period), 12).map(m => b.figures([m]).exp)},
-      {name:'Profit', col:'#2c7a4b', vals: lastMonths(endOf(period), 12).map(m => b.figures([m]).profit)}], {label:'Money in, payments and profit'})}</div>
-    <div class="ins-grid">
-      <a class="card pad ins-tile" href="#biz/money/${period}"><div class="cap">Biggest programme</div><b>${top ? esc(top[0]) : '–'}</b><span>${top ? `${mkShort(top[1])} · ${pc(top[1], f.inc)}% of tuition` : 'No payments yet'}</span></a>
-      <a class="card pad ins-tile" href="#biz/money/${period}"><div class="cap">Fastest growing subject</div><b>${growing ? esc(growing[0]) : '–'}</b><span>${growing ? `▲ ${growing[1]}% vs ${prevWord(period)}` : 'Not enough to compare'}</span></a>
-      <a class="card pad ins-tile" href="#biz/pipeline/${period}"><div class="cap">Quotes that became invoices</div><b>${P.quoted.n ? pc(P.conv.n, P.quoted.n) + '%' : '–'}</b><span>${P.conv.n} of ${P.quoted.n} · ${P.waiting.length} waiting now</span></a>
-      <a class="card pad ins-tile" href="#biz/sessions/${period}"><div class="cap">Sessions taught</div><b>${Sx.taught}</b><span>${Math.round(Sx.hours)} hours · ${Sx.owed} make-up${Sx.owed === 1 ? '' : 's'} owed now</span></a>
-      <a class="card pad ins-tile" href="#biz/marketing/${period}"><div class="cap">Best marketing channel</div><b>${R.bestChan ? esc(R.bestChan.k) : '–'}</b><span>${R.bestChan ? `${R.bestChan.ret.toFixed(1)}× its cost returned` : 'Record marketing channels to see this'}</span></a>
-      <a class="card pad ins-tile" href="#biz/cat/${period}/${encodeURIComponent(catUp ? catUp[0] : '')}"><div class="cap">Biggest rise in payments</div><b>${catUp && catUp[1] > 0 ? esc(catUp[0]) : '–'}</b><span>${catUp && catUp[1] > 0 ? `+${mkShort(catUp[1])} vs ${prevWord(period)}` : 'Nothing went up'}</span></a>
-    </div>
-    <div class="h2">Students and payments</div>
-    <div class="card pad"><div class="ins-facts">
-      <div><b>${R.renewal != null ? R.renewal + '%' : '–'}</b><small>of periods that ended were renewed</small></div>
-      <div><b>${R.stay ? R.stay.toFixed(1) : '–'}</b><small>months a student stays, on average</small></div>
-      <div><b>${R.perStu ? mkShort(R.perStu) : '–'}</b><small>money in per student a month</small></div>
-      <div><b>${R.daysToPay != null ? R.daysToPay : '–'}</b><small>days from invoice to payment, on average</small></div>
-      <div><b>${R.onTime != null ? R.onTime + '%' : '–'}</b><small>of invoices paid on time</small></div>
-      <div><b>${mkShort(R.discounts)}</b><small>given in discounts</small></div>
-    </div>
-    ${R.renewByProg.length ? `<div class="cap" style="margin-top:14px">Renewals by programme</div>${shareRows(R.renewByProg.map(x => ({k: x.k, v: x.p, extra: `${x.r} of ${x.n} renewed`, col: x.p >= 75 ? 'var(--ok)' : x.p >= 50 ? 'var(--gold)' : 'var(--rd)'})), 0, {fmt: v => v + '%'})}` : ''}
-    ${R.late.length ? `<div class="cap" style="margin-top:14px">Families often paying late</div>${R.late.map(x => `<a class="it" href="#student/${encodeURIComponent(x.k)}"><span class="t"><b>${esc(x.name)}</b><small>${x.n} of ${x.of} invoices paid after the due date</small></span><span class="chev">${ic('chev',16,2)}</span></a>`).join('')}` : ''}
-    <div class="cap" style="margin-top:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Busiest times (current tuition cards)<span class="chips" style="margin-left:auto"><button type="button" class="chip${busyAll ? '' : ' on'}" data-bzall="0">In person</button><button type="button" class="chip${busyAll ? ' on' : ''}" data-bzall="1">All</button></span></div>${busy()}
-    </div>`;
+      ${kpi('New students', String(R.newStu), `${R.active} in a tuition period now`, '#biz/marketing/' + period)}</div>${BZED ? '<p class="note" style="margin:-4px 0 6px">The top row stays: it can’t be moved or hidden.</p>' : ''}
+    ${secs}${BZED && hid.length ? `<div class="h2">Hidden</div><div class="card">${hid.map(k => `<div class="it"><span class="t"><b>${esc(BZC[k].n)}</b><small>${esc(BZS.find(x => x[0] === BZC[k].s)[1])}</small></span><button type="button" class="btn sm" data-bzshow="${k}">Put back</button></div>`).join('')}</div>` : ''}</div>`;
   }
+  /* Mockup 75: one layout per person, saved on their account; the order and hidden cards, never the headline row */
+  const BZS = [['money', 'Money'], ['stu', 'Students'], ['pay', 'Payments'], ['tt', 'Timetable']];
+  const BZC = {chart: {s: 'money', w: 2, n: 'Money in and payments chart'}, owed: {s: 'money', n: 'Owed to LHQ'}, conv: {s: 'money', n: 'Quotes that became invoices'},
+    renew: {s: 'stu', n: 'Renewed'}, stay: {s: 'stu', n: 'Stay'}, perstu: {s: 'stu', n: 'Per student'}, topprog: {s: 'stu', n: 'Biggest programme'}, renewprog: {s: 'stu', w: 2, n: 'Renewals by programme'}, growing: {s: 'stu', w: 2, n: 'Fastest growing subject'},
+    days: {s: 'pay', n: 'Days to pay'}, ontime: {s: 'pay', n: 'Paid on time'}, disc: {s: 'pay', n: 'Discounts'}, late: {s: 'pay', n: 'Families often paying late'}, catup: {s: 'pay', w: 2, n: 'Biggest rise in payments'}, sess: {s: 'tt', w: 2, n: 'Sessions taught'}, busy: {s: 'tt', w: 4, n: 'Busiest times'}};
+  let BZED = false;
+  const bzMe = () => (window.hub && hub.session && (hub.session() || {}).me) || {};
+  const bzMay = () => !!(bzMe().id);
+  function bzLay(){ const raw = ((bzMe().cards || {}).bizlay) || [], ord = raw.map(x => String(x).replace(/^-/, '')).filter(k => BZC[k]);
+    Object.keys(BZC).forEach(k => { if(!ord.includes(k)) ord.push(k); }); return {order: ord, hid: raw.filter(x => /^-/.test(x)).map(x => x.slice(1))}; }
+  async function bzSave(L){ const list = L.order.map(k => L.hid.includes(k) ? '-' + k : k), s = hub.session();
+    if(s && s.me){ s.me.cards = Object.assign({}, s.me.cards || {}, {bizlay: list}); localStorage.setItem('lhq_session', JSON.stringify(s)); } if(typeof render === 'function') render();
+    try{ await hub.api('people', {method: 'POST', body: JSON.stringify({action: 'cards', page: 'bizlay', cards: list})}); }catch(err){ toast('Couldn\'t save the layout online. It looks like this on this device.'); } }
+  document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('[data-bzed],[data-bzmv],[data-bzhide],[data-bzshow]'); if(!t) return; const d = t.dataset, L = bzLay();
+    if(d.bzed != null){ BZED = !BZED; if(typeof render === 'function') render(); return; }
+    if(d.bzmv){ const [k, dir] = d.bzmv.split('|'), same = L.order.filter(x => BZC[x].s === BZC[k].s && !L.hid.includes(x)), i = same.indexOf(k), j = i + +dir; if(j < 0 || j >= same.length) return;
+      const a = L.order.indexOf(same[i]), b2 = L.order.indexOf(same[j]); [L.order[a], L.order[b2]] = [L.order[b2], L.order[a]]; return bzSave(L); }
+    if(d.bzhide){ L.hid.push(d.bzhide); return bzSave(L); }
+    if(d.bzshow){ L.hid = L.hid.filter(x => x !== d.bzshow); return bzSave(L); } });
+  const BZCSS = `<style>.bz-hd{display:flex;justify-content:flex-end;margin:-4px 0 8px}.bz-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:6px;align-items:start}.bz-row>.bz-c{min-width:0;position:relative;display:flex}.bz-row>.bz-c>*{flex:1;margin:0;min-width:0}
+.bz-c.w2{grid-column:span 2}.bz-c.w4{grid-column:1/-1}@container (max-width:720px){.bz-row{grid-template-columns:repeat(2,minmax(0,1fr))}.bz-c.w4{grid-column:1/-1}}@media (max-width:720px){.bz-row{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:520px){.bz-row{grid-template-columns:minmax(0,1fr)}.bz-c.w2{grid-column:auto}}
+.bz-c.ed>*{outline:2px dashed var(--line);outline-offset:-2px}.bz-ctl{position:absolute;top:6px;right:6px;display:flex;gap:4px;z-index:2}.bz-ctl .ib{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:13px}</style>`;
   /* renewals, stay, payment habits, discounts */
   function habits(ms){
     const F = facts(), b = B(), t = today(), from = ms[0] + '-01', to = ms[ms.length - 1] + '-31';

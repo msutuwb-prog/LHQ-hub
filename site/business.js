@@ -230,7 +230,7 @@ window.BIZ = (function(){
       if(tab === 'overview'){
         const links = [['#biz/pl/' + period, 'Profit & loss'], ['#biz/charts', 'Make a chart'], isDir() || (window.PLAN && (PLAN.data() || {}).vis && Object.values(PLAN.data().vis).some(Boolean)) ? ['#plan', 'Business plan'] : null, isDir() ? ['#board', 'Board reports'] : null, window.BANK && BANK.may() && (!window.GATEUI || GATEUI.okHref('#bank')) ? ['#bank', 'Bank statements'] : null].filter(Boolean);
         return head(`Financial year ${fyLabel(fy)}${isDir() ? '' : ' · shared with you by the Director'}`) + periodBar('overview', period)
-          + (window.INS ? INS.view('overview', period) : '') + (window.PC ? PC.block('biz', {period}, 'Your cards') : '')
+          + (window.INS ? INS.view('overview', period) : '')
           + `<div class="h2" id="mkt">Marketing return</div>${window.INS ? INS.view('marketing', period) : ''}`
           + `<div class="h2">More</div><div class="bz-secs">${links.map(([h, l]) => `<a href="${h}">${l}<span>›</span></a>`).join('')}</div>`
           + `<p class="note" style="margin-top:14px">Reports to download or send are under <a href="#reports/downloads">Reports</a>.</p>`;
