@@ -35,5 +35,5 @@ enabled = true
 # The database: the pilot's own Supabase (session pooler, port 5432) through Hyperdrive "lhq-pilot-db", caching off.
 [[hyperdrive]]
 binding = "HYPERDRIVE"
-id = "PILOT_HYPERDRIVE_ID"
+id = "146107093f204dd0beb5ab969f45313f"
 localConnectionString = "postgres://lhq:lhq@127.0.0.1:5432/lhq_cf"
