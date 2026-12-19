@@ -229,6 +229,7 @@
     if(bar.classList.contains('actions')) bar.insertBefore(statusEl, bar.firstChild); else bar.appendChild(statusEl);
     statusEl.onclick = () => { location.href = 'index.html#set/account'; };
     status(get(DIRTY, false) ? 'saving' : 'ok');
+    try{ if(window.COVER) COVER.paint(); }catch(e){}
   }
 
   /* sign in */
@@ -445,7 +446,7 @@
   }
   /* signed in from before passwords (a PIN-era session): choose a password now, once */
   function needPassword(){
-    const s = session(), m = s && s.me; if(!m || m.auth !== 'password' || m.hasPw !== false || document.getElementById('hubOv')) return;
+    const s = session(), m = s && s.me; if(!m || m.auth !== 'password' || m.hasPw !== false || document.getElementById('hubOv') || localStorage.getItem('lhq_actdir')) return;   // not while the Director is being them (test copy)
     const box = overlay(), person = {name:m.name, username:m.username, email:m.email};
     box.innerHTML = head('Choose a password', 'LHQ Hub now uses passwords instead of PINs. Choose yours once; after this your PIN stops working.') + `<div class="hub-person"><span class="av"></span><span><b>${esc(m.name)}</b><small>username <b>${esc(m.username || '')}</b> · you sign in with it from now on</small></span></div>
       ${pwIn('hubP1', 'Password', 'new-password')}${pwIn('hubP2', 'Type it again', 'new-password')}<ul class="hub-rules" id="hubRules"></ul><div id="hubErr"></div><button class="hub-go" data-k="go">Save</button>`;
@@ -561,5 +562,23 @@
     if(get(REV, null) == null) pull().catch(() => status('offline'));
     else check().then(() => { if(!navigator.onLine) status('offline'); });
   });
-  window.hub = {push, pull, session, changes, api, signOut};
+  /* the test copy (Mockup 74): the Director becomes anyone and comes back. The Director's own session waits in lhq_actdir;
+     this device's copy of the data is cleared each way, as at sign-out, so nobody's data mixes. */
+  const ACT = 'lhq_actdir';
+  const acting = () => { try{ return JSON.parse(localStorage.getItem(ACT) || 'null'); }catch(e){ return null; } };
+  function swapTo(sess, dirSess){
+    const queued = (() => { try{ return (JSON.parse(localStorage.getItem('lhq_teach_q') || '[]') || []).length; }catch(e){ return 0; } })();
+    if((get(DIRTY, false) || queued) && !confirm('Some changes haven\'t uploaded yet. Switch anyway? They will be lost.')) return false;
+    [SESSION, BASE, KVHASH, REV, DIRTY, EPOCH, DOCS, 'lhq_draft', ...KV].forEach(k => rawDel(k)); clearPersonal();
+    put(SESSION, sess); try{ dirSess ? localStorage.setItem(ACT, JSON.stringify(dirSess)) : localStorage.removeItem(ACT); localStorage.setItem('lhq_lastId', sess.me.id || ''); localStorage.setItem('lhq_lastRole', sess.me.role || ''); }catch(e){}
+    location.hash = ['student', 'parent'].includes(sess.me.role) ? '#me' : '#home'; location.reload(); return true;
+  }
+  async function actAs(id, ppl){
+    const dir = acting() || Object.assign({}, session(), {ppl: (ppl || []).slice(0, 2000)}); if(!dir || !dir.token) return;
+    const r = await fetch(API + 'actas', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + dir.token}, body: JSON.stringify({id}), cache: 'no-store'});
+    const j = await r.json().catch(() => ({})); if(!r.ok) return note(j.error || 'Could not switch.');
+    swapTo({token: j.token, me: j.me, keep: false, expires: j.expires}, dir);
+  }
+  function actBack(){ const d = acting(); if(d) swapTo(d, null); }
+  window.hub = {push, pull, session, changes, api, signOut, actAs, actBack, acting};
 })();

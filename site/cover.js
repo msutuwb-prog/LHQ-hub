@@ -50,28 +50,70 @@ window.COVER = (function(){
     return out; }
 
   /* the bar on every page while a role's workspace is open */
-  function bar(){ const h = wearing(); if(!h) return ''; const r = RK[h];
-    return `<div class="rt-bar" style="background:${r.col}"><span>${r.n}</span><button type="button" data-wear="">Back to Director</button></div>`; }
+  /* no bar since 19 Dec (Mockup 73 A): the switcher in the top bar names the role */
+  function bar(){ return ''; }
   /* the profile sheet's "Roles you cover" */
   function profileBlock(){ const C = covering(); if(!C.length) return ''; const w = wearing();
     return `<div class="h2">Roles you cover</div><div class="card"><button type="button" class="it" data-wear=""><span class="rt-tag rt-d">Director</span><span class="t"><b>Director</b><small>Your own Home</small></span>${w ? '<span class="chev">›</span>' : '<b style="color:var(--ok)">✓</b>'}</button>${C.map(r => `<button type="button" class="it" data-wear="${r.k}">${tag(r.k)}<span class="t"><b>${e(r.n)}</b><small>${e(r.sub)}</small></span>${w === r.k ? '<b style="color:var(--ok)">✓</b>' : '<span class="chev">›</span>'}</button>`).join('')}</div>`; }
   const CSS = `.rt-tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.03em;border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px;color:#fff;background:#073763;white-space:nowrap}
 .rt-lsc{background:#1f9d74}.rt-cc{background:#3b82c4}.rt-d{background:#9C7A2E}[data-theme=dark] .rt-tc{background:#4b6f9c}
 .rt-bar{display:flex;align-items:center;gap:10px;border-radius:12px;padding:8px 12px;margin:0 0 12px;color:#fff;font-weight:800;font-size:13.5px}.rt-bar button{margin-left:auto;background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:8px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.hub-acct.rs{box-shadow:inset 0 0 0 2px var(--rs);white-space:nowrap}.hub-acct .rs-s{display:none}@media (max-width:440px){.hub-acct .rs-f{display:none}.hub-acct .rs-s{display:inline}}
+#rsMenu{position:absolute;z-index:10050;width:min(290px,calc(100vw - 16px));max-height:min(70vh,560px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px 0}
+#rsMenu .g,#rsMenu .g2{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 14px 4px}#rsMenu .g2{padding-top:8px;letter-spacing:.03em}
+#rsMenu .o{display:flex;align-items:center;gap:8px;width:100%;padding:9px 14px;border:0;background:none;color:inherit;font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer;text-decoration:none}#rsMenu .o:hover,#rsMenu .o.on{background:var(--hover,rgba(0,0,0,.05))}
+#rsMenu .o .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rsMenu .o small{color:var(--muted);font-size:12px;font-weight:700}.rs-d{width:9px;height:9px;border-radius:50%;flex:none}
+[data-theme=dark] #rsMenu .rs-d[style*="#073763"]{background:#7fa6d6!important}
+#rsMenu .rs-q{display:block;width:calc(100% - 28px);margin:4px 14px 2px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:var(--surface);color:inherit}#rsMenu .sep{border-top:1px solid var(--line);margin:4px 0}
 .rt-gh{display:flex;align-items:center;gap:6px;padding:10px 14px 4px;font-size:12.5px;font-weight:800;color:var(--muted)}.rt-gh em{margin-left:auto;font-style:normal;font-weight:700}
 .rt-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:12px;font-weight:700}.rt-seg button{padding:4px 9px;background:var(--surface);border:0;font:inherit;color:inherit;cursor:pointer}.rt-seg button.on{background:var(--accent);color:var(--onaccent)}
 .rt-fp{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.rt-fp button{border:1px solid var(--line);border-radius:20px;padding:5px 10px;font:inherit;font-size:12.5px;font-weight:700;background:var(--surface);color:inherit;cursor:pointer}.rt-fp button.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}`;
   function css(){ if(document.getElementById('rtCss')) return; const s = document.createElement('style'); s.id = 'rtCss'; s.textContent = CSS; document.head.appendChild(s); }
   if(typeof document !== 'undefined') css();
-  /* the name button in the top bar: for the Director covering roles, a small sheet with the roles first */
-  document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('#hubAcct'); if(!b || !covering().length || typeof openSheet !== 'function') return;
-    ev.preventDefault(); ev.stopImmediatePropagation();
-    openSheet(`<div class="hx"><h3>${e(ME().name || 'You')}</h3><button class="ib" data-close>✕</button></div><p class="sp">Director</p>${profileBlock()}<div class="card"><a class="it" href="#set/account" data-close><span class="t"><b>My account</b><small>Password, devices, appearance</small></span><span class="chev">›</span></a></div>`); }, true);
+  /* the name button in the top bar is the role switcher (Mockups 73 A and 74, 19 Dec): it names the role you're working as, with a ring in
+     its colour, and opens a short menu: Director first, the roles you cover, and on the test copy anyone at all (hub.actAs) */
+  const ACOL = {tutor: '#7c5cc4', parent: '#d9822b', student: '#2a9bb0'};
+  const testCopy = () => document.documentElement.classList.contains('lhq-test');
+  const act = () => (window.hub && hub.acting && hub.acting()) || null;
+  const acted = () => { const a = act(); return a ? ME() : null; };
+  function label(){ const a = acted(), w = wearing();
+    if(a) return {n: a.name || 'Someone', s: (a.name || '').split(' ')[0], col: ACOL[a.role] || (a.tutor ? ACOL.tutor : '#6b7585')};
+    if(w) return {n: RK[w].n, s: RK[w].s, col: RK[w].col};
+    if(dir() && (covering().length || testCopy())) return {n: 'Director', s: 'Director', col: '#9C7A2E'};
+    return null; }
+  function paint(){ const b = document.getElementById('hubAcct'); if(!b) return; const L = label(); let t = b.querySelector('.rs-l');
+    if(!L){ b.classList.remove('rs'); b.style.removeProperty('--rs'); if(t){ t.remove(); b.lastElementChild && (b.lastElementChild.style.display = ''); } return; }
+    const nm = b.querySelector('span:not(.hub-dot):not(.rs-l)'); if(nm) nm.style.display = 'none';
+    if(!t){ t = document.createElement('span'); t.className = 'rs-l'; b.appendChild(t); }
+    b.classList.add('rs'); b.style.setProperty('--rs', L.col); t.innerHTML = `<span class="rs-f">${e(L.n)}</span><span class="rs-s">${e(L.s)}</span> ▾`; }
+  const ROLEN = p => p.role === 'student' ? 'Students' : p.role === 'parent' ? 'Parents' : (p.tutor || p.role === 'tutor') ? 'Tutors' : 'Staff';
+  function everyone(){ const a = act(); if(a && a.ppl) return a.ppl;
+    return ((window.HD && HD.people && HD.people()) || []).filter(p => p && p.active !== false && p.status !== 'off' && p.role !== 'director').map(p => ({id: p.id, name: p.name, role: p.role, tutor: !!p.tutor})); }
+  function menu(btn){ close(); const a = act(), w = wearing(), C = a ? [] : covering(), me = ME();
+    const row = (attr, col, n, small, on) => `<button type="button" class="o${on ? ' on' : ''}" ${attr}><span class="rs-d" style="background:${col}"></span><span class="t">${e(n)}</span>${small ? `<small>${e(small)}</small>` : ''}${on ? '<small>✓</small>' : ''}</button>`;
+    let h = '<div class="g">Work as</div>' + row(a ? 'data-actback' : 'data-wear=""', '#9C7A2E', 'Director', a ? 'Back' : 'Your Home', !a && !w) + C.map(r => row(`data-wear="${r.k}"`, r.col, r.n, '', w === r.k)).join('');
+    if(testCopy() && (a || dir())){ const P = everyone(); if(P.length){
+      h += `<div class="g">Test copy · become anyone</div><input class="rs-q" placeholder="Search ${P.length} people" aria-label="Search people"><div class="rs-list">`;
+      ['Staff', 'Tutors', 'Parents', 'Students'].forEach(g => { const L = P.filter(p => ROLEN(p) === g).sort((x, y) => x.name.localeCompare(y.name)); if(L.length) h += `<div class="g2">${g}</div>` + L.map(p => row(`data-actas="${e(p.id)}" data-q="${e(p.name.toLowerCase())}"`, ACOL[p.role] || (p.tutor ? ACOL.tutor : '#6b7585'), p.name, '', a && me.id === p.id)).join(''); });
+      h += '</div>'; } }
+    h += `<div class="sep"></div><a class="o" href="#set/account" data-rsx><span class="t">My account</span></a>`;
+    const m = document.createElement('div'); m.id = 'rsMenu'; m.innerHTML = h; document.body.appendChild(m);
+    const r = btn.getBoundingClientRect(); m.style.top = (r.bottom + 6 + scrollY) + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+    const q = m.querySelector('.rs-q'); if(q) q.oninput = () => { const v = q.value.trim().toLowerCase(); m.querySelectorAll('[data-q]').forEach(x => x.style.display = !v || x.dataset.q.includes(v) ? '' : 'none'); m.querySelectorAll('.g2').forEach(g => { let n = g.nextElementSibling, any = false; while(n && !n.classList.contains('g2')){ if(n.style.display !== 'none') any = true; n = n.nextElementSibling; } g.style.display = any ? '' : 'none'; }); }; }
+  function close(){ const m = document.getElementById('rsMenu'); if(m) m.remove(); }
+  document.addEventListener('click', ev => { const t = ev.target; if(!t.closest) return;
+    const b = t.closest('#hubAcct'); if(b){ if(!label()) return; ev.preventDefault(); ev.stopImmediatePropagation(); return document.getElementById('rsMenu') ? close() : menu(b); }
+    const m = document.getElementById('rsMenu'); if(!m) return; if(!m.contains(t)) return close();
+    const x = t.closest('[data-actas],[data-actback],[data-rsx],[data-wear]'); if(!x) return;
+    if(x.hasAttribute('data-actas')){ ev.preventDefault(); ev.stopImmediatePropagation(); const a = act(); if(!a){ /* keep the list for while you're someone else */ } close(); return hub.actAs(x.getAttribute('data-actas'), everyone()); }
+    if(x.hasAttribute('data-actback')){ ev.preventDefault(); ev.stopImmediatePropagation(); close(); return hub.actBack(); }
+    close(); }, true);
+  addEventListener('resize', close);
   /* Home's view: by role or by time (kept on this device) */
   const VK = 'lhq_attview', view = () => { try{ return localStorage.getItem(VK) === 'time' ? 'time' : 'role'; }catch(x){ return 'role'; } };
   document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-attview]'); if(!b) return; try{ localStorage.setItem(VK, b.getAttribute('data-attview')); }catch(x){} if(typeof render === 'function') render(); });
   /* the bell's role filter (this panel only) */
   let BF = '';
   const bellFilter = () => BF, setBellFilter = v => { BF = RK[v] || v === 'd' ? v : ''; };
-  return {ROLES, RK, covered, covering, holders, tag, hat, wearing, wear, roleOf, lines, bar, profileBlock, view, bellFilter, setBellFilter, dir};
+  return {paint, ROLES, RK, covered, covering, holders, tag, hat, wearing, wear, roleOf, lines, bar, profileBlock, view, bellFilter, setBellFilter, dir};
 })();

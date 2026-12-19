@@ -818,7 +818,7 @@ function render(){
   const offK = route.page === 'activity' && route.args[1] ? null : {students: 'students', student: 'students', docs: 'docs', biz: 'business', activity: 'activity'}[route.page];   // a record's own History is open to staff
   const offHtml = offK && window.MENUS && MENUS.pageOff(me(), settingsKV(), offK) ? `<div class="ph"><div class="tt"><h1>${esc(MENUS.PAGES[offK][0])}</h1></div></div><p class="empty">This page isn't part of your role. The Director sets each role's pages in Settings › Menus &amp; quick actions.</p>` : '';
   m.innerHTML = (window.GATEUI && GATEUI.blocked()) || offHtml || P[route.page](...route.args) || '';
-  if(window.COVER && COVER.wearing()) m.insertAdjacentHTML('afterbegin', COVER.bar());
+  if(window.COVER) COVER.paint();
   if(window.PLUSUI) PLUSUI.mount(route.page);
   if(!['new','makeups'].includes(route.page)) LHQNav.visit(pageLabel());
   bind();

@@ -12,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { fileURLToPath } from "node:url";
-import { SBX, can, dbMode, fail, getPeople, inSbx, isDirector, isPreview, json, login, people, recover, rev, secret, setSite, setStoreOnDb, setup, staff, state, store, sync, testSite, testStore, usesDbStore, whichSite, whoIs } from "./core.mjs";
+import { SBX, can, dbMode, fail, getPeople, inSbx, isDirector, isPreview, json, login, newToken, pub, people, recover, rev, secret, setSite, setStoreOnDb, setup, staff, state, store, sync, testSite, testStore, usesDbStore, whichSite, whoIs } from "./core.mjs";
 import { bdaysGet, flagDone, idsOfStaff, peopleWhere, picPost, picsGet, profPost, pushRoute, pushSafe, pushTick, wishPost } from "./push.mjs";
 import { demo, fxPost, isTutor, managePeople, masterGet, renameAll, reset, restore, sbxPost, trash, writeKv } from "./data.mjs";
 import { NOT_ON, act, activityList, clashAction, decideMakeup, decideReq, familyGet, familyPost, gOn, gate, money, monthL, setConfirmer, stuView, ttPost } from "./people.mjs";
@@ -118,6 +118,15 @@ export async function handle(req, context) {
     if (!me) return fail("Please sign in again.", 401);
     /* the Director covering a role (Mockup 64): History says "Wanangwa (as TC)" for what was done from that role's lines or workspace */
     { const h = HATS[String(req.headers.get("x-lhq-hat") || "")]; if (h && isDirector(me)) me = Object.assign({}, me, { hat: h }); }
+    /* the test copy only (Mockup 74, 19 Dec): the Director becomes anyone, to test every account from one browser. Never on the pilot or live Hub. */
+    if (req.method === "POST" && path === "actas") {
+      if (!isPreview()) return fail("Only on the test copy.", 403);
+      if (!isDirector(me)) return fail("Only the Director.", 403);
+      const { id } = await req.json().catch(() => ({})), p = (await getPeople()).find(x => x.id === id && x.active !== false && x.status !== "off");
+      if (!p || p.id === me.id) return fail("That person can't be opened.", 404);
+      const exp = Date.now() + 12 * 3600e3;
+      return json({ token: dbMode() ? A.sign({ p: p.id, v: p.pv || 1, exp }) : newToken(p), me: pub(p), expires: exp });
+    }
     /* the Business Advisor (Mockup 33): reads everything, changes nothing; comments are the one thing they send */
     if (isAdv(me) && req.method !== "GET" && !["advc", "account", "push", "fb", "signout", "help"].includes(path) && !(path === "people" && ((await req.clone().json().catch(() => ({}))).action === "list"))) return fail("Advisor view: read only.", 403);
     /* the Sandbox: the Director only; it can be seen as one of the real staff or tutors */
