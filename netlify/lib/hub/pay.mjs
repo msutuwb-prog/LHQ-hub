@@ -93,6 +93,7 @@ export async function handle(req, context) {
     if (req.method === "POST" && path === "join") return await (await import("./join.mjs")).joinPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "", req.headers.get("user-agent") || "");
     if (req.method === "GET" && path === "rreqpub") return await (await import("./res.mjs")).pubGet(req);
     if (req.method === "POST" && path === "rreqpub") return await (await import("./res.mjs")).pubPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "");
+    if (req.method === "GET" && path === "cardspub") return await (await import("./cards.mjs")).pubGet(req);
     if (req.method === "GET" && path === "gspub") return await (await import("./gs.mjs")).pubGet(req);
     if (req.method === "POST" && path === "gspub") return await (await import("./gs.mjs")).pubPost(req, req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "");
     if (req.method === "GET" && path === "preqpub") return await (await import("./pgm.mjs")).pubGet(req);
@@ -146,6 +147,7 @@ export async function handle(req, context) {
     if (req.method === "GET" && path === "master") return await masterGet(req, me);
     if (req.method === "GET" && path === "content") return await contentGet(me);
     if (req.method === "GET" && path === "place") return await placeGet(me);
+    if (path === "cards") return await (await import("./cards.mjs"))[req.method === "GET" ? "get" : "post"](req, me);
     if (path === "terms") return await (await import("./terms.mjs"))[req.method === "GET" ? "get" : "post"](req, me);
     if (path === "learn") return await (await import("./learn.mjs"))[req.method === "GET" ? "get" : "post"](req, me);
     if (req.method === "GET" && path === "learncert") return await (await import("./learn.mjs")).certGet(req, me);

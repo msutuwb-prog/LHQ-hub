@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LHQ Learning Solutions</title>
+<link rel="icon" href="icon-32.png">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--accent:#073763;--ink:#14213d;--muted:#6b7585;--line:#e4e7ec;--bg:#f5f6f8;--surface:#fff}
+@media(prefers-color-scheme:dark){:root{--accent:#f4b223;--ink:#e8edf4;--muted:#93a0b3;--line:#253246;--bg:#0d1420;--surface:#141d2b}}
+*{box-sizing:border-box}body{margin:0;font:14.5px/1.45 Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.w{max-width:1100px;margin:0 auto;padding:18px 16px 60px}header{display:flex;align-items:center;gap:10px;margin-bottom:6px}header img{height:34px}
+h1{font-size:26px;margin:10px 0 2px;color:var(--accent)}.sub{color:var(--muted);margin:0 0 12px}.h2{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:18px 2px 8px}
+.btn{border:1px solid var(--line);border-radius:11px;padding:10px 16px;font:inherit;font-weight:800;cursor:pointer;background:var(--surface);color:var(--ink);text-decoration:none;display:inline-block}.btn.n{background:#073763;color:#fff;border-color:#073763}
+.empty{color:var(--muted);text-align:center;padding:30px 10px}.cta{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}.ft{margin-top:28px;color:var(--muted);font-size:12.5px}
+</style></head><body><div class="w"><header><img src="logo.png" alt="LHQ Learning Solutions"></header><div id="app"><p class="empty">Loading…</p></div>
+<p class="ft">LHQ Learning Solutions · 0992 525 250 · learnhqes@gmail.com</p></div>
+<script src="nav.js"></script><script src="cardsets.js"></script><script src="cardview.js"></script>
+<script>
+(async () => { const id = location.hash.slice(1) || 'about', app = document.getElementById('app'), S = CARDSETS.SETS[id];
+  const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  if(!S || !['about','t2t','fast','hol','drill','mara'].includes(id)){ app.innerHTML = '<p class="empty">This page isn\'t here.</p>'; return; }
+  try{ const r = await fetch('/api/hub/cardspub?set=' + encodeURIComponent(id)); const j = await r.json(); if(!r.ok) throw new Error(j.error || 'Not available');
+    if(j.set) CARDV.over[id] = j.set; }catch(x){ app.innerHTML = '<p class="empty">This page isn\'t available yet.</p>'; return; }
+  document.title = S.n + ' · LHQ Learning Solutions';
+  app.innerHTML = `<h1>${e(S.n)}</h1><p class="sub">${id === 'about' ? 'Who we are' : 'How it works at LHQ'}</p>${CARDV.view(id, {who: 'Parent'})}
+    <div class="cta">${id !== 'about' ? '<a class="btn n" href="https://wa.me/265992525250?text=' + encodeURIComponent('Hello LHQ, I\'d like a quote for ' + S.n + '.') + '">Ask for a quote on WhatsApp</a>' : ''}<a class="btn" href="tel:+265992525250">Call LHQ</a></div>`; })();
+addEventListener('hashchange', () => location.reload());
+</script></body></html>

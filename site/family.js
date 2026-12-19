@@ -463,6 +463,7 @@ window.FAM = (function(){
       <a class="it" href="#settings"><span class="t"><b>My account</b></span><span class="chev">›</span></a>
       ${window.PROF ? `<a class="it" href="#me/profile"><span class="t"><b>${isParent() ? 'Details LHQ needs' : 'My profile'}</b></span><span class="chev">›</span></a>` : ''}
       ${window.LEARN ? LEARN.moreRow() : ''}
+      ${window.CARDUI ? CARDUI.moreRow() : ''}
       ${window.TERMS ? TERMS.moreRow() : ''}
       <a class="it" href="#me/exams"><span class="t"><b>${isParent() ? 'Exams' : 'My exams'}</b></span><span class="chev">›</span></a>
       <a class="it" href="#ask"><span class="t"><b>Who to ask</b><small>The right person at LHQ for each question</small></span><span class="chev">›</span></a>${(((typeof settingsKV === 'function' ? settingsKV() : {}) || {}).privacy || {}).on === false ? '' : '<a class="it" href="privacy.html"><span class="t"><b>Privacy</b><small>How LHQ looks after your information</small></span><span class="chev">›</span></a>'}
@@ -532,6 +533,7 @@ window.FAM = (function(){
     if(sub0 === 'trk' && window.FTRK){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + FTRK.page(k, a1); }
     if(sub0 === 'mara' && window.MARA2) return MARA2.famPage('#me/calendar');
     if(sub0 === 'tt' && window.TT){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + TT.famPage(k, isParent(), `<a class="crumb" href="#me/calendar">‹ Calendar</a>`); }
+    if(sub0 === 'cards' && window.CARDUI && CARDUI.on()) return CARDUI.famPage(a1);
     if(sub0 === 'terms' && window.TERMS && TERMS.on()) return crumb('#me/more', 'More') + TERMS.famPage();
     if(sub0 === 'learn' && window.LEARN && LEARN.on()) return LEARN.route(a1, a2, ...location.hash.split('/').slice(4).map(decodeURIComponent));
     if((sub0 === 'badges' || sub0 === 'streaks') && LDon(kid())){ const k = kid(); return kidChips() + LADDER[sub0 + 'Page'](k, crumb('#me/progress', progT(k))); }
