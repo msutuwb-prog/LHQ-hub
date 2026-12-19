@@ -564,6 +564,10 @@ export async function familyData(me, opt = {}) {
     const fuAll = Object.values((await store().get("kv/lhq_fu", { type: "json" })) || {}), objAll = packS ? objL : ((await store().get("kv/lhq_obj", { type: "json" })) || {});
     let TC = null; try { TC = (await import("./syl.mjs")).withSyl(topicsCtx(), (await store().get("kv/lhq_syl", { type: "json" })) || {}); } catch (e) { TC = null; }
     const prog = { subs: its.map(it => PG.subjectProgress({ it, TC, S: allS, ent, fu: fuAll, obj: objAll, last: SR.seqOf(it).length - 1, t })), own: PG.ownMarks(sras) };
+    /* the approved workplan for each subject (Getting started, 65b): the topic path shows when each topic is planned */
+    try { const I = Object.values(((await store().get("kv/lhq_intake", { type: "json" })) || {}).items || {}).filter(x => x && !x.del && x.plan && nk(x.student) === kid.key).sort((a, b) => (b.apprAt || 0) - (a.apprAt || 0));
+      prog.subs.forEach(ps => { const x = I.find(x0 => (x0.plan.subs || []).some(y => nk(y.sub) === nk(ps.sub) && y.wp)); if (!x) return; const y = x.plan.subs.find(y0 => nk(y0.sub) === nk(ps.sub) && y0.wp);
+        ps.wp = { wk: y.wp.wk, rows: y.wp.rows, n: Math.max(1, +y.n || 1), start: new Date((x.apprAt || Date.now()) + 2 * 3600e3).toISOString().slice(0, 10) }; }); } catch (err) {}
     const streak = Object.assign({}, PG.streaks(allS, t), PG.streaks2(ent, t));
     /* the weekly summary (Mockup 48): the last 7 days and the next 7, from what's already logged */
     const wa = S.addDays(t, -6), wnx = S.addDays(t, 7), inW = d => d >= wa && d <= t, here = e => ["attended", "late", "present"].includes(e.a);

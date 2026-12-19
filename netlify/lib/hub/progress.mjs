@@ -45,14 +45,17 @@ export function subjectProgress({ it, TC, S, ent, fu, obj, last, t }) {
     const grid = M.filter(e => e.qm && e.qx).map(e => ({ rv: +e.rv || 0, q: e.qx.map((m, i) => pcOf(e.qm[i], m)), a: aPc(e), s: pcOf(e.sc, e.mx) }));
     const F = (fu || []).filter(f => f && !f.x && f.k === it.k && nk(f.tk) === id && f.act === "retest" && f.res).sort((a, b) => (b.res.at || 0) - (a.res.at || 0))[0];
     const st = o.secure === true ? "secure" : o.secure === "self" ? "self" : o.stage > last ? (o.needs ? "needs" : "extra") : M.length ? "rev" : "new";
-    return { tk: o.tk || (M[0] || {}).tk || id, own: !!syl && !inSyl.has(id), st, sd: st === "secure" && L0 ? L0.d : undefined, rv: o.stage >= 0 ? Math.min(o.stage, last) + 1 : 0, of: last + 1,
+    /* for the topic path (19 Dec): the Learning Day, the next review, and the chapter it belongs to */
+    const its0 = mine.filter(x => nk(x.topic) === id), ld = its0.map(x => x.learnt).filter(Boolean).sort()[0], nx = its0.filter(x => x.status !== "in" && x.doOn).map(x => x.doOn).sort()[0];
+    const chap = syl ? (syl.topics.find(e => nk(e.t) === id || (e.sub || []).some(s0 => nk(s0) === id)) || {}).t : undefined;
+    return { tk: o.tk || (M[0] || {}).tk || id, own: !!syl && !inSyl.has(id), st, sd: st === "secure" && L0 ? L0.d : undefined, ld, nx, chap, rv: o.stage >= 0 ? Math.min(o.stage, last) + 1 : 0, of: last + 1,
       aA: avg(M.map(aPc)), aS: avg(M.map(e => pcOf(e.sc, e.mx))), lA: L0 ? aPc(L0) : null, lS: L0 ? pcOf(L0.sc, L0.mx) : null,
       rt: F ? { a: F.res.apc != null ? F.res.apc : null, s: F.res.pc != null ? F.res.pc : null, d: F.res.d } : null,
       g: lab || grid.length ? { l: lab || (grid[0] ? grid[0].q.map((x, i) => "Q" + (i + 1)) : []), f: ob ? ob.f || [] : [], c: grid } : null };
   }).sort((a, b) => ({ secure: 3, self: 2 }[a.st] || 0) - ({ secure: 3, self: 2 }[b.st] || 0) || String(a.tk).localeCompare(String(b.tk)));
   return { k: it.k, sub: it.sub, code: syl ? syl.code : "", tier: syl ? syl.tier : "", total: tot,
     taught: tot ? Math.round(tau / tot * 100) : null, secure: tot ? Math.round(sec / tot * 100) : null,
-    nTaught: Math.round(tau * 10) / 10, nSecure: Math.round(sec * 10) / 10, topics, notStarted };
+    nTaught: Math.round(tau * 10) / 10, nSecure: Math.round(sec * 10) / 10, topics, notStarted, order: syl ? syl.topics.map(e => e.t) : [] };
 }
 
 /* own marks: the student's self-marked reviews, apart from LHQ's */

@@ -45,6 +45,57 @@
     return `<div class="card">${T.map(t => `<button type="button" class="it" data-pgtk="${esc(s.k)}" data-pgt="${esc(t.tk)}"><span class="t"><b>${esc(t.tk)}</b><small>${esc(line(t))}</small></span>${bar(topicStep(t))}<span class="chev">›</span></button>`).join('') || '<p class="empty">No topics taught yet.</p>'}
       ${(s.notStarted || []).length ? `<div class="it" style="cursor:default"><span class="t"><b style="font-weight:700">Not taught yet · ${s.notStarted.length}</b><small style="white-space:normal">${esc(s.notStarted.slice(0, 12).join(' · '))}${s.notStarted.length > 12 ? ' · …' : ''}</small></span>${bar(null)}</div>` : ''}</div>${legend()}`; }
 
+  /* the topic path (Mockup 67 E, asked for 19 Dec): each chapter of the syllabus a stop on the path, in the order of the
+     approved workplan when there is one. A taught stop shows its ladder step (Secure gets the shield); a stop not taught
+     yet is locked. Tap a stop: taught → its ARS and SRA, the next review and how it went against the plan; not taught →
+     when it's planned and how many sessions. The plan's weeks run from the day the plan was approved. */
+  const nk = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const dayDiff = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5);
+  function stops(s, t){ const wp = s.wp, out = [], seen = new Set(), T = s.topics || [];
+    const plan = {}; if(wp && G.GSF){ G.GSF.weeks(wp.rows, wp.n).forEach(w => w.items.forEach(it => { const k = nk(it.t); if(!plan[k]) plan[k] = {w: w.w, from: addD(wp.start, (w.w - 1) * 7), n: (wp.rows.find(r => nk(r.t) === k) || {}).n || it.n, kind: it.k}; })); }
+    const push = name => { const k = nk(name); if(!k || seen.has(k)) return; seen.add(k); const mine = T.filter(x => nk(x.chap || x.tk) === k);
+      const marks = mine.filter(x => x.lA != null || x.lS != null), sec = mine.length && mine.every(x => x.st === 'secure'), v = marks.length ? Math.round(marks.reduce((a, x) => a + avg(x.lA, x.lS), 0) / marks.length) : null;
+      const ld = mine.map(x => x.ld).filter(Boolean).sort()[0], nx = mine.map(x => x.nx).filter(Boolean).sort()[0];
+      out.push({name, mine, taught: mine.length > 0, step: !mine.length ? null : sec ? 4 : step(v), v, ld, nx, plan: plan[k] || null}); };
+    (wp ? wp.rows.map(r => r.t) : []).forEach(push); (s.order || []).forEach(push); T.filter(x => x.own || !x.chap).forEach(x => push(x.chap || x.tk));
+    return out; }
+  const ended = (pl, t) => pl && addD(pl.from, 6) < t, thisWk = (pl, t) => pl && pl.from <= t && !ended(pl, t);
+  function pathSummary(L, t, s){ if(!s.wp) return 'No workplan yet: the order follows the syllabus.'; const due = L.filter(x => ended(x.plan, t)), behind = due.filter(x => !x.taught);
+    return behind.length ? `<b style="color:var(--rd,#d9534f)">${behind.length} topic${behind.length === 1 ? '' : 's'} behind the plan</b> · ${due.length - behind.length} of ${due.length} planned so far taught` : due.length ? `<b style="color:#1f9d74">On track</b> · ${due.length} of ${due.length} planned so far taught` : `<b style="color:#1f9d74">On track</b> · the plan started ${dl(s.wp.start)}`; }
+  function path(s, t){ if(!s) return ''; t = t || new Date().toISOString().slice(0, 10); const L = stops(s, t); if(!L.length) return '<div class="card"><p class="empty">No topics yet.</p></div>';
+    const W = 340, xs = [70, 170, 270, 170], gap = 96, H = L.length * gap + 30, P = L.map((x, i) => [xs[i % 4], 44 + i * gap]);
+    let d = `M${P[0][0]} ${P[0][1]}`; for(let i = 1; i < P.length; i++) d += ` C${P[i - 1][0]} ${P[i - 1][1] + 52} ${P[i][0]} ${P[i][1] - 52} ${P[i][0]} ${P[i][1]}`;
+    const node = (x, i) => { const [cx, cy] = P[i], k = x.step, right = cx < 200, tx = right ? cx + 34 : cx - 34, anc = right ? 'start' : 'end', room = Math.floor((right ? W - tx - 4 : tx - 4) / 7.4), lab = esc(x.name.length > room ? x.name.slice(0, room - 1).trimEnd() + '…' : x.name);
+      const sub = x.taught ? (k == null ? 'Learning Day done' : k === 4 ? 'Secure' : LL[k].n) : x.plan ? (ended(x.plan, t) ? 'Behind plan' : thisWk(x.plan, t) ? 'This week' : 'Week ' + x.plan.w + ' · ' + dl(x.plan.from)) : 'Not taught yet';
+      const circ = !x.taught ? `<circle cx="${cx}" cy="${cy}" r="24" fill="var(--surface)" stroke="${ended(x.plan, t) ? '#d9534f' : thisWk(x.plan, t) ? '#3b82c4' : 'var(--muted)'}" stroke-width="2" stroke-dasharray="4 4"/><g transform="translate(${cx - 9} ${cy - 10}) scale(.75)" stroke="var(--muted)" fill="none" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g>`
+        : k === 4 ? `<circle cx="${cx}" cy="${cy}" r="25" fill="#F4B223"/><g transform="translate(${cx - 12} ${cy - 12})" stroke="#073763" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${IC.shield}</g>`
+        : k == null ? `<circle cx="${cx}" cy="${cy}" r="24" fill="var(--surface)" stroke="#3b82c4" stroke-width="3"/><text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="13" font-weight="800" fill="#3b82c4">LD</text>`
+        : `<circle cx="${cx}" cy="${cy}" r="24" fill="${LL[k].c}"/><text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="15" font-weight="800" fill="${LL[k].f}">${LL[k].l}</text>`;
+      return `<g class="ld-stop" role="button" tabindex="0" data-pstop="${i}" aria-label="${esc(x.name)} · ${esc(sub)}">${circ}<text x="${tx}" y="${cy - 2}" text-anchor="${anc}" class="ld-pl">${lab}</text><text x="${tx}" y="${cy + 14}" text-anchor="${anc}" class="ld-ps"${!x.taught && ended(x.plan, t) ? ' style="fill:#d9534f"' : ''}>${esc(sub)}</text></g>`; };
+    const LL = L5;
+    PATH = {s, L, t};
+    return `<p class="note" style="margin:0 0 8px">${pathSummary(L, t, s)}</p><div class="card pad ld-path"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(s.sub)} topic path"><path d="${d}" fill="none" stroke="var(--line)" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round"/>${L.map(node).join('')}</svg></div>${legend()}`; }
+  let PATH = null;
+  function stopSheet(i){ if(!PATH) return ''; const x = PATH.L[+i], t = PATH.t; if(!x) return '';
+    const pl = x.plan, planTxt = pl ? `Week ${pl.w} of the workplan · from ${dl(pl.from)} · ${pl.n} session${pl.n === 1 ? '' : 's'}${pl.kind && G.GSF ? ' · ' + G.GSF.KIND[pl.kind] : ''}` : '';
+    let h = `<div class="hx"><div><h3>${esc(x.name)}</h3><p class="note" style="margin:2px 0 0">${x.taught ? (x.step === 4 ? 'Secure' : x.step == null ? 'Learning Day done' : LL5n(x.step)) : 'Not taught yet'}</p></div><button class="ib" data-close aria-label="Close">✕</button></div><div class="card">`;
+    if(x.taught){ h += x.mine.map(m => `<div class="it" style="cursor:default"><span class="t"><b style="white-space:normal">${esc(m.tk)}</b><small>${m.st === 'secure' ? 'Secure' + (m.sd ? ' · ' + dl(m.sd) : '') : m.lA == null && m.lS == null ? 'No marks yet' : `Review ${m.rv} of ${m.of}`} ${m.lA != null ? ' · ARS ' + m.lA + '%' : ''}${m.lS != null ? ' · SRA ' + m.lS + '%' : ''}</small></span>${topicStep(m) != null ? chip(topicStep(m)) : ''}</div>`).join('');
+      if(x.ld) h += `<div class="it" style="cursor:default"><span class="t"><b>Learning Day</b><small>${dl(x.ld)}</small></span></div>`;
+      if(x.nx && x.step !== 4) h += `<div class="it" style="cursor:default"><span class="t"><b>Next review</b><small>${dl(x.nx)}${x.nx < t ? ' · late' : x.nx === t ? ' · today' : ''}</small></span></div>`;
+      if(pl){ const late = x.ld ? dayDiff(addD(pl.from, 6), x.ld) : null; h += `<div class="it" style="cursor:default"><span class="t"><b>Against the plan</b><small>${planTxt}</small></span><b style="color:${late != null && late > 0 ? '#d9534f' : '#1f9d74'}">${late == null ? '' : late > 0 ? late + ' day' + (late === 1 ? '' : 's') + ' late' : x.ld < pl.from ? 'Early' : 'On time'}</b></div>`; }
+      else h += `<div class="it" style="cursor:default"><span class="t"><b>Against the plan</b><small>Not in a workplan</small></span></div>`; }
+    else h += pl ? `<div class="it" style="cursor:default"><span class="t"><b>When it’s planned</b><small>${planTxt}</small></span>${ended(pl, t) ? `<b style="color:#d9534f">Behind by ${dayDiff(addD(pl.from, 6), t)} day${dayDiff(addD(pl.from, 6), t) === 1 ? '' : 's'}</b>` : thisWk(pl, t) ? '<b style="color:#3b82c4">This week</b>' : ''}</div>`
+      : `<div class="it" style="cursor:default"><span class="t"><b>When it’s planned</b><small>Not in a workplan yet. Your tutor plans it.</small></span></div>`;
+    return h + '</div>'; }
+  const L5 = L, LL5n = k => L[k].n;
+  /* Path or List on a subject page: the student picks; remembered on this device */
+  const view = () => { try{ return localStorage.getItem('lhq_ldview') || 'path'; }catch(e){ return 'path'; } };
+  const viewPills = () => `<div class="chips" style="margin:0 0 10px">${[['path', 'Path'], ['list', 'List']].map(([k, l]) => `<button type="button" class="chip${view() === k ? ' on' : ''}" data-pview="${k}">${l}</button>`).join('')}</div>`;
+  const subjectView = (s, t) => viewPills() + (view() === 'list' ? topicRows(s) : path(s, t));
+  if(typeof document !== 'undefined') document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-pview]'); if(!b) return; try{ localStorage.setItem('lhq_ldview', b.dataset.pview); }catch(e){} if(window.render) render(); });
+  if(typeof document !== 'undefined'){ document.addEventListener('click', ev => { const g = ev.target.closest && ev.target.closest('[data-pstop]'); if(g && window.openSheet) openSheet(stopSheet(g.dataset.pstop)); });
+    document.addEventListener('keydown', ev => { const g = ev.key === 'Enter' && ev.target.closest && ev.target.closest('[data-pstop]'); if(g && window.openSheet){ ev.preventDefault(); openSheet(stopSheet(g.dataset.pstop)); } }); }
   /* badges (frame 3): from things the student controls, never from comparing with others */
   const BADGES = [
     {k: 'sec1', ic: 'star', n: 'First Secure', bg: '#F4B223', fg: '#073763', need: 1, of: x => x.sec, unit: 'Secure topic'},
@@ -131,8 +182,9 @@
 .ld-mo-go{margin-top:16px;width:100%;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;background:#F4B223;color:#073763;cursor:pointer;position:relative}
 @keyframes ldF{from{opacity:0}}@keyframes ldP{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.ld-mo,.ld-mo-ic{animation:none}}
+.ld-path svg{display:block;width:100%;height:auto}.ld-stop{cursor:pointer}.ld-stop:focus{outline:none}.ld-stop:focus-visible circle{stroke:var(--accent);stroke-width:3}.ld-pl{font-size:12.5px;font-weight:800;fill:var(--ink)}.ld-ps{font-size:11px;font-weight:600;fill:var(--muted)}
 .mk-g td.ld{cursor:pointer;padding:0}.mk-g td.ld .ld-sq{display:grid;min-width:0;width:100%;height:30px;border-radius:5px;font-size:12px}.mk-g td.ld .ld-sq:focus-visible{outline:2px solid var(--accent);outline-offset:1px}`;
   const css = () => { if(typeof document === 'undefined' || document.getElementById('ldCss')) return; const st = document.createElement('style'); st.id = 'ldCss'; st.textContent = CSS; document.head.appendChild(st); };
   css();
-  G.LADDER = {L, RANGE, on, step, avg, chip, bar, sq, legend, ring, ic, empty, topicStep, rings, topicRows, BADGES, facts, badges, badgesPage, streaksPage, progTop, news, markSeen, moment, cellSheet, css, dl};
+  G.LADDER = {path, stops, stopSheet, subjectView, L, RANGE, on, step, avg, chip, bar, sq, legend, ring, ic, empty, topicStep, rings, topicRows, BADGES, facts, badges, badgesPage, streaksPage, progTop, news, markSeen, moment, cellSheet, css, dl};
 })(typeof window !== 'undefined' ? window : globalThis);

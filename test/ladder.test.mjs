@@ -32,3 +32,17 @@ test("streaks: ARS with every SRA counts tutor-marked reviews in a row; sessions
   assert.deepEqual(S.time, { run: 3, best: 3 }, "late breaks it; cancelled and an excused absence pause it; future sessions wait");
   assert.deepEqual(PG.streaks2([s("2026-12-01", "attended"), s("2026-12-02", "absent")], "2026-12-20").time, { run: 0, best: 1 }, "an unexcused absence breaks it");
 });
+
+test("the topic path: workplan order first; taught stops take their step; planned stops show their week; behind only once the week has ended", async () => {
+  globalThis.window = globalThis; await import("../site/gsf.js");
+  const s = { sub: "Maths", order: ["Number", "Algebra", "Functions", "Vectors"], wp: { wk: 12, n: 3, start: "2026-12-01", rows: [{ t: "Algebra", k: "learn", n: 3 }, { t: "Number", k: "rev", n: 1 }, { t: "Functions", k: "learn", n: 3 }] },
+    topics: [{ tk: "Algebra", chap: "Algebra", st: "rev", lA: 85, lS: 80, ld: "2026-12-02" }, { tk: "Number", chap: "Number", st: "secure", ld: "2026-12-05" }], notStarted: ["Functions", "Vectors"] };
+  const S = L.stops(s, "2026-12-20");
+  assert.deepEqual(S.map(x => x.name), ["Algebra", "Number", "Functions", "Vectors"], "the workplan's order, then the rest of the syllabus");
+  assert.equal(S[0].step, 3, "Strong from the average"); assert.equal(S[1].step, 4, "Secure");
+  assert.deepEqual([S[2].plan.w, S[2].plan.from, S[2].plan.n], [2, "2026-12-08", 3], "Functions: week 2 (3 + 1 sessions fill week 1 and spill over), 3 sessions");
+  assert.equal(S[3].plan, null, "Vectors isn't in the workplan");
+  assert.match(L.path(s, "2026-12-20"), /1 topic behind the plan/, "Functions' week ended without a Learning Day");
+  assert.match(L.stopSheet(2), /Behind by/); assert.match(L.stopSheet(0), /Against the plan/);
+  assert.match(L.path(s, "2026-12-10"), /On track/, "still inside Functions' week"); assert.match(L.stopSheet(2), /This week/);
+});
