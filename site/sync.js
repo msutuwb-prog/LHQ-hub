@@ -580,5 +580,7 @@
     swapTo({token: j.token, me: j.me, keep: false, expires: j.expires}, dir);
   }
   function actBack(){ const d = acting(); if(d) swapTo(d, null); }
-  window.hub = {push, pull, session, changes, api, signOut, actAs, actBack, acting};
+  /* after the server's data is replaced (demo data, emptying a preview): forget this device's copy so nothing old is sent back */
+  function dropLocal(){ [BASE, KVHASH, REV, DIRTY, EPOCH, DOCS, 'lhq_draft', ...KV].forEach(k => rawDel(k)); }
+  window.hub = {push, pull, session, changes, api, signOut, actAs, actBack, acting, dropLocal};
 })();

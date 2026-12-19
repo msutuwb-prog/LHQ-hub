@@ -2718,6 +2718,7 @@ S.demo = () => settingsKV().pilot ? `<h2 class="sec-h">Demo data</h2><p class="s
   <p class="note">Loading replaces everything in this preview. The live site is never touched.</p></div>`;
 async function loadScript(src){ if(document.querySelector(`script[src="${src}"]`)) return; await new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 async function afterServerReplace(msg){
+  if(hub.dropLocal) hub.dropLocal();
   ['lhq_syncBase','lhq_syncKv','lhq_syncRev','lhq_draft'].forEach(k => localStorage.removeItem(k));
   localStorage.setItem('lhq_saved', '[]'); localStorage.setItem('lhq_syncDirty', 'false');
   ['lhq_students','lhq_logs','lhq_counters','lhq_tlinks','lhq_repEdits'].forEach(k => localStorage.removeItem(k));

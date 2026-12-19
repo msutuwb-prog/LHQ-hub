@@ -356,8 +356,14 @@ export async function hubStore(req, me) {
 }
 
 /* Preview only: replace everything with demo data, or empty it. Never on the live site. */
+/* the database's own tables (students, families, sessions, money…) are emptied too, on a preview only (19 Dec: "Remove demo data" left them) */
+const WIPE_TABLES = ["activity", "assessments", "attendance", "classes", "doc_history", "doc_trash", "documents", "events", "feedback", "group_students", "groups", "guardians", "hub_rows", "logs", "makeups", "marks", "money", "ops", "pay_items", "pay_profiles", "payslips", "periods", "reports", "requisitions", "sessions", "slots", "sras", "students", "tutor_reports"];
 export async function wipe(keepPeople) {
   const s = store();
+  if (dbMode() && isPreview()) {
+    const have = new Set((await q("SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema()")).map(r => r.table_name));
+    const T = WIPE_TABLES.filter(t => have.has(t)); if (T.length) await q(`TRUNCATE TABLE ${T.map(t => '"' + t + '"').join(", ")} CASCADE`);
+  }
   for (const prefix of ["doc/", "hist/", "trash/", "kv/", "fails/"]) { if (s.clear) { await s.clear(prefix); continue; } const { blobs } = await s.list({ prefix }); for (const b of blobs) await s.delete(b.key); }
   await s.delete("index");
   const list = (await getPeople()).filter(p => keepPeople(p));
