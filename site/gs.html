@@ -64,7 +64,8 @@ a{color:var(--a);font-weight:700}
         <label class="f"><span>Subjects</span>${A.level ? `<select id="gsAdd">${opt(subsL, '', subsL.length ? 'Add a subject' : 'All added')}</select>` : '<p class="note" style="margin:0">Choose the level first.</p>'}</label>
         <div class="chosen">${(A.subs || []).map(s => `<span>${esc(s)}<button type="button" data-rm="${esc(s)}" aria-label="Remove ${esc(s)}">✕</button></span>`).join('')}</div></div>`; }
     if(STEP === 2){ h = head() + `<div class="card">${(A.subs || []).map(s => { const r = A.res[s] || {}; return `<div class="sr"><div class="cap">${esc(s)}</div><div class="r2"><label class="f" style="margin:0"><span>Grade</span><select data-res="${esc(s)}|gr">${opt(S.GRADES, r.gr, 'Choose')}</select></label><div></div></div>
-        <label class="f"><span>From</span></label>${pills(S.FROM.map(f => [f, f]), r.from, `data-from="${esc(s)}" data-v`)}</div>`; }).join('')}
+        <label class="f"><span>From</span></label>${pills(S.FROM.map(f => [f, f]), r.from, `data-from="${esc(s)}" data-v`)}
+        ${S.modesOf(A.prog).length > 1 ? `<label class="f" style="margin-top:10px"><span>How should ${esc(s)} be taught?</span></label>${pills(S.modesOf(A.prog), (A.md || {})[s], `data-md="${esc(s)}" data-v`)}` : ''}</div>`; }).join('')}
         <div class="sr"><div class="cap">School report${p && p.doc ? '' : ' (optional)'}</div><label class="up${DOC ? ' has' : ''}" for="gsDoc">${DOC ? '✓ ' + esc(DOCN) + ' · change' : 'Add a photo or PDF'}</label><input type="file" id="gsDoc" accept="image/*,application/pdf" hidden></div></div>
         <div class="warn">Required. LHQ uses these as “Before LHQ”, then compares them with midterm and end-of-term results to show the tuition is working.</div>`; }
     if(STEP === 3){ const L = topicSubs(), s = L[SI] || L[0], T = S.topicsOf(A.level, s), ch = A.top[s] || {};
@@ -97,6 +98,7 @@ a{color:var(--a);font-weight:700}
   document.addEventListener('click', async ev => { const t = ev.target.closest('button,[data-rm]'); if(!t) return; const d = t.dataset;
     if(d.rm){ A.subs = A.subs.filter(s => s !== d.rm); return draw(); }
     if(d.from !== undefined){ A.res[d.from] = Object.assign({}, A.res[d.from], {from: d.v}); return draw(); }
+    if(d.md !== undefined){ A.md = Object.assign({}, A.md, {[d.md]: d.v}); return draw(); }
     if(d.tp){ const [s, tk, k] = d.tp.split('|'); A.top[s] = Object.assign({}, A.top[s], {[tk]: S.tap((A.top[s] || {})[tk] || '', k)}); return draw(); }
     if(d.pays){ A.par.pays = d.pays; return draw(); }
     if(t.id === 'gBack'){ if(STEP === 3 && SI > 0){ SI--; return draw(); } const L = ST(); STEP = L[L.indexOf(STEP) - 1]; if(STEP === 3 && !topicSubs().length) STEP = L[L.indexOf(STEP) - 1]; if(STEP === 3) SI = Math.max(0, topicSubs().length - 1); return draw(); }

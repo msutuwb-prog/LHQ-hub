@@ -57,7 +57,7 @@ window.FAM = (function(){
 .f-day{width:40px;flex:none;text-align:center;line-height:1.1}.f-day small{display:block;font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase}.f-day b{font-size:18px;color:var(--brand)}
 .f-sm{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;color:var(--muted);font-weight:700}.f-sm .in{width:58px;min-height:34px;padding:4px 8px;text-align:center}
 .it .t b.f-aty{display:flex;align-items:center;gap:6px}.f-aty svg{flex:none}
-.f-told{color:var(--am);font-weight:800}.f-told.lt{color:var(--brand)}
+.f-onl{display:inline-block;font-size:11px;font-weight:800;border-radius:20px;padding:1px 8px;background:#e3eefc;color:#1f4aa8;vertical-align:1px}[data-theme=dark] .f-onl{background:#1d2c48;color:#9db8f5}.f-told{color:var(--am);font-weight:800}.f-told.lt{color:var(--brand)}
 .f-seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:10px}.f-seg button{border:0;background:var(--bg);padding:10px 6px;font:inherit;font-weight:800;color:var(--muted);cursor:pointer}.f-seg button.on{background:var(--accent);color:var(--onaccent,#fff)}.f-seg button:disabled{opacity:.4;cursor:default}
 .f-g2,.f-g4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.f-g2 .f-opt,.f-g4 .f-opt{width:100%;margin:0}
 .f-wa{display:flex;justify-content:center;background:#1f8f4e!important;border-color:#1f8f4e!important;color:#fff!important;text-decoration:none}
@@ -151,8 +151,9 @@ window.FAM = (function(){
   const toldL = n => n.kind === 'late' ? `About ${n.mins} min late` : `Absent · ${n.why.toLowerCase()}`;
   function sesTell(x){
     const n = x.told, can = open4(x, n && n.kind === 'late');
-    return `<div class="it"><span class="cal-t">${esc(x.s)}<small>${esc(x.e)}</small></span><span class="t"><b>${esc(sub(x.sub))}${x.mu ? ' · make-up' : ''}</b><small>${n ? `<span class="f-told${n.kind === 'late' ? ' lt' : ''}">${esc(toldL(n))}</span>` : esc(x.tutor)}</small></span>
-      ${n ? (can ? `<button class="btn sm" data-funtell="${esc(n.id)}">Undo</button>` : '') : open4(x, true) ? `<button class="btn sm" data-ftell="${esc(x.date)}|${esc(x.sub)}|${esc(x.s)}">Can't come</button>` : ''}</div>`;
+    const onl = /online/i.test(x.where || ''), joinOk = onl && x.link && /^https:\/\//.test(x.link) && x.date === T() && tm(x.s) != null && nowMin() >= tm(x.s) - 10 && nowMin() <= (tm(x.e) != null ? tm(x.e) : tm(x.s) + 60);
+    return `<div class="it"><span class="cal-t">${esc(x.s)}<small>${esc(x.e)}</small></span><span class="t"><b>${esc(sub(x.sub))}${x.mu ? ' · make-up' : ''}</b><small>${onl ? '<span class="f-onl">Online</span> ' : ''}${n ? `<span class="f-told${n.kind === 'late' ? ' lt' : ''}">${esc(toldL(n))}</span>` : esc(x.tutor)}</small></span>
+      ${joinOk ? `<a class="btn sm n" href="${esc(x.link)}" target="_blank" rel="noopener">Join</a>` : ''}${n ? (can ? `<button class="btn sm" data-funtell="${esc(n.id)}">Undo</button>` : '') : open4(x, true) ? `<button class="btn sm" data-ftell="${esc(x.date)}|${esc(x.sub)}|${esc(x.s)}">Can't come</button>` : ''}</div>`;
   }
   let NT = null;
   function tellSheet(){

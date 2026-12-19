@@ -60,7 +60,7 @@ window.INS = (function(){
     /* sessions from tutors' logs */
     const L = (store.get('lhq_logs', {e:{}}) || {}).e || {}, E = Object.values(L).filter(e => e && !e.x && e.ty === 's');
     const subInfo = new Map();
-    cards.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach(c => (c.subjects || []).forEach(x => subInfo.set(sk(c.student) + '|' + sk(x.name), {mins: minsOf(x.mins || '1 hour'), where: c.where, tutor: x.tutor || ''})));
+    cards.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach(c => (c.subjects || []).forEach(x => subInfo.set(sk(c.student) + '|' + sk(x.name), {mins: minsOf(x.mins || '1 hour'), where: window.SCHED ? SCHED.whereOf(c, x) : c.where, tutor: x.tutor || ''})));
     const sess = E.map(e => { const i = subInfo.get(e.k) || {mins: 60, where: '', tutor: e.tutor || ''};
       return {d: e.d, k: e.k, stu: e.k.split('|')[0], sub: e.sub || e.k.split('|')[1], tutor: e.tutor || i.tutor || 'Not known', a: e.a, mk: +e.mk || 0,
         mode: e.md === 'o' ? 'Online' : e.md === 'h' ? 'At home' : e.md === 'c' ? 'At LHQ' : modeOf(i.where), hrs: i.mins / 60}; });
@@ -151,7 +151,7 @@ window.INS = (function(){
     </div>
     ${R.renewByProg.length ? `<div class="cap" style="margin-top:14px">Renewals by programme</div>${shareRows(R.renewByProg.map(x => ({k: x.k, v: x.p, extra: `${x.r} of ${x.n} renewed`, col: x.p >= 75 ? 'var(--ok)' : x.p >= 50 ? 'var(--gold)' : 'var(--rd)'})), 0, {fmt: v => v + '%'})}` : ''}
     ${R.late.length ? `<div class="cap" style="margin-top:14px">Families often paying late</div>${R.late.map(x => `<a class="it" href="#student/${encodeURIComponent(x.k)}"><span class="t"><b>${esc(x.name)}</b><small>${x.n} of ${x.of} invoices paid after the due date</small></span><span class="chev">${ic('chev',16,2)}</span></a>`).join('')}` : ''}
-    <div class="cap" style="margin-top:14px">Busiest times (current tuition cards)</div>${busy()}
+    <div class="cap" style="margin-top:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Busiest times (current tuition cards)<span class="chips" style="margin-left:auto"><button type="button" class="chip${busyAll ? '' : ' on'}" data-bzall="0">In person</button><button type="button" class="chip${busyAll ? ' on' : ''}" data-bzall="1">All</button></span></div>${busy()}
     </div>`;
   }
   /* renewals, stay, payment habits, discounts */
@@ -177,10 +177,14 @@ window.INS = (function(){
       onTime: paidInvs.length ? pc(onTime, paidInvs.length) : null, late: Object.values(lateBy).filter(x => x.n >= 2).sort((a, c) => c.n - a.n).slice(0, 5), discounts, bestChan: best};
   }
   const gold = p => '#' + [0xf4, 0xb2, 0x23].map(c => Math.round(255 + (c - 255) * p).toString(16).padStart(2, '0')).join('');   // gold mixed with white
+  /* Mockup 79: in person by default (online sessions use no room); All adds them back for tutor load */
+  let busyAll = false;
+  document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-bzall]'); if(!b) return; busyAll = b.dataset.bzall === '1'; if(typeof render === 'function') render(); });
   function busy(){
     const F = facts(), t = today(), DAYS = ['Mo','Tu','We','Th','Fr','Sa','Su'], NAME = {Mo:'Mon',Tu:'Tue',We:'Wed',Th:'Thu',Fr:'Fri',Sa:'Sat',Su:'Sun'}, grid = {};
+    const onl = (c, x) => /online/i.test(window.SCHED ? SCHED.whereOf(c, x) : c.where || '');
     F.S.forEach(s => { const c = s.cur && s.cur.card; if(!c || (s.cur.inv.periodEnd && s.cur.inv.periodEnd < t)) return;
-      (c.subjects || []).forEach(x => (x.days || []).forEach(d => { const o = (x.times || {})[d], h = String((o && o.s) || x.start || '').slice(0, 2) || '??'; grid[d + h] = (grid[d + h] || 0) + 1; })); });
+      (c.subjects || []).filter(x => busyAll || !onl(c, x)).forEach(x => (x.days || []).forEach(d => { const o = (x.times || {})[d], h = String((o && o.s) || x.start || '').slice(0, 2) || '??'; grid[d + h] = (grid[d + h] || 0) + 1; })); });
     const hours = [...new Set(Object.keys(grid).map(k => k.slice(2)))].filter(h => h !== '??').sort();
     if(!hours.length) return '<p class="empty" style="margin:0">Add start times on tuition cards to see this.</p>';
     const max = Math.max(...Object.values(grid));

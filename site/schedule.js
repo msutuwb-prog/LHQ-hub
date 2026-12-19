@@ -5,6 +5,8 @@
 (function(root){
   const DAYC = ['Su','Mo','Tu','We','Th','Fr','Sa'], DAYN = {Mo:'Mon',Tu:'Tue',We:'Wed',Th:'Thu',Fr:'Fri',Sa:'Sat',Su:'Sun'};
   const nk = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  /* online per subject (Mockup 79): a subject's own mode, else the card's */
+  const whereOf = (c, x) => x && x.how === 'onl' ? 'Online' : x && x.how === 'inp' ? 'In person' : (c && c.where) || '';
   const mins = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : null; };
   const hhmm = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
   const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -64,7 +66,7 @@
         for(let d = c.periodStart < from ? from : c.periodStart; d <= (c.periodEnd > to ? to : c.periodEnd); d = addDays(d, 1)){
           const P = pat(x, d), dc = dayCode(d); if(!(P.days || []).includes(dc) || paused(c, d)) continue;
           const t = timesOf(P, dc);
-          out.push({date:d, day:dc, s:t.s, e:t.e, a:mins(t.s), b:mins(t.e), tutor:P.tutor || '', student:c.student, sub:x.name, k:nk(c.student) + '|' + nk(x.name), card:c.id, number:c.number, where:c.where || ''});
+          out.push({date:d, day:dc, s:t.s, e:t.e, a:mins(t.s), b:mins(t.e), tutor:P.tutor || '', student:c.student, sub:x.name, k:nk(c.student) + '|' + nk(x.name), card:c.id, number:c.number, where:whereOf(c, x), link:x.how === 'onl' ? (x.link || '') : ''});
         }
       });
     });
@@ -245,6 +247,6 @@
     : c.kind === 'tutor' ? `${c.tutor} has ${c.members[0].st} (${c.members[0].sub}) and ${c.members[1].st} (${c.members[1].sub}) at once ${DAYN[c.day]} ${c.members[0].s}`
     : `${c.st} has ${c.members[0].sub} and ${c.members[1].sub} at once ${DAYN[c.day]} ${c.members[0].s}`;
 
-  const api = {cal, calOf, useSet, paused, DEFAULT_TERMS, pat, daysOn, useTT, tt, DAYC, DAYN, OPEN, nk, mins, hhmm, iso, parse, addDays, dayCode, timesOf, current, sessions, clashes, unavailable, overlap, checkCard, freeTimes, sigFor, linesFor, planned, short, tally, items, weekClashes, together, clashText};
+  const api = {whereOf, cal, calOf, useSet, paused, DEFAULT_TERMS, pat, daysOn, useTT, tt, DAYC, DAYN, OPEN, nk, mins, hhmm, iso, parse, addDays, dayCode, timesOf, current, sessions, clashes, unavailable, overlap, checkCard, freeTimes, sigFor, linesFor, planned, short, tally, items, weekClashes, together, clashText};
   if(typeof module !== 'undefined' && module.exports) module.exports = api; else root.SCHED = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -149,7 +149,7 @@ window.TUT = (function(){
       let topics = []; try{ if(window.cardTopicNames){ const xx = cardFixPicks(JSON.parse(JSON.stringify(x))); topics = cardTopicNames(xx);
         if(!topics.length && xx.list){ xx.mode = 'full'; topics = cardTopicNames(xx); } } }catch(e){}   // a card with a syllabus but no topics picked yet: the tutor gets the whole syllabus to choose from
       const periods = (was ? was.periods : []).concat(c.periodStart && c.periodEnd ? [{a: c.periodStart, b: c.periodEnd, days: x.days || []}] : []);
-      by.set(k, {k, st: c.student, sub: x.name, lv: c.level, days: x.days || [], times: x.times || {}, start: x.start || '', end: x.end || '', where: c.where || '',
+      by.set(k, {k, st: c.student, sub: x.name, lv: c.level, days: x.days || [], times: x.times || {}, start: x.start || '', end: x.end || '', where: window.SCHED ? SCHED.whereOf(c, x) : c.where || '', link: x.how === 'onl' ? x.link || '' : '',
         a: was ? was.a : (c.periodStart || ''), b: c.periodEnd || '', pa: c.periodStart || '', cap: parseFloat(x.sessions) || 0, card: c, x, topics: topics.length ? topics : (was ? was.topics : []), periods});
     }));
     return [...by.values()].sort((a, b) => a.st.localeCompare(b.st) || a.sub.localeCompare(b.sub));

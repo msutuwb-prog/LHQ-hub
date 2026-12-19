@@ -39,3 +39,11 @@ test("the workplan: Covered left out, Learn 3, Learn again 2, Revise 1, syllabus
   assert.deepEqual(W.map(w => w.items.map(i => i.t + ":" + i.n)), [[L[1] + ":1", L[2] + ":1"], [L[2] + ":1", L[3] + ":1"], [L[3] + ":2"]], "a topic runs over into the next week");
   assert.equal(S.draft([L[0]], {})[0].q, 1, "not sure: drafted as Learn, marked for the tutor");
 });
+
+test("online per subject: a programme's modes, and the family's choice kept only where the programme allows a choice", () => {
+  assert.deepEqual(S.modesOf("t2t").map(m => m[0]), ["inp", "onl", "any"]);
+  assert.deepEqual(S.modesOf("hol").map(m => m[0]), ["inp"], "Holiday is in person");
+  const a = S.clean({ prog: "fast", subs: ["Physics", "Maths"], md: { Physics: "onl", Maths: "zz", Chemistry: "onl" } });
+  assert.deepEqual(a.md, { Physics: "onl" });
+  assert.deepEqual(S.clean({ prog: "hol", subs: ["Physics"], md: { Physics: "onl" } }).md, {}, "no choice offered, nothing kept");
+});

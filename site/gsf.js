@@ -6,11 +6,14 @@
    Shared by gs.html, the placement page (tcoord.js) and the server (netlify/lib/hub/gs.mjs). */
 (function(G){
   const PROGS = [
-    {id: 't2t', n: 'Term to Term', topics: true, doc: true, wk: 12},
-    {id: 'fast', n: 'Fast Track', topics: true, doc: true, centre: true, wk: 16},
-    {id: 'hol', n: 'Holiday', topics: true, doc: false, wk: 2},
-    {id: 'drill', n: 'Exam Drill', topics: false, doc: false, wk: 2},
-    {id: 'mara', n: 'Marathon', topics: false, doc: false, wk: 0}];
+    {id: 't2t', n: 'Term to Term', topics: true, doc: true, wk: 12, md: 'both'},
+    {id: 'fast', n: 'Fast Track', topics: true, doc: true, centre: true, wk: 16, md: 'both'},
+    {id: 'hol', n: 'Holiday', topics: true, doc: false, wk: 2, md: 'inp'},
+    {id: 'drill', n: 'Exam Drill', topics: false, doc: false, wk: 2, md: 'inp'},
+    {id: 'mara', n: 'Marathon', topics: false, doc: false, wk: 0, md: 'both'}];
+  /* online per subject (Mockup 79): what a programme allows, and the family's choice for each subject */
+  const MODES = [['inp', 'In person'], ['onl', 'Online'], ['any', 'Either']];
+  const modesOf = id => { const p = PROGS.find(x => x.id === id); return !p || p.md === 'both' ? MODES : MODES.filter(m => m[0] === p.md); };
   const prog = id => PROGS.find(p => p.id === id) || null;
   const progByName = n => PROGS.find(p => p.n.toLowerCase() === String(n || '').trim().toLowerCase()) || null;
   /* the levels with topic lists, as families know them */
@@ -66,6 +69,7 @@
     o.res = pick(a.res, v => v && (GRADES.includes(v.gr) || FROM.includes(v.from)) ? {gr: GRADES.includes(v.gr) ? v.gr : '', from: FROM.includes(v.from) ? v.from : ''} : null);
     o.top = pick(a.top, v => { if(!v || typeof v !== 'object') return null; const r = {}; Object.keys(v).slice(0, 120).forEach(t => { if(OK.includes(v[t]) && v[t]) r[txt(t, 120)] = v[t]; }); return Object.keys(r).length ? r : null; });
     o.tgt = pick(a.tgt, v => GRADES.includes(v) ? v : null);
+    o.md = pick(a.md, v => modesOf(o.prog).some(m => m[0] === v) && modesOf(o.prog).length > 1 ? v : null);
     o.want = txt(a.want, 400); o.needs = txt(a.needs, 400);
     const p = a.par || {}; o.par = {name: txt(p.name, 80), rel: txt(p.rel, 30), phone: txt(p.phone, 40), email: txt(p.email, 80), pays: PAYS.some(x => x[0] === p.pays) ? p.pays : 'par', payer: txt(p.payer, 80)};
     return o; }
@@ -78,5 +82,5 @@
   const steps = a => { const p = prog(a.prog); return [1, 2].concat(p && !p.topics ? [] : [3]).concat([4, 5]); };
   function check(a, hasDoc){ for(const s of [1, 2, 5]){ const m = missing(a, s, hasDoc); if(m) return m; } return ''; }
 
-  G.GSF = {PROGS, prog, progByName, LEVELS, YEARS, levelOfYear, GRADES, FROM, SESSIONS, PAYS, subjectsOf, matchSub, topicsOf, tap, has, LINE, KIND, PER, kindOf, draft, need, weeks, clean, missing, steps, check};
+  G.GSF = {MODES, modesOf, PROGS, prog, progByName, LEVELS, YEARS, levelOfYear, GRADES, FROM, SESSIONS, PAYS, subjectsOf, matchSub, topicsOf, tap, has, LINE, KIND, PER, kindOf, draft, need, weeks, clean, missing, steps, check};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -204,7 +204,7 @@ function renderCardEditor(){
     const [col] = CARD_COLORS[i % CARD_COLORS.length], open = i===cardOpen;
     const n = cardPicked(s), set = cardTopicSet(s.list);
     const cover = s.mode==='full' && set ? `Full course · ${cardEntries(set).filter(e=>e.kind!=='group').length} topics` : (n ? `${n} topic${n>1?'s':''}` : 'no topics yet');
-    const sum = [cardTier(s), s.tutor || 'Tutor TBC', cardDayText(s) || 'days not set', cardHasDayTimes(s) ? 'times vary by day' : s.start ? `${s.start}–${s.end}` : (s.days.length?'time TBC':''), cover].filter(Boolean).join(' · ');
+    const sum = [cardTier(s), s.how==='onl' ? 'Online' : s.how==='inp' ? 'In person' : '', s.tutor || 'Tutor TBC', cardDayText(s) || 'days not set', cardHasDayTimes(s) ? 'times vary by day' : s.start ? `${s.start}–${s.end}` : (s.days.length?'time TBC':''), cover].filter(Boolean).join(' · ');
     let h = `<div class="cs${open?' open':''}" style="--c:${col}">
       <button type="button" class="cs-head" data-act="toggle" data-cs="${i}" aria-expanded="${open}"><span class="cs-dot"></span><span class="cs-title"><b>${esc(s.name||'New subject')}</b><small>${esc(sum)}</small></span>${cardChev(open)}</button>`;
     if(open){
@@ -218,6 +218,10 @@ function renderCardEditor(){
           <div class="fld"><span class="lbl">Paper</span>${cardPickBtn(`cs:${i}:tier`, s.tier, 'Not set')}</div>
           <div class="fld"><span class="lbl">Tutor</span>${cardPickBtn(`cs:${i}:tutor`, s.tutor, 'To be confirmed')}</div></div>`
         : `<div class="fld"><span class="lbl">Tutor</span>${cardPickBtn(`cs:${i}:tutor`, s.tutor, 'To be confirmed')}</div>`}
+        <div class="fld"><span class="lbl">Taught</span><div class="seg seg2" role="group" aria-label="Taught">
+          <button type="button" data-act="how" data-m="inp" class="${s.how==='inp'?'on':''}">In person</button>
+          <button type="button" data-act="how" data-m="onl" class="${s.how==='onl'?'on':''}">Online</button></div></div>
+        ${s.how==='onl' ? `<label><span>Session link · LHQ’s link only</span><input data-k="link" value="${esc(s.link||'')}" placeholder="https://meet.google.com/…" inputmode="url"></label>` : ''}
         <div class="fld"><span class="lbl">Days${s.perWeek?` <em class="cs-hint">(invoice: ${esc(s.perWeek)} days)</em>`:''}</span>
           <div class="cs-days" role="group" aria-label="Days">${CARD_DAYS.map(d=>`<button type="button" data-act="day" data-d="${d}" aria-pressed="${s.days.includes(d)}" class="${s.days.includes(d)?'on':''}">${d}</button>`).join('')}</div></div>
         <div class="grid2">
@@ -271,6 +275,7 @@ function cardEditorEvents(){
     if(!s) return;
     if(act==='day'){ const d = b.dataset.d; s.days = s.days.includes(d) ? s.days.filter(x=>x!==d) : CARD_DAYS.filter(x=>x===d || s.days.includes(x)); }
     else if(act==='mode'){ s.mode = b.dataset.m; }
+    else if(act==='how'){ s.how = s.how===b.dataset.m ? '' : b.dataset.m; cardAutoWhere(); fillCardFields(); }
     else if(act==='perday'){ s.perDay = true; }
     else if(act==='samedays'){ s.perDay = false; delete s.times; }
     else if(act==='topic'){ const k = b.dataset.key; if(s.picks[k]) delete s.picks[k]; else s.picks[k] = true; }
@@ -305,7 +310,11 @@ function cardEditorEvents(){
   F('whereChips').addEventListener('click', e=>{ const b = e.target.closest('[data-w]'); if(!b) return; doc.where = doc.where===b.dataset.w ? '' : b.dataset.w; fillCardFields(); update(); });
   F('f_where').addEventListener('input', fillCardFields);
 }
+/* online per subject (Mockup 79): the card's Tuition mode follows its subjects, unless it's home visits */
+function cardAutoWhere(){ const H = (doc.subjects || []).filter(s => s.name).map(s => s.how).filter(Boolean); if(!H.length || doc.where === 'Home') return;
+  doc.where = H.every(h => h === 'inp') ? 'In person' : H.every(h => h === 'onl') ? 'Online' : 'Blended'; }
 function fillCardFields(){
+  cardAutoWhere();
   const W = [...F('whereChips').querySelectorAll('button')];
   W.forEach(b=>b.classList.toggle('on', b.dataset.w===doc.where));
   const fw = F('f_where'); if(document.activeElement !== fw) fw.value = W.some(b => b.dataset.w === doc.where) ? '' : (doc.where || '');   // the box is for "Other" only
@@ -340,6 +349,7 @@ function cardHTML(d, only){
     s.picks = s.picks || {}; s.details = s.details || {};
     const [c, tint] = CARD_COLORS[i % CARD_COLORS.length], set = cardTopicSet(s.list);
     const tutor = s.tutor ? `<b>${esc(window.PROF && PROF.addrOf ? PROF.addrOf(s.tutor) : s.tutor)}</b>` : '<b style="color:#9a5b00">To be confirmed</b>';
+    const howT = s.how==='onl' ? ' · <b style="color:#1f4aa8">Online</b>' : s.how==='inp' ? ' · In person' : '';
     const when = [cardHasDayTimes(s) ? esc(cardWhenText(s)) : cardDayText(s) || '<span style="color:#9a5b00">days to be confirmed</span>',
       cardHasDayTimes(s) ? '' : s.start ? `${esc(s.start)}–${esc(s.end)}` : '<span style="color:#9a5b00">time to be confirmed</span>',
       s.sessions ? `${esc(s.sessions)} sessions${s.mins ? ` of ${esc(cardMins(s.mins))}` : ''}` : (s.mins ? esc(cardMins(s.mins)) + ' sessions' : '')].filter(Boolean).join(' · ');
@@ -370,7 +380,7 @@ function cardHTML(d, only){
     return `<div style="border:1px solid #dde2ea;border-left:6px solid ${c};border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">
         <span><b style="font-size:17px;color:${c}">${esc(s.name||'Subject')}</b>${set?` <span style="font-size:12px;color:#5f6b7d">${esc(set.code)}</span>`:''}${cardTier(s)?` <span style="font-size:11px;font-weight:700;color:${c};border:1px solid ${c};border-radius:99px;padding:1px 7px;vertical-align:2px">${esc(cardTier(s).toUpperCase())}</span>`:''}</span>
-        <span style="font-size:13px">Tutor: ${tutor}</span>
+        <span style="font-size:13px">Tutor: ${tutor}${howT}</span>
       </div>
       <div style="font-size:13.5px">${when}</div>${grade}${topics}${note}</div>`;
   }).join('');
