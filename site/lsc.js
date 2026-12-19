@@ -222,6 +222,7 @@ window.LSC = (function(){
       <div class="ls-tiles"><a class="ls-tile" href="#lsc/keep"><span>Keeping the system</span><b>${all == null ? '–' : Math.round(all) + '%'}</b><small>${S.length} students · last 3 weeks</small></a>
         <a class="ls-tile" href="#lsc/keep" data-lsfil="slip"><span>Slipping</span><b>${sl.length}</b><small>${bad.length} not keeping it</small></a>
         <a class="ls-tile" href="#lsc/start"><span>Getting started</span><b>${N.length}</b><small>new students</small></a>
+        <a class="ls-tile" href="#lsc/commit"><span>Commitment</span><b>${commits().length}</b><small>flagged or on a plan</small></a>
         <a class="ls-tile" href="#lsc/work"><span>Is it working?</span><b>${s0.marks && kch != null ? (kch > 0 ? '+' : '') + Math.round(kch) + ' pts' : '–'}</b><small>${s0.marks ? "keepers' marks since Before LHQ" : 'marks are off'}</small></a></div>
       <div class="h2">Needs you <span>${T.length}</span></div><div class="card">${T.slice(0, 12).map(x => `<a class="it" href="${x.href}"><span class="ls-ck ${x.w === 0 ? 'rd' : 'due'}"></span><span class="t"><b>${e(x.t)}</b><small>${e(x.sub)}</small></span><span class="chev">›</span></a>`).join('') || '<p class="empty">Nothing waiting. ✓</p>'}</div>
       ${homeSteps()}${homeBys(S)}`; }
@@ -294,7 +295,42 @@ window.LSC = (function(){
     if(t.hasAttribute('data-lsadd')){ const v = (document.getElementById('lsNew') || {}).value || ''; if(!v.trim()) return; return saveS({steps: steps().concat(v.trim())}); }
   });
   document.addEventListener('change', ev => { const t = ev.target; if(t.dataset && t.dataset.lscset) saveS({[t.dataset.lscset]: +t.value}); if(t.hasAttribute && t.hasAttribute('data-lstut')){ TUT = t.value; re(); } });
+  /* ---------- the commitment track (terms, 19 Dec): measured effort, never grades ---------- */
+  const CMS = {concern: ['w', 'Concern raised'], plan: ['w', 'Improvement plan'], final: ['b', 'Final warning'], stopped: ['b', 'Tuition stopped'], ok: ['g', 'Back on track']};
+  const cmSet = () => Object.assign({sra: 3, abs: 2, late: 3}, SET().cm || {});
+  function commits(){ const M = data(), t = t0(), W = weeks().slice(-4), from = HD.addDays(t, -30), th = cmSet(), CM = (SV && SV.cm) || {}, NT = (SV && SV.nt) || [];
+    const E = Object.values(((store.get('lhq_logs', {e: {}}) || {}).e) || {}).filter(x => x && !x.x && x.ty === 's' && x.d >= from && x.d < t);
+    const told = new Set(NT.filter(n => n.kind === 'abs').map(n => n.st + '|' + n.d));
+    /* everyone on a current tuition card, not only students on a plan */
+    const byK = new Map(M.S.filter(s => !s.mara).map(s => [s.key, s]));
+    (HD.saved || []).filter(c => c && !c.del && c.type === 'card' && c.student && (!c.periodEnd || c.periodEnd >= t)).forEach(c => { const key = nk(c.student); if(!byK.has(key)) byK.set(key, {key, st: c.student, h: {sra: {}}}); });
+    return [...byK.values()].map(s => { let due = 0, ok = 0; W.forEach(w => { const v = (s.h.sra || {})[w]; if(v){ ok += v[0]; due += v[1]; } });
+      const mine = E.filter(x => String(x.k || '').split('|')[0] === s.key), abs = mine.filter(x => x.a === 'absent' && !told.has(s.key + '|' + x.d)).length, late = mine.filter(x => x.a === 'late').length, miss = due - ok;
+      const hit = [miss >= th.sra ? `${miss} of ${due} SRAs late or not handed in (4 weeks)` : '', abs >= th.abs ? `${abs} sessions missed without notice (30 days)` : '', late >= th.late ? `late ${late} times (30 days)` : ''].filter(Boolean);
+      const c = CM[s.key] || null; return {s, miss, due, abs, late, hit, c, rec: [`${miss} of ${due} SRAs late or missing`, `${abs} missed without notice`, `late ${late} times`].join(' · ')}; })
+      .filter(x => x.hit.length || (x.c && !['ok', 'stopped'].includes(x.c.step))).sort((a, b) => (b.c ? 1 : 0) - (a.c ? 1 : 0) || b.hit.length - a.hit.length); }
+  function commitPage(){ loadSV(); const L = commits(), th = cmSet(), t = t0();
+    const btn = (x, step, l, n) => `<button type="button" class="btn sm${n ? ' n' : ''}" data-cmgo="${e(x.s.key)}|${step}">${l}</button>`;
+    return `<a class="crumb" href="#lsc">‹ Learn & Study</a><div class="ph"><div class="tt"><h1>Commitment</h1><p>Flagged at ${th.sra} SRAs in 4 weeks, ${th.abs} missed without notice or late ${th.late} times in a month · as our terms say</p></div></div>
+      <div class="card">${L.map(x => { const st = x.c && x.c.step, P = x.c && x.c.plan, over = P && P.to && P.to < t;
+        const next = !st || st === 'ok' ? btn(x, 'concern', 'Tell the parent', 1) : st === 'concern' ? btn(x, 'plan', 'Start a plan', 1) + btn(x, 'ok', 'Back on track') : st === 'plan' ? btn(x, 'ok', 'Targets met') + btn(x, 'final', 'Final warning', over) : st === 'final' ? btn(x, 'ok', 'Back on track') + (ME().role === 'director' ? btn(x, 'stopped', 'Stop tuition') : '<small class="note">The Director stops tuition</small>') : '';
+        return `<div class="it" style="align-items:flex-start"><span class="t"><b>${e(x.s.st)}${st ? ` <span class="ls-pill ${CMS[st][0]}">${CMS[st][1]}</span>` : ''}</b><small>${e(x.hit.join(' · ') || x.rec)}</small>${P ? `<small>Plan until ${dl(P.to)}${over ? ' · <b style="color:var(--rd)">ended</b>' : ''}: ${e(P.tg)}</small>` : ''}
+          <span class="acts" style="margin-top:6px">${next}<a class="btn sm" href="#lsc/stu/${encodeURIComponent(x.s.key)}">Student</a></span></span></div>`; }).join('') || '<p class="empty">Nobody crossed a line. Good.</p>'}</div>
+      <p class="note">Grades are never the reason. Each step tells the family in the Hub, with the record.</p>`; }
+  let CMF = null;
+  function cmSheet(){ const f = CMF, x = commits().find(y => y.s.key === f.key) || {s: {st: f.key}, rec: ''};
+    openSheet(`<div class="hx"><h3>${e({concern: 'Tell the parent', plan: 'Improvement plan', final: 'Final warning', stopped: 'Stop tuition', ok: 'Back on track'}[f.step])} · ${e(x.s.st)}</h3><button class="ib" data-close>✕</button></div>
+      ${['concern', 'final'].includes(f.step) ? `<label class="f"><span>The record the family sees</span><textarea class="in" id="cmRec" rows="3" maxlength="400">${e(f.rec != null ? f.rec : x.hit.join('; ') || x.rec)}</textarea></label>` : ''}
+      ${f.step === 'plan' ? `<div class="f"><span>How long</span><div class="chips">${[2, 3, 4].map(n => `<button type="button" class="chip${f.wk === n ? ' on' : ''}" data-cmwk="${n}">${n} weeks</button>`).join('')}</div></div><label class="f"><span>Targets, agreed with the parent and student</span><textarea class="in" id="cmTg" rows="3" maxlength="600">${e(f.tg || 'Every SRA handed in on time; no sessions missed without notice; on time for every session.')}</textarea></label>` : ''}
+      ${f.step === 'stopped' ? '<p class="note">The family is told, and unused paid sessions are refunded by bank transfer within 30 days, as our terms say.</p>' : ''}
+      <button type="button" class="btn n full" id="cmGo">${f.step === 'stopped' ? 'Stop tuition' : 'Send'}</button>`);
+    document.querySelectorAll('[data-cmwk]').forEach(b => b.onclick = () => { f.tg = document.getElementById('cmTg').value; f.wk = +b.dataset.cmwk; cmSheet(); });
+    document.getElementById('cmGo').onclick = async ev => { const v = id => (document.getElementById(id) || {}).value || ''; ev.target.disabled = true;
+      try{ await hub.api('lscx', {method: 'POST', body: JSON.stringify({action: 'commit', st: x.s.st, name: x.s.st, step: f.step, rec: v('cmRec'), tg: v('cmTg'), to: f.step === 'plan' ? HD.addDays(t0(), 7 * f.wk) : ''})});
+        if(typeof closeSheet === 'function') closeSheet(); toast('Sent'); svAt = 0; await loadSV(); }
+      catch(err){ ev.target.disabled = false; toast(err.message || 'Couldn\'t send.'); } }; }
+  document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-cmgo]'); if(!b) return; const [key, step] = b.dataset.cmgo.split('|'); CMF = {key, step, wk: 3}; cmSheet(); });
   function route(a, b){ if(!may()) return '<p class="empty">For the Learning & Study Coordinator.</p>'; const W = h => `<div class="mw">${h}</div>`;
-    if(a === 'keep') return W(keepPage()); if(a === 'stu') return W(stuPage(decodeURIComponent(b || ''))); if(a === 'start') return W(startPage(decodeURIComponent(b || ''))); if(a === 'work') return W(workPage()); if(a === 'log') return W(logPage(decodeURIComponent(b || ''))); return W(home()); }
+    if(a === 'keep') return W(keepPage()); if(a === 'commit') return W(commitPage()); if(a === 'stu') return W(stuPage(decodeURIComponent(b || ''))); if(a === 'start') return W(startPage(decodeURIComponent(b || ''))); if(a === 'work') return W(workPage()); if(a === 'log') return W(logPage(decodeURIComponent(b || ''))); return W(home()); }
   return {route, home, settingsPage, todayJobs, coverJobs, isLSC, may};
 })();

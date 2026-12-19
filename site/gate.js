@@ -37,6 +37,7 @@
     {k: 'advisor', n: 'Business Advisor', a: 'Business', d: 'Read-only account: money against Budget, five-year plan, funding, risks, comments, board report', needs: ['plan'], def: 'off', r: [/^#adv/], set: ['advset']},
     {k: 'team', n: 'Team page', a: 'Business', d: "Key staff's duties, Today lists and figures (Director)", def: 'dir', r: [/^#team/], set: ['teamduties']},
     {k: 'tcoord', n: 'Tuition Coordinator', a: 'Teaching', d: 'Intake and placement, on plan, observations, complaints, end-of-tuition reviews; Who does what', def: 'dir', r: [/^#tc\b/, /^#teach\/place/, /^#me\/concern/], set: ['who', 'obscrit'], cards: ['tcin', 'tcoff', 'tccmp', 'tcrev']},
+    {k: 'terms', n: 'Terms in the Hub', a: 'Parents, students, Director', d: 'Tuition terms edited in Settings, published as versions, accepted with each quote, shown as cards and when they matter', def: 'off', r: [/^#me\/terms/, /^#set\/tcs/], set: ['tcs']},
     {k: 'learning', n: 'Learning', a: 'Everyone', d: 'Courses and videos with deadlines, prompts, follow-ups and proof, for staff, students and parents', def: 'off', r: [/^#learn/, /^#me\/learn/]},
     {k: 'ladder', n: 'Progress ladder', a: 'Families', d: "Students' topic ladder, rings, badges, streaks, the Secure moment, ladder colours on review grids, drawn empty states", needs: ['practice'], def: 'off', r: [/^#me\/badges/, /^#me\/streaks/]},
     {k: 'gsf', n: 'Getting started', a: 'Teaching', d: "The family's five steps before placement (topics: Covered, Revise, Learn) and the workplan the Hub drafts for the tutor", needs: ['tcoord'], def: 'off', r: []},
@@ -49,7 +50,7 @@
   const BY = Object.fromEntries(F.map(x => [x.k, x]));
   /* the launch set (Mockup 30, frame 8); the Director can change it */
   const LAUNCH = {logging: 'on', sra: 'on', famacc: 'on', practice: 'on', spend: 'on', bal: 'on', plan: 'on', dreport: 'pilot', tt: 'pilot', kpi: 'pilot', fams: 'pilot', bdo: 'pilot',
-    master: 'dir', counts: 'dir', pay: 'dir', prep: 'off', kpipay: 'off', settle: 'off', content: 'on', tcoord: 'dir', gsf: 'off', ladder: 'off', learning: 'off', advisor: 'off', reflect: 'off', bdoscore: 'off', sbx: 'off'};
+    master: 'dir', counts: 'dir', pay: 'dir', prep: 'off', kpipay: 'off', settle: 'off', content: 'on', tcoord: 'dir', gsf: 'off', ladder: 'off', learning: 'off', terms: 'off', advisor: 'off', reflect: 'off', bdoscore: 'off', sbx: 'off'};
 
   let SET = null;
   const setOf = s => (s || SET || readSet() || {}).gate || {};

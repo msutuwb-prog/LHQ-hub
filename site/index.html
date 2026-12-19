@@ -57,6 +57,7 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script src="gsf.js"></script>
 <script src="ladder.js"></script>
 <script src="learn.js"></script>
+<script src="terms.js"></script>
 <script src="signup.js"></script>
 <script src="signupui.js"></script>
 <script>LHQ_S('attn')</script>
@@ -2140,10 +2141,10 @@ const SETS = [
   ['Teaching', [['teachset','list','Teaching', isDir],['syl','list','Syllabuses', () => isDir() || can('content')],['sraset','list','SRAs and ARS', isDir],['trkset','list','Trackers', isDir],['exams','list','Exams', isDir],['kpi','users','Tutor KPIs', isDir],['obscrit','list','Observations', isDir],['timetables','clock','Timetables', isDir],['lsset','list','Learn & Study', () => isDir() || can('lsc') || can('tcoord')],['lessons','help','How it works', isDir],['content','list','Content', () => isDir() || can('content')],['maraset','list','Marathon', isDir]]],
   ['Money', [['payments','cash','Payments & due dates', isDir],['tpay','cash','Tutor pay', isDir],['losses','clock','Sessions and losses', isDir],['res','list','Resources', isDir]]],
   ['Messages', [['messages','msg','Messages', () => can('msgs')],['lists','list','Lists', () => can('msgs')],['sending','wa','Email & WhatsApp', () => isDir() || can('quotes') || can('receipts') || can('msgs')],['wsum','list','Weekly summary', isDir]]],
-  ['Set-up', [['company','bank','Company & bank details', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['years','list','Years we teach', isDir],['schools','list','Schools', isDir],['signup','list','Study Tracker sign-up', isDir],['privacy','key','Privacy', isDir],['progs','list','Programmes', isDir],['numbering','hash','Numbering', () => can('numbering')],['features','key','Features', isDir],['helped','help','Help content', () => isDir() || can('lsc') || can('tcoord')],['advset','rep','Advisor', isDir],['backup','box','Backup & restore', () => can('backup')],['records.html','layout','Shared records', () => isDir()],['deleted','bin','Recently deleted', () => can('restore')],['sandbox','box','Sandbox', () => isDir() || (window.lhqSandbox && lhqSandbox())],['demo','restore','Demo data (preview)', () => isDir() && PREVIEW]]]
+  ['Set-up', [['company','bank','Company & bank details', isDir],['hours','clock','Opening hours', isDir],['terms','clock','School terms', isDir],['bands','rep','Grade boundaries', isDir],['years','list','Years we teach', isDir],['schools','list','Schools', isDir],['signup','list','Study Tracker sign-up', isDir],['privacy','key','Privacy', isDir],['tcs','list','Terms and conditions', () => isDir() || can('tcoord')],['progs','list','Programmes', isDir],['numbering','hash','Numbering', () => can('numbering')],['features','key','Features', isDir],['helped','help','Help content', () => isDir() || can('lsc') || can('tcoord')],['advset','rep','Advisor', isDir],['backup','box','Backup & restore', () => can('backup')],['records.html','layout','Shared records', () => isDir()],['deleted','bin','Recently deleted', () => can('restore')],['sandbox','box','Sandbox', () => isDir() || (window.lhqSandbox && lhqSandbox())],['demo','restore','Demo data (preview)', () => isDir() && PREVIEW]]]
 ];
 const setVis = ids => SETS.flatMap(([, items]) => items).filter(x => ids.includes(x[0]) && (!x[3] || x[3]()) && (!window.GATE || !GATE.ofSet(x[0]) || GATE.on(GATE.ofSet(x[0]), me())));
-const DETAILS = ['company','schools','signup','privacy','payments','hours','terms','bands','exams','kpi','teachset','tsees','progs','years','referrals','tpay','numbering','messages','sending','tutorinfo','enrol','timetables','features','losses','content','teamduties','who','obscrit','maraset','advset','lsset','trkset','sraset'], DATA = ['sandbox','records.html','backup','move','deleted','demo'];
+const DETAILS = ['company','schools','signup','privacy','tcs','payments','hours','terms','bands','exams','kpi','teachset','tsees','progs','years','referrals','tpay','numbering','messages','sending','tutorinfo','enrol','timetables','features','losses','content','teamduties','who','obscrit','maraset','advset','lsset','trkset','sraset'], DATA = ['sandbox','records.html','backup','move','deleted','demo'];
 /* Lean: 5 places. Things set once sit inside LHQ details; shared records, backups and the bin inside Data */
 const LEAN_SETS = () => [['Account', [['account','user','My account'],['appearance','layout','Appearance'],['notifications','bell','Notifications']].concat(setVis(['bdays']), [['help','help','Help'],['problem','alert','Report a problem']])],
   ['LHQ', setVis(['people','gsprog','helped']).concat(setVis(DETAILS).length ? [['details','bank','LHQ details']] : [], setVis(['lists']))],
@@ -2152,7 +2153,7 @@ const allowed = id => (String(id || '').startsWith('grp-') && SETS.some(([g]) =>
 /* one icon per section (Mockup 55): the page's own icons, else the menu's */
 const SIC = {account:'user', appearance:'layout', notifications:'bell', bdays:'me', help:'help', problem:'alert', people:'users', menus:'more', pagecards:'card', who:'tc', how:'how', ask:'ask', tutorinfo:'tutors', tsees:'search', gsprog:'mprog', enrol:'link', referrals:'out',
   teachset:'teach', syl:'docs', sraset:'tsra', trkset:'trk', exams:'trep', kpi:'reports', obscrit:'edit', timetables:'clock', lsset:'lsc', lessons:'mprac', content:'quote', maraset:'tcal', payments:'cash', tpay:'mpay', losses:'down', res:'res',
-  messages:'msg', lists:'list', sending:'wa', wsum:'mrep', company:'bank', hours:'calendar', terms:'mcal', bands:'rep', years:'students', schools:'home', signup:'strk', privacy:'privacy', progs:'pgm', numbering:'hash', features:'key', helped:'advcmt', advset:'adv',
+  messages:'msg', lists:'list', sending:'wa', wsum:'mrep', company:'bank', hours:'calendar', terms:'mcal', bands:'rep', years:'students', schools:'home', signup:'strk', privacy:'privacy', tcs:'docs', progs:'pgm', numbering:'hash', features:'key', helped:'advcmt', advset:'adv',
   backup:'box', 'records.html':'copy', deleted:'bin', sandbox:'settings', demo:'restore'};
 const sic = (k, i, z = 18) => { const n = SIC[k] || i; return ICP[n] ? ic(n, z) : window.LHQNav && LHQNav.ic ? LHQNav.ic(n, z) : ic(i, z); };
 const SFOLD = () => { try{ return JSON.parse(localStorage.getItem('lhq_setfold') || '[]'); }catch(e){ return []; } };
@@ -2301,6 +2302,7 @@ S.lessons = () => window.RESUI ? RESUI.lessonsPage(route.args[1]) : '<p class="s
 S.how = () => window.HOWUI ? HOWUI.setPage(route.args[1]) : '';
 S.ask = () => window.HOWUI ? HOWUI.askSet(route.args[1]) : '';
 S.signup = () => window.SIGNUPUI ? SIGNUPUI.signupSet(route.args[1]) : '';
+S.tcs = () => window.TERMS ? TERMS.setPage(route.args[1]) : '';
 S.privacy = () => window.SIGNUPUI ? SIGNUPUI.privacySet(route.args[1]) : '';
 S.schools = () => window.SIGNUPUI ? SIGNUPUI.schoolsSet(route.args[1]) : '';
 S.progs = () => window.PGMUI ? PGMUI.page(route.args[1]) : '<p class="sec-p">Loading…</p>';

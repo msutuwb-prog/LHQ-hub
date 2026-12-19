@@ -306,7 +306,8 @@ export async function lscGet(req, me) {
   (await peopleWhere(p => p.role === "student")).forEach(p => { const a = (HM[p.id] || {}).ack; if (a) acks[nk(p.name)] = a; });
   const steps = Object.values(X.steps || {}).filter(x => x && !x.del && (!x.done || x.done.at > Date.now() - 90 * 864e5) && x.at > Date.now() - 365 * 864e5)
     .map(x => { const j = x.job ? J[x.job] : null; return j && j.doneD ? Object.assign({}, x, { done: { at: j.doneAt, by: j.toN } }) : x; });
-  return json({ weeks: W, st: out, steps, bys: X.bys || {}, acks, sg: Object.values(X.sg || {}).filter(x => x && (x.st === "wait" || x.at > Date.now() - 30 * 864e5)) });
+  const CM = (await store().get("kv/lhq_commit", { type: "json" })) || {}, NT = Object.values((await store().get("kv/lhq_notices", { type: "json" })) || {}).filter(n => n && !n.x && n.d >= addDaysIso(t, -45)).map(n => ({ st: n.st, d: n.d, kind: n.kind, k: n.k }));
+  return json({ cm: CM, nt: NT, weeks: W, st: out, steps, bys: X.bys || {}, acks, sg: Object.values(X.sg || {}).filter(x => x && (x.st === "wait" || x.at > Date.now() - 30 * 864e5)) });
 }
 /* Mockup 38: an L&S session's next steps (lhq_lss, server-only). Steps for the student or parent show in their app and they tick
    them there; steps for a tutor or the coordinator are Today jobs (lhq_jobs) so they tick on their own list. */
@@ -324,6 +325,30 @@ export async function lscPost(req, me) {
     const tut = String(b.tutor || "").trim().slice(0, 80); if (!tut || text.length < 3) return fail("Which tutor?");
     const ids = await idsOfTutor(tut).catch(() => []); if (ids.length) await pushSafe(ids, "change", { title: `Learn & Study · ${b.st}`, body: text.slice(0, 140), url: "/#teach" });
     return json({ ok: true, sent: ids.length });
+  }
+  /* the commitment track in the terms (19 Dec): concern → improvement plan → final warning → stop, or back on track. lhq_commit, server-only. */
+  if (b.action === "commit") {
+    const STEP = { concern: "Concern raised", plan: "Improvement plan", final: "Final warning", stopped: "Tuition stopped", ok: "Back on track" }, step = String(b.step || "");
+    if (!st || !STEP[step]) return fail("Which student and step?");
+    if (step === "stopped" && !isDirector(me)) return fail("Only the Director stops tuition.", 403);
+    const tx = (v, n) => String(v == null ? "" : v).trim().slice(0, n), to = /^\d{4}-\d{2}-\d{2}$/.test(String(b.to || "")) ? b.to : "";
+    if (step === "plan" && (!to || tx(b.tg, 600).length < 3)) return fail("Set the end date and the targets.");
+    const rec = tx(b.rec, 400), name = tx(b.name, 90) || b.st;
+    await writeKv("lhq_commit", o => { const c = Object.assign({}, o), cur = Object.assign({ st: name, log: [] }, c[st]);
+      cur.step = step; cur.log = (cur.log || []).concat({ step, at: now, by: me.name, rec, note: text, to, tg: tx(b.tg, 600) }).slice(-30);
+      if (step === "plan") cur.plan = { to, tg: tx(b.tg, 600) }; if (step === "ok") cur.plan = null;
+      c[st] = cur; return c; });
+    await act(me, "lsc", "commit." + step, `${STEP[step]} · ${name}`, "student", st);
+    const fam = await idsOfFamily(st, "both").catch(() => []), first = name.split(" ")[0];
+    const body = { concern: `LHQ is concerned about ${first}'s commitment: ${rec}. The Learning & Study Coordinator will be in touch about a plan.`,
+      plan: `An improvement plan for ${first} until ${dayL(to)}: ${tx(b.tg, 200)}`,
+      final: `A final warning for ${first}: ${rec || "the plan's targets weren't met"}. If nothing changes, LHQ will stop tuition, as our terms say.`,
+      stopped: `LHQ has stopped ${first}'s tuition, as our terms say. Unused paid sessions are refunded by bank transfer within 30 days.`,
+      ok: `${first} is back on track. Thank you.` }[step];
+    if (fam.length) await pushSafe(fam, "change", { title: `${STEP[step]} · ${first}`, body: body.slice(0, 300), url: "/#me" });
+    if (step === "final" || step === "stopped") { const D = ((await getPeople()) || []).filter(p => p && p.active !== false && p.role === "director").map(p => p.id).filter(id => id !== me.id);
+      if (D.length) await pushSafe(D, "change", { title: `${STEP[step]} · ${name}`, body: step === "stopped" ? "Refund unused paid sessions within 30 days." : rec.slice(0, 140), url: "/#lsc/commit" }); }
+    return json({ ok: true });
   }
   if (b.action === "steps") {   /* a logged session's next steps; tell the family; copy the tutor */
     if (!st) return fail("Which student?");

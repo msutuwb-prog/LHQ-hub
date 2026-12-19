@@ -164,6 +164,7 @@ window.FAM = (function(){
       ${f.kind === 'late' ? `<div class="f-g4">${[10,15,30,45].map(m => opt(f.mins === m, `data-ftm="${m}"`, m + ' min')).join('')}</div>`
         : `${f.kind === 'days' ? `<div class="r2" style="margin:10px 0 4px"><label class="f" style="margin:0"><span>From</span><input class="in" type="date" id="ftFrom" value="${f.from}" min="${T()}"></label><label class="f" style="margin:0"><span>To</span><input class="in" type="date" id="ftTo" value="${f.to}" min="${T()}"></label></div>` : ''}
           <div class="f-g2">${['Sick','School event','Travel','Other'].map(w => opt(f.why === w, `data-ftw="${esc(w)}"`, w)).join('')}</div>`}
+      ${window.TERMS && f.kind !== 'late' ? TERMS.ctx('absence', f.kind === 'days' ? null : ((new Date(f.d + 'T' + (f.s || '00:00') + ':00') - Date.now()) / 36e5)) : ''}
       <label class="f" style="margin-top:10px"><span>Note</span><input class="in" id="ftNote" value="${esc(f.note)}" maxlength="300"></label>
       <button class="btn n full" id="ftSend" ${(f.kind === 'late' ? f.mins : f.why) ? '' : 'disabled'}>Send</button>`);
     document.querySelectorAll('[data-ftk]').forEach(b => b.onclick = () => { f.kind = b.dataset.ftk; tellSheet(); });
@@ -420,7 +421,7 @@ window.FAM = (function(){
     const CL = kids().flatMap(k => k.claims || []).filter(c => c.state !== 'done' || Date.now() - c.at < 14 * 864e5);
     const clW = CL.length ? `<div class="h2">Told LHQ</div><div class="card">${CL.map(c => `<div class="it"><span class="t"><b>${mk(c.amt)} · ${esc(c.num)}</b><small>${esc(c.how)} · ${dshort(c.d)}${c.state === 'notfound' ? ' · ' + esc(c.note) : ''}</small></span><span class="tag ${c.state === 'done' ? 'ok' : c.state === 'notfound' ? 'rd' : 'am'}">${c.state === 'done' ? 'Received' : c.state === 'notfound' ? 'Not found yet' : 'Waiting for LHQ'}</span></div>`).join('')}</div>` : '';
     const payB = F && inv && inv.type === 'invoice' ? `<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin:0 0 12px"><button type="button" class="btn n" data-fpay="${esc(inv.id)}|${F.amt}">Pay now</button><button type="button" class="btn" data-fpaid="${esc(inv.id)}|${F.amt}">Paid</button></div>` : '';
-    return `<div class="ph"><div class="tt"><h1>Payments</h1>${N.tt && TT[N.tt] ? `<p>${esc(TT[N.tt])}</p>` : ''}</div></div>${nx}${payB}${clW}
+    return `<div class="ph"><div class="tt"><h1>Payments</h1>${N.tt && TT[N.tt] ? `<p>${esc(TT[N.tt])}</p>` : ''}</div></div>${window.TERMS ? TERMS.quoteBox(N.all.filter(p => p.type === 'quote')) : ''}${nx}${payB}${clW}
       <div class="h2">History</div><div class="card">${N.all.map(p => `<div class="it"><span class="f-mk ${p.type === 'invoice' ? (p.balance > 0.5 ? (p.over ? 'rd' : 'am') : 'ok') : p.type === 'receipt' ? 'ok' : 'bl'}">${p.type === 'invoice' && p.balance > 0.5 ? '!' : p.type === 'quote' ? '' : '✓'}</span><span class="t"><b>${esc(p.number)} · ${mk(p.type === 'receipt' ? p.received : p.total)}</b><small>${W[p.type]} · ${day(p.date)}${kids().length > 1 ? ' · ' + esc(firstN(p.kid)) : ''}${p.type === 'invoice' ? (p.balance > 0.5 ? ` · ${mk(p.balance)} owed` : ' · paid') : ''}</small></span>${p.type === 'quote' ? '' : `<button class="ib f-dli" type="button" data-fdl="doc:${esc(p.id)}" aria-label="Download ${esc(p.number)}" title="Download">${DLI}</button>`}</div>`).join('') || '<p class="empty">Nothing yet.</p>'}</div>
       ${N.all.some(p => p.type !== 'quote') ? `<button class="btn n full f-dl" type="button" data-fdl="st" style="margin-top:4px">${DLI} Download statement</button>` : ''}
       ${payB ? '' : `<p class="note">To pay: ${esc((typeof settingsKV === 'function' && settingsKV().payHow) || 'see your invoice for LHQ\'s bank and mobile money details')}.</p>`}`;
@@ -462,6 +463,7 @@ window.FAM = (function(){
       <a class="it" href="#settings"><span class="t"><b>My account</b></span><span class="chev">›</span></a>
       ${window.PROF ? `<a class="it" href="#me/profile"><span class="t"><b>${isParent() ? 'Details LHQ needs' : 'My profile'}</b></span><span class="chev">›</span></a>` : ''}
       ${window.LEARN ? LEARN.moreRow() : ''}
+      ${window.TERMS ? TERMS.moreRow() : ''}
       <a class="it" href="#me/exams"><span class="t"><b>${isParent() ? 'Exams' : 'My exams'}</b></span><span class="chev">›</span></a>
       <a class="it" href="#ask"><span class="t"><b>Who to ask</b><small>The right person at LHQ for each question</small></span><span class="chev">›</span></a>${(((typeof settingsKV === 'function' ? settingsKV() : {}) || {}).privacy || {}).on === false ? '' : '<a class="it" href="privacy.html"><span class="t"><b>Privacy</b><small>How LHQ looks after your information</small></span><span class="chev">›</span></a>'}
       ${window.FLSS ? `<a class="it" href="#me/how"><span class="t"><b>How it works</b><small>The LHQ Learn & Study System in short cards</small></span><span class="chev">›</span></a>` : ''}
@@ -530,6 +532,7 @@ window.FAM = (function(){
     if(sub0 === 'trk' && window.FTRK){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + FTRK.page(k, a1); }
     if(sub0 === 'mara' && window.MARA2) return MARA2.famPage('#me/calendar');
     if(sub0 === 'tt' && window.TT){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + TT.famPage(k, isParent(), `<a class="crumb" href="#me/calendar">‹ Calendar</a>`); }
+    if(sub0 === 'terms' && window.TERMS && TERMS.on()) return crumb('#me/more', 'More') + TERMS.famPage();
     if(sub0 === 'learn' && window.LEARN && LEARN.on()) return LEARN.route(a1, a2, ...location.hash.split('/').slice(4).map(decodeURIComponent));
     if((sub0 === 'badges' || sub0 === 'streaks') && LDon(kid())){ const k = kid(); return kidChips() + LADDER[sub0 + 'Page'](k, crumb('#me/progress', progT(k))); }
     if(sub0 === 'progress' || sub0 === 'sessions') return progress();
