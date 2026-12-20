@@ -364,7 +364,10 @@ export async function wipe(keepPeople) {
     const have = new Set((await q("SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema()")).map(r => r.table_name));
     const T = WIPE_TABLES.filter(t => have.has(t)); if (T.length) await q(`TRUNCATE TABLE ${T.map(t => '"' + t + '"').join(", ")} CASCADE`);
   }
+  /* the feature switches survive emptying and demo data (20 Dec: Card sets kept turning itself off) */
+  const gate = ((await s.get("kv/lhq_settings", { type: "json" }).catch(() => null)) || {}).gate;
   for (const prefix of ["doc/", "hist/", "trash/", "kv/", "fails/"]) { if (s.clear) { await s.clear(prefix); continue; } const { blobs } = await s.list({ prefix }); for (const b of blobs) await s.delete(b.key); }
+  if (gate) await s.setJSON("kv/lhq_settings", { gate });
   await s.delete("index");
   const list = (await getPeople()).filter(p => keepPeople(p));
   await putPeople(list);

@@ -108,7 +108,8 @@ export async function demo(req, me) {
   const DEMO_NEW = ["lhq_bplan", "lhq_partners", "lhq_kids", "lhq_enq", "lhq_ann", "lhq_cal", "lhq_jobs", "lhq_spay", "lhq_fb", "lhq_areps"];
   const byName = {}; (await getPeople()).forEach(p => { if (p && p.name) byName[p.name] = p.id; });
   const ids = v => JSON.parse(JSON.stringify(v).replace(/"@([^"|]+)(\||")/g, (m, n, end) => byName[n] ? '"' + byName[n] + end : m));   // "@Name" in the demo becomes that person's id
-  for (const [k, v] of Object.entries(b.kv || {})) if (KV_KEYS.includes(k) || k === "lhq_focus" || k === "lhq_plan") await s.setJSON("kv/" + k, v);
+  const keepGate = ((await s.get("kv/lhq_settings", { type: "json" }).catch(() => null)) || {}).gate;   // the switches you set stay as they were
+  for (const [k, v] of Object.entries(b.kv || {})) if (KV_KEYS.includes(k) || k === "lhq_focus" || k === "lhq_plan") await s.setJSON("kv/" + k, k === "lhq_settings" && keepGate ? Object.assign({}, v, { gate: Object.assign({}, (v || {}).gate, keepGate) }) : v);
     else if (DEMO_NEW.includes(k)) await s.setJSON("kv/" + k, ids(v));   // students' focus rounds and blocks: endpoint-only, but demo data seeds them
   Object.values(docs).forEach(m => { m.r = now; });
   await s.setJSON("index", { rev: now, docs, at: now, epoch: crypto.randomBytes(6).toString("hex") });
