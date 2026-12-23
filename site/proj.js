@@ -28,6 +28,8 @@ window.PROJ = (function(){
   const COLS = [['st', 'Students'], ['sb', 'Subjects'], ['sw', 'Sessions'], ['fee', 'Fee a session'], ['wk', 'A week'], ['mo', 'A month'], ['per', 'Total for the period'], ['mg', 'Margin'], ['hrs', 'Hours a month'], ['nw', 'New a term']];
   const COLDEF = ['st', 'sb', 'sw', 'fee', 'wk', 'mo', 'mg', 'hrs'];
   const SCEN = {low: .85, exp: 1, high: 1.15};
+  /* 150000000 → 150,000,000 for typed figures; decimals kept */
+  const th = v => { if(v == null || v === '') return ''; const [i, d] = String(v).split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d != null ? '.' + d : ''); };
   const mk = n => { n = Math.round(n || 0); const a = Math.abs(n); return (n < 0 ? '−' : '') + (a >= 1e6 ? (a / 1e6).toFixed(a >= 1e7 ? 1 : 2) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : String(a)); };
   const pct = v => v == null || !isFinite(v) ? '–' : Math.round(v) + '%';
   const uid = () => Math.random().toString(36).slice(2, 9);
@@ -291,13 +293,13 @@ window.PROJ = (function(){
   /* ---------- Assumptions ---------- */
   function assPage(){ const D = draft(), A = D.A, ed = isDir(), t = t0(), y = D.fy;
     const conf = (v, n, man) => man ? '<span class="pj-tag x">Your figure</span>' : v == null ? '<span class="pj-tag r">No data</span>' : n >= 20 ? '<span class="pj-tag g">Holding</span>' : '<span class="pj-tag a">Low data</span>';
-    const inp = (k, v, ph) => ed ? `<input class="pj-in w" data-pja="${k}" value="${v == null ? '' : e(v)}" placeholder="${e(ph || '')}" inputmode="decimal">` : e(v == null ? ph : v);
+    const inp = (k, v, ph) => ed ? `<input class="pj-in w" data-pja="${k}" value="${v == null ? '' : e(th(v))}" placeholder="${e(ph || '')}" inputmode="decimal">` : e(v == null ? ph : th(v));
     const actM = actualByMonth(y), now = monOf(t), M = model(planSrc(), 'exp', 'all'), brk = [], GG = goalsOf(D);
     if(D._ren != null && A.ren != null && Math.abs(D._ren - A.ren) >= 10) brk.push(`Renewal: you assume ${A.ren}%, the Hub measures ${D._ren}%.`);
     if(now > 0){ const a0 = sum(actM, 0, now - 1), p0 = sum(M.inc, 0, now - 1); if(p0 && a0 < p0 * .85) brk.push(`Money in so far is ${pct(a0 / p0 * 100)} of the plan for Sep–${MON[now - 1]}.`); }
-    const rows = [['Income goal for the year', inp('g.inc', (D.goal || {}).inc || '', 'e.g. 150000000'), 'Set with the board', '<span class="pj-tag x">Your figure</span>'],
-      ['Profit goal for the year', inp('g.prof', (D.goal || {}).prof || '', 'e.g. 40000000'), 'Set with the board', '<span class="pj-tag x">Your figure</span>'],
-      ...PG.map(p => [`Income goal · ${p.n}`, ed ? `<input class="pj-in w" data-pjg="${p.id}" value="${+(D.goals || {})[p.id] || ''}" placeholder="${mk(GG[p.id].v)}" inputmode="decimal">` : mk(GG[p.id].v), GG[p.id].own ? 'Your figure' : 'Blank = its share of the year’s goal, by the mix in Close the gap', GG[p.id].own ? '<span class="pj-tag x">Your figure</span>' : '<span class="pj-tag g">From the mix</span>']),
+    const rows = [['Income goal for the year', inp('g.inc', (D.goal || {}).inc || '', 'e.g. 150,000,000'), 'Set with the board', '<span class="pj-tag x">Your figure</span>'],
+      ['Profit goal for the year', inp('g.prof', (D.goal || {}).prof || '', 'e.g. 40,000,000'), 'Set with the board', '<span class="pj-tag x">Your figure</span>'],
+      ...PG.map(p => [`Income goal · ${p.n}`, ed ? `<input class="pj-in w" data-pjg="${p.id}" value="${th(+(D.goals || {})[p.id] || '')}" placeholder="${th(Math.round(GG[p.id].v))}" inputmode="decimal">` : th(Math.round(GG[p.id].v)), GG[p.id].own ? 'Your figure' : 'Blank = its share of the year’s goal, by the mix in Close the gap', GG[p.id].own ? '<span class="pj-tag x">Your figure</span>' : '<span class="pj-tag g">From the mix</span>']),
       ['Renewal', inp('ren', A.ren, D._ren != null ? D._ren + ' (Hub)' : '76'), D._ren != null ? `Hub: ${D._ren}% of ${D._renN} periods that ended in 12 months` : 'No periods ended yet', conf(D._ren, D._renN, A.ren != null)],
       ['Quote → invoice', inp('conv', A.conv, D._conv != null ? D._conv + ' (Hub)' : '45'), D._conv != null ? `Hub: ${D._conv}% of ${D._convN} quotes` : 'No quotes yet', conf(D._conv, D._convN, A.conv != null)],
       ['Cost per new student (MWK)', inp('cpn', A.cpn), 'Marketing return', '<span class="pj-tag a">Low data</span>'],
@@ -305,7 +307,7 @@ window.PROJ = (function(){
       ['Hours a tutor teaches a month', inp('hpt', A.hpt), 'Your figure', '<span class="pj-tag x">Your figure</span>'],
       ['Rooms', inp('rooms', A.rooms), 'Your figure', '<span class="pj-tag x">Your figure</span>'],
       ['Other costs a month (MWK)', inp('other', A.other), 'Rent, salaries, running costs', '<span class="pj-tag x">Your figure</span>'],
-      ['Tutor pay a session (MWK)', Object.entries(rates()).map(([k, v]) => `${({inp: 'in person', onl: 'online', ginp: 'group', gonl: 'group online'})[k]} ${mk(v)}`).join(' · '), 'Settings › Tutor pay', '<span class="pj-tag g">Holding</span>']];
+      ['Tutor pay a session (MWK)', Object.entries(rates()).map(([k, v]) => `${({inp: 'in person', onl: 'online', ginp: 'group', gonl: 'group online'})[k]} ${th(v)}`).join(' · '), 'Settings › Tutor pay', '<span class="pj-tag g">Holding</span>']];
     return head('ass') + (brk.length ? brk.map(b => `<div class="pj-warn">${e(b)}</div>`).join('') : '') + `<div class="pj-k" style="margin-top:8px"><div class="pj-scroll"><table class="pj-t"><tr><th>Assumption</th><th>Value</th><th style="text-align:left">Source</th><th>Confidence</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td style="text-align:left;white-space:normal">${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table></div>
       <p class="note">Blank = use the Hub’s figure, or for a programme’s goal, its share of what the year’s goal leaves. Changing one changes the forecast; the agreed plan changes only when you agree a new version. Year groups moving up in September and Year 11 and 13 leaving in June are not modelled yet: adjust those bricks by hand.</p></div>
       ${vers().length ? `<div class="h2">Agreed versions</div><div class="card">${vers().slice().reverse().map(v => `<div class="it"><span class="t"><b>Version ${v.v}</b><small>${new Date(v.at).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'})} · ${e(v.by)} · goal MWK ${mk((v.snap.goal || {}).inc)}</small></span></div>`).join('')}</div>` : ''}`; }
@@ -317,6 +319,9 @@ window.PROJ = (function(){
   /* path: prog|grp  or  prog|row|year (-1 = level)|mode|field */
   const setPath = (o, path, v) => { const k = path.split('|'), P = o.P[k[0]]; if(k[1] === 'grp'){ P.grp = v; return; } const r = P.rows[+k[1]], t = +k[2] >= 0 ? r.yrs[+k[2]] : r; t[k[3]] = t[k[3]] || {st: 0, sb: 1, sw: 1, fee: 0}; t[k[3]][k[4]] = v; };
   const changed = () => { dirty = true; };
+  /* commas appear as you type in the Assumptions boxes; the caret stays put */
+  document.addEventListener('input', ev => { const t = ev.target, d = t.dataset || {}; if(!d.pja && !d.pjg) return; const v = t.value, at = t.selectionStart, before = v.slice(0, at).replace(/[^\d.]/g, '').length;
+    const raw = v.replace(/[^\d.]/g, ''), f = th(raw); if(f === v) return; t.value = f; let n = 0, k = 0; while(k < f.length && n < before){ if(/[\d.]/.test(f[k])) n++; k++; } try{ t.setSelectionRange(k, k); }catch(e2){} });
   document.addEventListener('change', ev => { const t = ev.target, d = t.dataset || {}; if(!d.pjf && !d.pja && !d.pjmix && !d.pjg) return; const D = draft(), v = t.value.trim() === '' ? null : +t.value.replace(/[^\d.-]/g, '');
     if(d.pjf){ setPath(D, d.pjf, v == null ? 0 : v); } else if(d.pjmix){ D.mix[d.pjmix] = v || 0; } else if(d.pjg){ D.goals = D.goals || {}; if(v) D.goals[d.pjg] = v; else delete D.goals[d.pjg]; } else if(d.pja === 'g.inc' || d.pja === 'g.prof'){ D.goal = Object.assign({}, D.goal, {[d.pja.slice(2)]: v || 0}); } else D.A[d.pja] = v;
     changed(); re(); });
