@@ -4,7 +4,7 @@
 import { fail, getPeople, json, store } from "./core.mjs";
 import { nk } from "./data.mjs";
 import { addrMap } from "./people.mjs";
-async function lib() { await import("../../../site/tcoord.js"); await import("../../../site/ask.js"); return globalThis.ASK; }
+async function lib() { await import("../../../site/jobs.js"); await import("../../../site/tcoord.js"); await import("../../../site/ask.js"); return globalThis.ASK; }
 export async function askGet(req, me) {
   if (!me) return fail("Sign in first.", 401);
   const A = await lib(), SO = store();

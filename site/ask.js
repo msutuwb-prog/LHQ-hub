@@ -16,7 +16,7 @@
     {id: 'a4', q: 'A problem with a tutor', aud: 'fam', who: 'job:cmp'},
     {id: 'a5', q: 'Content, guides, ARS and SRA sheets', aud: 'staff', who: 'content'},
     {id: 'a6', q: 'Pay and payslips', aud: 'staff', who: 'acct'},
-    {id: 'a7', q: 'Printing and supplies', aud: 'staff', who: 'admin'},
+    {id: 'a7', q: 'Printing and supplies', aud: 'staff', who: 'job:print'},
     {id: 'a8', q: 'Enquiries, partners and schools', aud: 'staff', who: 'bdo'},
     {id: 'a9', q: 'Anything else', aud: 'all', who: 'admin'}];
   const list = set => { const L = (set || {}).ask; return Array.isArray(L) && L.length ? L : DEF; };
@@ -28,12 +28,16 @@
     return f ? P.find(f) || null : null; }
   /* resolve one question: the role, through Who does what for jobs, then down the fall-back line until someone holds it */
   function resolve(x, ctx){ let role = x.who;
-    if(/^job:/.test(role)){ const job = role.slice(4), T = G.TCD, hasTC = !!holder(ctx.people, 'tc'); role = T ? T.owner(ctx.set, job, hasTC) : 'admin'; if(role === 'tc' && !hasTC) role = 'admin'; }
+    if(/^job:/.test(role)){ const job = role.slice(4), T = G.TCD, X = G.JOBX, hasTC = !!holder(ctx.people, 'tc'), tcJob = T && T.JOBS.some(j => j[0] === job);
+      /* a job given to someone (Who does what, Mockup 70) goes to them; a job outside the Coordinator's goes to its role */
+      const a = X ? X.held(ctx.set, job, new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10)) : null, gp = a && (ctx.people || []).find(p => p && p.id === a.to && p.active !== false);
+      if(gp){ const away = (ctx.away || {})[gp.id], cv = away && away.on ? holder(ctx.people, 'director') : null; return {person: gp, role: 'job', cover: cv && cv.id !== gp.id ? cv : null}; }
+      role = !tcJob && X ? ({tc: 'tc', content: 'content', bdo: 'bdo', lsc: 'lsc', acct: 'acct'})[(X.LIST.find(j => j[0] === job) || [])[2]] || 'admin' : T ? T.owner(Object.assign({}, ctx.set, {jobs: {}}), job, hasTC) : 'admin'; if(role === 'tc' && !hasTC) role = 'admin'; }
     let p = null, r = role; for(let i = 0; i < 6 && r; i++){ p = holder(ctx.people, r); if(p) break; r = FALL[r]; }
     if(!p) return null;
     const away = (ctx.away || {})[p.id], cover = away && away.on ? holder(ctx.people, 'director') : null;
     return {person: p, role: r, cover: cover && cover.id !== p.id ? cover : null}; }
-  const ROLEL = {acct: 'Accountant', tc: 'Tuition Coordinator', lsc: 'L&S Coordinator', content: 'Content Coordinator', bdo: 'BDO', admin: 'Admin', director: 'Director'};
+  const ROLEL = {job: 'Covering', acct: 'Accountant', tc: 'Tuition Coordinator', lsc: 'L&S Coordinator', content: 'Content Coordinator', bdo: 'BDO', admin: 'Admin', director: 'Director'};
   /* what someone sees: their audience's questions with names (families: title and surname) and contacts (staff only) */
   function forMe(me, ctx){ const fam = ['student', 'parent'].includes((me || {}).role), aud = fam ? 'fam' : 'staff';
     return list(ctx.set).filter(x => x && x.q && (x.aud === 'all' || x.aud === aud)).map(x => { const R = resolve(x, ctx); if(!R) return null;
