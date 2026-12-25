@@ -184,6 +184,32 @@ window.FAM = (function(){
   }
 
   /* ---------- pages ---------- */
+  /* ---------- the enrolment pack (Mockup 65b frame 6): once the plan is approved, one page for the family ---------- */
+  const PKN = {learn: 'Learn', again: 'Learn again', rev: 'Revise'};
+  function startLines(k){ const P = k.pack; if(!P) return []; const t = T(), tent = !P.firstDone, ack = window.HELPUI ? ((HELPUI.state() || {}).me || {}).ack : null;
+    const q = (k.pay || []).filter(d => d.type === 'quote' || d.type === 'invoice').sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0], nx = window.FDOC && FDOC.nextPay ? FDOC.nextPay([k]) : null;
+    const tut = [...new Set(P.subs.map(y => y.tutor).filter(Boolean))];
+    return [
+      ['wp', 'Workplan', `${P.subs.map(y => sub(y.sub)).join(' and ')}${tent ? ' · tentative' : ''}`, P.subs.some(y => y.wk.length)],
+      ['tt', 'Timetable', `${P.subs.map(y => `${sub(y.sub)} ${y.n} a week${y.tt ? ' · ' + y.tt : ''}`).join(' · ')}${tent ? ' · tentative' : ''}`, !!P.start],
+      ['pay', 'Quote and payment dates', q ? `${q.number}${nx && nx.first && nx.first.due ? ' · next payment ' + day(nx.first.due) : ''}` : 'On its way from LHQ', !!q, isParent() ? '#me/payments' : ''],
+      ['tg', 'Target grades', P.subs.map(y => `${sub(y.sub)} ${y.target || '–'}${y.before ? ' (before LHQ ' + (y.before.grade || (y.before.pct != null ? y.before.pct + '%' : '–')) + ')' : ''}`).join(' · '), P.subs.some(y => y.target)],
+      ['part', 'Start kit and Your part', ack ? 'Accepted ' + day(new Date(ack.at).toISOString().slice(0, 10)) : 'At the first Learn & Study session', !!ack, '#welcome'],
+      ['ls', 'Learn & Study intro', '2 sessions with the L&S Coordinator in the first two weeks', P.firstDone],
+      ['tut', 'Your tutors', P.subs.map(y => `${y.tutor ? firstN(y.tutor) : 'to be named'} (${sub(y.sub)})`).join(' · '), !!tut.length],
+      ['chk', 'Checks', P.start ? `First week ${day(P.firstDue)}${P.firstDone ? ' ✓' : ''} · 4-week review ${day(P.revDue)}${P.revDone ? ' ✓' : ''}` : 'Dates follow the first session', P.revDone],
+      ['rep', 'Reports', 'Monthly, then a call from the tutor', true],
+      ['ask', 'Who to ask', 'LHQ, by message or phone', true, '#ask']]; }
+  function startCard(k){ const L = startLines(k); if(!L.length) return ''; const n = L.filter(x => x[3]).length;
+    return `<a class="card it" href="#me/start" style="border-color:var(--gold)"><span class="f-mk am">${n}</span><span class="t"><b>${esc(firstN(k.name))}’s start at LHQ</b><small>${n} of ${L.length} ready · workplan, timetable, payments, checks</small></span><span class="chev">›</span></a>`; }
+  function startPage(open){ const k = kid(); if(!k) return emptyNoKids(); const P = k.pack;
+    if(!P) return kidChips() + `${crumb('#me', 'Home')}<p class="empty">Nothing here yet: LHQ sends this once the plan is approved.</p>`;
+    if(open === 'wp') return kidChips() + crumb('#me/start', 'Start') + `<div class="ph"><div class="tt"><h1>Workplan</h1><p>${P.firstDone ? 'Agreed' : 'Tentative until the first-week check'} · topics in syllabus order</p></div></div>`
+      + P.subs.map(y => `<div class="h2">${esc(sub(y.sub))} · ${y.n} a week</div><div class="card">${y.wk.length ? y.wk.map(w => `<div class="it"><span class="t"><b>Week ${w.w}</b><small>${w.items.map(i => `${esc(i.t)} · ${PKN[i.k] || ''} ${i.n}`).join(' · ')}</small></span></div>`).join('') : '<p class="empty">The tutor is finishing it.</p>'}</div>`).join('');
+    const L = startLines(k);
+    return kidChips() + crumb('#me', 'Home') + `<div class="ph"><div class="tt"><h1>Welcome to LHQ</h1><p>${esc(firstN(k.name))}’s start${P.prog ? ' · ' + esc(P.prog) : ''}</p></div></div>
+      <div class="card">${L.map(([id, t1, s1, ok, href]) => { const h = href || (id === 'wp' ? '#me/start/wp' : id === 'tt' ? '#me/calendar' : ''); return `${h ? `<a class="it" href="${h}">` : '<div class="it">'}<span class="f-mk ${ok ? 'ok' : 'am'}" aria-label="${ok ? 'Done' : 'To come'}">${ok ? '✓' : '○'}</span><span class="t"><b>${esc(t1)}</b><small>${esc(s1)}</small></span>${h ? '<span class="chev">›</span></a>' : '</div>'}`; }).join('')}</div>
+      <p class="note">Ticks fill in as each part is done.</p>`; }
   function home(){
     const k = kid(); if(!k) return emptyNoKids();
     const t = T(), today = k.week.filter(s => s.date === t), sraIn = k.sras.filter(x => x.due === t || x.status === 'late');
@@ -193,7 +219,7 @@ window.FAM = (function(){
     if(window.FUP) FUP.famL(k).filter(f => !f.a && !(f.act === 'take' && f.th) && (f.by === t || f.by === HD.addDays(t, 1) || f.by < t)).forEach(f => need.push(`<button type="button" class="it" data-ffu="${esc(f.id)}"><span class="f-mk ${f.by < t ? 'rd' : 'am'}">!</span><span class="t"><b>${f.lab || ({retest: 'Retest', reteach: 'Reteach', take: 'Reviews at home', recall: 'Recall practice', qs: 'Practice questions', extra: 'Extra review'})[f.act] || 'Practice'} ${f.by === t ? 'today' : f.by < t ? 'was due ' + day(f.by) : 'tomorrow'}: ${esc(f.tk)}</b><small>${esc(sub(f.sub))}${f.foc ? ' · focus: ' + esc(f.foc) : ''}</small></span><span class="chev">›</span></button>`));
     const pay = isParent() ? owedLine() : '', stl = statusLine(k);
     return `<div class="ph"><div class="tt"><h1>Hi ${esc(window.PROF && !window.VIEWAS ? PROF.myName() : firstN(me().name))}</h1><p>${isParent() && kids().length === 1 ? esc(firstN(k.name)) + ' · ' : ''}${day(t)}</p></div>${isParent() ? '' : `<div class="acts"><button class="ib" type="button" data-ffeat aria-label="Your Hub">${ic('edit', 18)}</button></div>`}</div>${kidChips()}
-      ${stl}${window.FPGM ? FPGM.card(k, isParent() && kids().some(x => (x.pay || []).some(p => p.over && p.balance > 0.5))) : ''}${wsumCard(k)}${streakLine(k)}${window.TODAY ? TODAY.block({hub: need.map(h => { const tx = (/<b>([\s\S]*?)<\/b>/.exec(h) || [, ''])[1].replace(/<[^>]+>/g, ''); return {key: 'f' + k.key + '|' + tx, t: tx, html: h}; }), ready: true, scope: 'f' + k.key + '|', add: !isParent()}) : need.length ? `<div class="h2">Needs you <em>${need.length}</em></div><div class="card" style="border-left:3px solid var(--gold)">${need.join('')}</div>` : ''}${window.FTRK && !isTrk() ? FTRK.bysCard(k) : ''}${window.PROF && !isTrk() ? PROF.famTodo(k, isParent() ? 'parent' : 'student') : ''}
+      ${startCard(k)}${stl}${window.FPGM ? FPGM.card(k, isParent() && kids().some(x => (x.pay || []).some(p => p.over && p.balance > 0.5))) : ''}${wsumCard(k)}${streakLine(k)}${window.TODAY ? TODAY.block({hub: need.map(h => { const tx = (/<b>([\s\S]*?)<\/b>/.exec(h) || [, ''])[1].replace(/<[^>]+>/g, ''); return {key: 'f' + k.key + '|' + tx, t: tx, html: h}; }), ready: true, scope: 'f' + k.key + '|', add: !isParent()}) : need.length ? `<div class="h2">Needs you <em>${need.length}</em></div><div class="card" style="border-left:3px solid var(--gold)">${need.join('')}</div>` : ''}${window.FTRK && !isTrk() ? FTRK.bysCard(k) : ''}${window.PROF && !isTrk() ? PROF.famTodo(k, isParent() ? 'parent' : 'student') : ''}
       ${today.length ? `<div class="h2">Sessions today</div><div class="card">${today.map(sesTell).join('')}</div>` : ''}${window.LEARN && !window.VIEWAS ? LEARN.homeCard() : ''}${window.SX && has('cards') ? SX.homeCards(k) : ''}${!full() && !nAdded() ? moreAsk() : ''}
       ${k.changes.length ? `<div class="h2">Changes</div><div class="card">${k.changes.slice(0, 3).map(c => `<div class="it"><span class="f-mk bl">i</span><span class="t"><b>${esc(sub(c.sub))} → ${DAYN[c.to.day]} ${esc(c.to.s)}</b><small>was ${DAYN[c.from.day]} ${esc(c.from.s)}</small></span></div>`).join('')}</div>` : ''}
       ${window.FTRK ? FTRK.notes(k) : ''}${packCard(k, true)}<div class="h2">Sessions</div><div class="card">${k.subjects.map(sesRow).join('') || '<p class="empty">No tuition booked right now.</p>'}</div>${pay}`;
@@ -528,6 +554,7 @@ window.FAM = (function(){
       return (sub0 === 'how' ? '' : kidChips()) + (sub0 === 'how' ? FLSS.how(a) : sub0 === 'res' ? FLSS.resList(k, a) : sub0 === 'resreq' ? FLSS.resReq(k) : sub0 === 'rreq' ? FLSS.rreq(k, a) : FLSS.mysubs(k)); }
     if(window.FPGM && ['progs', 'prog', 'fit', 'consult', 'req', 'interest'].includes(sub0)){ const k = kid(); if(!k) return emptyNoKids(); const a = decodeURIComponent(a1 || '');
       return kidChips() + (sub0 === 'progs' ? FPGM.list(k) : sub0 === 'prog' ? FPGM.page(k, a) : sub0 === 'fit' ? FPGM.fit(k) : sub0 === 'consult' ? FPGM.consult(k) : sub0 === 'interest' ? FPGM.interest(k, a) : FPGM.req(k, a)); }
+    if(sub0 === 'start') return startPage(a1);
     if(sub0 === 'week-sum') return weekSum();
     if(sub0 === 'calendar') return !a1 || a1 === 'week' ? myWeek(route.args[2]) : calendar(a1);
     if(sub0 === 'needs' && window.FTRK){ const k = kid(); if(!k) return emptyNoKids(); return kidChips() + FTRK.bysPage(k); }

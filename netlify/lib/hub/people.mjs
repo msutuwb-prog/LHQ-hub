@@ -611,7 +611,25 @@ export async function familyGet(me) {
   const SET0 = (await store().get("kv/lhq_settings", { type: "json" })) || {}, SL = SET0.sraLate || null;
   await (await import("./pgm.mjs")).famProgs(fd, SET0).catch(e => console.error("programmes", e));   // LHQ Programmes (C3)
   await (await import("./res.mjs")).famRes(fd, SET0).catch(e => console.error("resources", e));      // resources, How it works, review types (Mockup 49)
+  if (await gOn("gsf", me).catch(() => false)) await famPack(fd, SO).catch(e => console.error("pack", e));   // the enrolment pack (Mockup 65b frame 6)
   return json(Object.assign({ me: pub(me), lhq: { phone: String(SET0.phone || SETTINGS_DEFAULT.phone), hours: SET0.openHours || null }, mine: (PR["p:" + nk(me.name)] || {}).me || {}, today: mwToday(), now: Date.now(), sraLate: SL, cal: { link: calPath(me.id, co.v), inc: Object.assign({}, CAL_DEF, co.inc || {}) } }, fd));
+}
+/* the enrolment pack (Mockup 65b frame 6): once the Coordinator approves the plan, one page for the family until six weeks after
+   the student settles in: the workplan and timetable (tentative until the first-week check), targets against Before LHQ, the tutors,
+   the first-week check and 4-week review dates. The quote, Your part and the rest come from what the family already has. */
+async function famPack(fd, SO) {
+  const IT = Object.values(((await SO.get("kv/lhq_intake", { type: "json" })) || {}).items || {}).filter(x => x && !x.del && x.plan && Array.isArray(x.plan.subs) && ["quote", "first", "review", "done"].includes(x.st));
+  if (!IT.length) return;
+  const RS = (await SO.get("kv/lhq_results", { type: "json" })) || {}, G = await (await import("./gs.mjs")).lib(), KK = (fd.kids || []).map(k => k.key);
+  const cards = (SO.docsFor ? await SO.docsFor(KK) : await readAll("doc/")).filter(d => d && !d.del && d.type === "card");
+  const add = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  (fd.kids || []).forEach(k => { const x = IT.filter(i => nk(i.student) === k.key).sort((a, b) => (b.apprAt || 0) - (a.apprAt || 0))[0];
+    if (!x || (x.st === "done" && x.doneAt && Date.now() - x.doneAt > 42 * 864e5)) return;
+    const c = cards.filter(d => nk(d.student) === k.key && (d.savedAt || 0) >= (x.apprAt || 0) - 864e5).sort((a, b) => String(b.periodStart || "").localeCompare(String(a.periodStart || "")))[0], start = c && c.periodStart || "";
+    const B = (RS[k.key] || {}).before || {};
+    k.pack = { st: x.st, prog: x.plan.prog || "", start, firstDue: start ? add(start, 7) : "", firstDone: !!x.firstAt, revDue: x.revDue || (start ? add(start, 28) : ""), revDone: x.st === "done",
+      subs: x.plan.subs.map(y => ({ sub: y.sub, tutor: y.tutor || "", n: +y.n || 0, len: +y.len || 60, tt: y.tt || "", target: y.target || "", before: B[y.sub] ? { grade: B[y.sub].grade || "", pct: B[y.sub].pct } : null,
+        wk: y.wp && Array.isArray(y.wp.rows) ? G.weeks(y.wp.rows, y.n).map(w => ({ w: w.w, items: w.items.map(i => ({ t: i.t, k: i.k, n: i.n })) })) : [] })) }; });
 }
 export async function familyPost(req, me) {
   if (!["student", "parent"].includes(me.role)) return fail("This part is for students and parents.", 403);
