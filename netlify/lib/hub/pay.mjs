@@ -12,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { fileURLToPath } from "node:url";
-import { SBX, can, dbMode, fail, getPeople, inSbx, isDirector, isPreview, json, login, newToken, pub, people, recover, rev, secret, setSite, setStoreOnDb, setup, staff, state, store, sync, testSite, testStore, usesDbStore, whichSite, whoIs } from "./core.mjs";
+import { SBX, can, loadJobs, dbMode, fail, getPeople, inSbx, isDirector, isPreview, json, login, newToken, pub, people, recover, rev, secret, setSite, setStoreOnDb, setup, staff, state, store, sync, testSite, testStore, usesDbStore, whichSite, whoIs } from "./core.mjs";
 import { bdaysGet, flagDone, idsOfStaff, peopleWhere, picPost, picsGet, profPost, pushRoute, pushSafe, pushTick, wishPost } from "./push.mjs";
 import { demo, fxPost, isTutor, managePeople, masterGet, renameAll, reset, restore, sbxPost, trash, writeKv } from "./data.mjs";
 import { NOT_ON, act, activityList, clashAction, decideMakeup, decideReq, familyGet, familyPost, gOn, gate, money, monthL, setConfirmer, stuView, ttPost } from "./people.mjs";
@@ -80,6 +80,7 @@ export async function handle(req, context) {
   /* the live Hub never runs without its Supabase database: a missing address would otherwise start an empty Hub elsewhere */
   if (!dbMode() && !testSite() && !isPreview() && !testStore) return fail("LHQ Hub isn't connected to its database: add DATABASE_URL (Supabase) in Netlify's environment variables.", 503);
   setStoreOnDb(await usesDbStore());
+  await loadJobs();
   const path = new URL(req.url).pathname.replace(/^\/api\/hub\/?/, "").replace(/\/$/, "");
   try {
     if (req.method === "GET" && path === "people") return await people(req);

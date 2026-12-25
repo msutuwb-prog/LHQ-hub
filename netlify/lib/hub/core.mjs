@@ -124,7 +124,17 @@ export const TRASH_DAYS = 30;
 export const SETTINGS_DEFAULT = { email: "learnhqes@gmail.com", phone: "265 992 525 250", bank: "National Bank of Malawi", accname: "LearnHQ Tutoring and Training",
   branch: "Gateway", accno: "1007401201", popphone: "0992 525 250", mobile: "0992 520 520", rate: "15000", validDays: "30", dueDays: "0", graceDays: "3" };
 export const isDirector = p => p && p.role === "director";
-export const can = (p, k) => isDirector(p) || (p && p.role === "admin" && (p.perms || []).includes(k));
+/* Any job to anyone (Mockup 70): a job given to a person in Settings › Who does what adds only the access it needs, while they
+   hold it (until its end date). The same table is in site/jobs.js. Never stored in the person's own access. */
+export const JOB_PERMS = { intake: ["tcoord"], mu: ["classes"], disp: ["classes"], tt: ["classes", "moveclass"], trep: ["tcoord"], hol: ["cards"], cmp: ["tcoord"], renew: ["tcoord"], mchg: ["classes"], print: ["content"], crev: ["content"], enq: ["bdo"], chk: ["lsc"], rcpt: ["receipts"] };
+const JC = { at: 0, jobs: {} };
+export async function loadJobs(force) { if (!force && Date.now() - JC.at < 10000) return; try { JC.jobs = (((await store().get("kv/lhq_settings", { type: "json" })) || {}).jobs) || {}; } catch { } JC.at = Date.now(); }
+export const dropJobs = () => { JC.at = 0; };
+export const setJobs = j => { JC.jobs = j || {}; JC.at = Date.now(); };   // tests
+const todayMW = () => new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);   // Lilongwe
+export const jobsOf = (pid, jobs) => { const J = jobs || JC.jobs, t = todayMW(); return Object.keys(J).filter(k => JOB_PERMS[k] && J[k] && J[k].to === pid && !(J[k].until && J[k].until < t)); };
+export const jobPerms = (p, jobs) => !p || p.role !== "admin" ? [] : [...new Set(jobsOf(p.id, jobs).flatMap(k => JOB_PERMS[k]))];
+export const can = (p, k) => isDirector(p) || (p && p.role === "admin" && ((p.perms || []).includes(k) || jobPerms(p).includes(k)));
 export const staff = p => p && (p.role === "director" || p.role === "admin");
 /* people saved before roles existed: the first admin becomes the Director, other admins get the admin defaults */
 export function migrate(list) {
@@ -162,7 +172,7 @@ export function unsign(token) {
 }
 export const hashPin = (pin, salt) => crypto.scryptSync(String(pin), salt, 32).toString("hex");
 export const pinOk = pin => /^\d{4,6}$/.test(String(pin || ""));
-export const pub = p => Object.assign({ id: p.id, name: p.name, role: p.role, admin: staff(p), tutor: !!p.tutor, perms: isDirector(p) ? PERMS.slice() : (p.perms || []), active: p.active !== false, home: p.home || null, cards: p.cards || {}, view: p.view === "full" ? "full" : "lean", feat: p.feat && typeof p.feat === "object" ? p.feat : {}, nav: Array.isArray(p.nav) ? p.nav : null, seen: p.seen || 0 },
+export const pub = p => Object.assign({ id: p.id, name: p.name, role: p.role, admin: staff(p), tutor: !!p.tutor, perms: isDirector(p) ? PERMS.slice() : [...new Set((p.perms || []).concat(jobPerms(p)))], jperm: isDirector(p) ? [] : jobPerms(p).filter(k => !(p.perms || []).includes(k)), jobs: jobsOf(p.id), active: p.active !== false, home: p.home || null, cards: p.cards || {}, view: p.view === "full" ? "full" : "lean", feat: p.feat && typeof p.feat === "object" ? p.feat : {}, nav: Array.isArray(p.nav) ? p.nav : null, seen: p.seen || 0 },
   p.auth === "password" ? { auth: "password", username: p.username, email: p.email, status: p.status, hasPw: p.hasPw, locked: !!p.locked, codeUntil: p.codeUntil || null, children: p.children || undefined } : { auth: "pin" });
 
 export async function getPeople() {
@@ -332,7 +342,7 @@ export async function checkSync(me, upserts, deletes, kv) {
   if (deletes.length && !can(me, "delete")) return "You don't have permission to delete documents.";
   for (const [k, v] of kv) {
     const old = (await s.get("kv/" + k, { type: "json" })) || {};
-    if (k === "lhq_settings") {
+    if (k === "lhq_settings") { dropJobs();
       const ch = changedKeys(Object.assign({}, SETTINGS_DEFAULT, old), Object.assign({}, SETTINGS_DEFAULT, v));
       if (ch.some(f => !LIST_FIELDS.includes(f) && f !== "tutorInfo" && !(f === "tt" && can(me, "tutors")))) return "Only the Director can change bank, contact and payment details.";
       if (ch.includes("tutorInfo") && !(can(me, "tutors") || can(me, "msgs"))) return "You don't have permission to change tutors' contacts.";

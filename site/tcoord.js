@@ -21,7 +21,8 @@
     : ['rprep', 'rguide', 'rweek', 'rnote', 'rmiss', 'flag', 'slip', 'late2', 'pkout'].includes(x.g) ? 'trep' : x.g === 'hol' ? 'hol' : x.g === 'tcint' ? 'intake' : x.g === 'tccmp' ? 'cmp' : x.g === 'tcrev' ? 'renew' : x.g === 'mchg' ? 'mchg' : x.g === 'mask' ? 'intake' : null;
   /* no Tuition Coordinator yet: the Director covers the role (Mockup 64, 17 Dec), so the jobs keep their Who does what owner as if one existed */
   const ADMIN_KEEPS = ['mu', 'tt'];   // 18 Dec: make-ups and timetable changes stay with Admin while the Director covers the role
-  const owner = (set, job, hasTC, cover) => { const w = ((set || {}).who || {})[job]; return hasTC ? (w || 'tc') : cover ? (w || (ADMIN_KEEPS.includes(job) ? 'admin' : 'tc')) : 'admin'; };
+  const owner = (set, job, hasTC, cover) => { const X = G.JOBX, t = G.HD && G.HD.today ? G.HD.today() : new Date().toISOString().slice(0, 10), a = X ? X.held(set, job, t) : null; if(a) return 'p:' + a.to;   // given to a person (Mockup 70)
+    const w = ((set || {}).who || {})[job]; return hasTC ? (w || 'tc') : cover ? (w || (ADMIN_KEEPS.includes(job) ? 'admin' : 'tc')) : 'admin'; };
   const STAGES = [['ready', 'Ready to enrol', 'BDO or admin'], ['place', 'Placement', 'tutor · within 3 days'], ['approve', 'Plan to approve', 'Coordinator'], ['quote', 'Quote and payment', 'admin'], ['first', 'First-week check', 'Coordinator · after week 1'], ['review', '4-week review', 'Coordinator']];
   /* who acts on a student-subject: falling marks while keeping the Learn & Study system → teaching; not keeping it → L&S */
   function tag(x){ const ch = x.ch, keep = x.keep;
@@ -49,6 +50,7 @@ if(typeof window !== 'undefined') window.TC = (function(){
   const copied = () => (SET().who || {}).copy !== false;
   /* is this job mine? The Director sees what's theirs, and everything while "Keep me copied" is on */
   function mine(job){ const o = ownerOf(job), r = ME().role;
+    if(o.slice(0, 2) === 'p:') return o === 'p:' + ME().id || (r === 'director' && copied());
     if(r === 'director') return o === 'director' || copied() || o === 'admin' || (o === 'tc' && covTC());
     if(isTC()) return o === 'tc';
     return o === 'admin'; }
@@ -402,10 +404,51 @@ if(typeof window !== 'undefined') window.TC = (function(){
     /* the roles and who holds them (Mockup 64): nobody yet = the Director covers it */
     const roles = CV ? `<div class="h2">Roles</div><div class="card">${CV.ROLES.map(r => { const H = CV.holders(r.k); return `<a class="it" href="#set/people">${CV.tag(r.k)}<span class="t"><b>${e(r.n)}</b><small>${H.length ? e(H.map(p => p.name).join(', ')) : e(first(ME().name)) + ' (covering)'}</small></span><span class="chev">›</span></a>`; }).join('')}</div>
       <p class="sec-p">Give someone a role in People &amp; access: that role's lines leave your Today list and bell and go to them. With Keep me copied on you still see them, for info.</p>` : '';
-    return `<h2 class="sec-h">Who does what</h2><p class="sec-p">Move a job and everything with it moves: the right to act, notifications, Needs attention, Today and Team duties.</p>
+    const X = window.JOBX, t = t0(), J = SET().jobs || {}, ppl = (HD.people() || []).filter(p => p && p.active !== false && (p.role === 'admin' || p.role === 'director'));
+    const byId = id => ppl.find(p => p.id === id) || (HD.people() || []).find(p => p.id === id), tom = HD.addDays(t, 1);
+    /* who holds a job now: a person it was given to, else its role (or you, covering it) */
+    const holder = k => { const a = X.held(SET(), k, t); if(a){ const p = byId(a.to); return {p, a, txt: p ? p.name : 'Someone no longer here'}; }
+      const tcj = D().JOBS.find(x => x[0] === k); if(tcj){ const o = D().owner(SET(), k, hasTC(), covTC()); return {role: o, txt: o === 'tc' && !hasTC() ? `${first(ME().name)} (covering TC)` : D().WHO[o]}; }
+      const rk = (X.LIST.find(x => x[0] === k) || [])[2], pk = X.ROLE_PERM[rk], H = (HD.people() || []).filter(p => p && p.active !== false && p.role === 'admin' && (p.perms || []).includes(pk) && !(p.jperm || []).includes(pk));
+      return {role: rk, txt: H.length ? H.map(p => p.name).join(', ') : `${first(ME().name)} (covering ${X.ROLE_N[rk]})`}; };
+    const ending = X.LIST.filter(([k]) => { const a = X.held(SET(), k, t); return a && a.until && a.until <= tom; });
+    const load = {}; X.LIST.forEach(([k]) => { const h = holder(k); (h.p ? [h.p.name] : h.role === 'admin' ? ['Admin (the role)'] : h.role === 'director' ? [ME().name] : String(h.txt).replace(/ \(covering.*\)$/, '').split(', ')).forEach(n => { load[n] = (load[n] || 0) + 1; }); });
+    return `<h2 class="sec-h">Who does what</h2><p class="sec-p">Any job can go to anyone on staff, for good or until a date. Everything moves with it: the right to act, notifications, Needs attention, Today and Team duties.</p>
+      ${ending.map(([k, l]) => { const a = J[k], p = byId(a.to); return `<div class="card pad" style="border-color:var(--gold)"><b>${e(l)} goes back ${a.until === t ? 'tonight' : 'tomorrow'}</b><p class="sp" style="margin:4px 0 8px">${e(p ? p.name : '')} has covered since ${nice(new Date(a.at || Date.now()).toISOString().slice(0, 10))}</p><div class="acts" style="gap:8px"><button class="btn sm" data-jobgive="${k}">Extend</button><button class="btn sm" data-jobend="${k}">Let it end</button></div></div>`; }).join('')}
       ${roles}<div class="h2">Jobs</div>
-      <div class="card">${D().JOBS.map(([k, l, opts]) => { const cur = D().owner(SET(), k, hasTC(), covTC()); return `<div class="it" style="flex-wrap:wrap;gap:8px"><span class="t" style="flex:1 1 220px"><b style="white-space:normal">${l}</b></span><div class="chips" style="margin:0">${opts.map(o => `<button type="button" class="chip${cur === o ? ' on' : ''}" data-who="${k}|${o}"${tc ? '' : ' disabled'}>${o === 'tc' && !hasTC() ? 'TC (you)' : D().WHO[o]}</button>`).join('')}</div></div>`; }).join('')}
-        <div class="it"><span class="t"><b>Keep me copied</b><small>When someone holds a role, you still see its items, for info</small></span><button type="button" class="lp-sw${w.copy !== false ? ' on' : ''}" data-whocopy role="switch" aria-checked="${w.copy !== false}" aria-label="Keep me copied"></button></div></div>`; }
+      <div class="card">${X.LIST.map(([k, l]) => { const h = holder(k), a = h.a; return `<button type="button" class="it" data-jobgive="${k}" style="width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;flex-wrap:wrap;gap:8px"><span class="t" style="flex:1 1 200px"><b style="white-space:normal">${e(l)}${a && a.until ? ` <span class="tag" style="background:var(--am-bg);color:var(--am)">until ${nice(a.until)}</span>` : ''}</b><small>${e(h.txt)}${a && !a.until ? ' · for good' : ''}</small></span><span class="chev">›</span></button>`; }).join('')}
+        <div class="it"><span class="t"><b>Keep me copied</b><small>When someone holds a job, you still see its items, for info</small></span><button type="button" class="lp-sw${w.copy !== false ? ' on' : ''}" data-whocopy role="switch" aria-checked="${w.copy !== false}" aria-label="Keep me copied"></button></div></div>
+      <div class="h2">Director only</div><div class="card">${X.DIR_ONLY.map(x => `<div class="it"><span class="t"><b>${e(x)}</b><small>Can’t be handed on</small></span></div>`).join('')}</div>
+      <div class="h2">Who holds how many jobs</div><div class="card">${Object.entries(load).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<div class="it"><span class="t"><b>${e(n)}</b></span><b>${c}</b></div>`).join('')}</div>`; }
+  /* give a job (Mockup 70 frames 2 and 3): to a role or a person, for good or until a date; what it adds; locked pairs */
+  const GV = {};
+  function giveSheet(k){ const X = window.JOBX, J = SET().jobs || {}, a = J[k] || {}, tcj = D().JOBS.find(x => x[0] === k), name = X.NAME[k];
+    const ppl = (HD.people() || []).filter(p => p && p.active !== false && (p.role === 'admin' || p.role === 'director')).sort((x, y) => x.name.localeCompare(y.name));
+    if(GV.k !== k){ GV.k = k; GV.to = a.to && X.held(SET(), k, t0()) ? 'p:' + a.to : ''; GV.till = a.until ? 'date' : 'good'; GV.until = a.until || HD.addDays(t0(), 7); GV.note = a.note || ''; }
+    const roleOpts = tcj ? tcj[2].map(o => [o, o === 'tc' && !hasTC() ? 'Tuition Coordinator (you, covering)' : D().WHO[o]]) : [['', 'Its role: ' + X.ROLE_N[(X.LIST.find(x => x[0] === k) || [])[2]]]];
+    const cur = GV.to || (tcj ? D().owner(Object.assign({}, SET(), {jobs: {}}), k, hasTC(), covTC()) : '');
+    const p = cur.slice(0, 2) === 'p:' ? ppl.find(x => x.id === cur.slice(2)) : null, why = p ? X.lockWhy(k, p) : null;
+    const base = p ? (p.perms || []).filter(x => !(p.jperm || []).includes(x)) : [], adds = p && p.role !== 'director' ? X.PERM_OF[k].filter(x => !base.includes(x)) : [];
+    const plab = x => { const L = typeof PERMS !== 'undefined' ? PERMS.flatMap(g => g[1]) : []; const f = L.find(y => y[0] === x); return f ? f[1] : x; };
+    const cards = p && window.CARDUI && p.role !== 'director' ? CARDUI.setsFor(Object.assign({}, p, {perms: base.concat(adds)})).filter(x => !CARDUI.setsFor(Object.assign({}, p, {perms: base})).includes(x)) : [];
+    const cn = x => ((window.CARDSETS && CARDSETS.SETS[x]) || {}).name || x;
+    openSheet(`<div class="hx"><h3>${e(name)}</h3><button class="ib" data-close>✕</button></div>
+      <label class="f"><span>Give to</span><select class="in" id="jbTo"><optgroup label="Its role">${roleOpts.map(([v, l]) => `<option value="${v}"${!p && cur === v ? ' selected' : ''}>${e(l)}</option>`).join('')}</optgroup><optgroup label="Someone on staff">${ppl.map(x => `<option value="p:${x.id}"${p && p.id === x.id ? ' selected' : ''}>${e(x.name)}${x.role === 'director' ? ' (you)' : ''}</option>`).join('')}</optgroup></select></label>
+      ${p ? `<div class="chips" style="margin:6px 0 10px"><button type="button" class="chip${GV.till === 'good' ? ' on' : ''}" data-jbtill="good">For good</button><button type="button" class="chip${GV.till === 'date' ? ' on' : ''}" data-jbtill="date">Until a date</button></div>
+        ${GV.till === 'date' ? `<label class="f"><span>Until</span><input class="in" type="date" id="jbUntil" value="${GV.until}" min="${t0()}"></label>` : ''}
+        ${why ? `<div class="card pad" style="border-color:var(--rd);color:var(--rd);font-weight:700">${e(why)}</div>` : `<div class="card pad"><div class="cap">This adds to ${e(first(p.name))}’s account</div><p class="sp" style="margin:4px 0 0">${adds.length ? adds.map(x => e(plab(x))).join(' · ') : 'Nothing new: they have this access already.'}</p>${adds.length ? `<p class="note" style="margin:6px 0 0">${GV.till === 'date' ? 'Taken away again on ' + nice(GV.until) + ', unless they have it already.' : 'Taken away again when the job comes back.'} Money pages follow ${e(first(p.name))}’s role, not this job${k === 'rcpt' ? ', except recording payments itself' : ''}.</p>` : ''}</div>
+        ${cards.length ? `<div class="card pad"><div class="cap">Their Learning</div><p class="sp" style="margin:4px 0 0">The ${cards.map(x => e(cn(x))).join(', ')} cards are added.</p></div>` : ''}
+        <label class="f"><span>Note for ${e(first(p.name))} (optional)</span><textarea class="in" id="jbNote" rows="2" placeholder="What to pick up first">${e(GV.note)}</textarea></label>`}` : ''}
+      <div class="acts" style="gap:8px">${p && why ? '' : `<button class="btn n full" data-jbsave="${k}">${p ? 'Give the job' : 'Save'}</button>`}</div>`);
+    const sh = document.getElementById('sheet');
+    sh.querySelector('#jbTo').onchange = ev => { GV.to = ev.target.value; take(); giveSheet(k); };
+    sh.querySelectorAll('[data-jbtill]').forEach(b => b.onclick = () => { take(); GV.till = b.dataset.jbtill; giveSheet(k); });
+    function take(){ const u = sh.querySelector('#jbUntil'), n = sh.querySelector('#jbNote'); if(u) GV.until = u.value; if(n) GV.note = n.value; }
+    const sv = sh.querySelector('[data-jbsave]'); if(sv) sv.onclick = () => { take(); const v = sh.querySelector('#jbTo').value, J2 = Object.assign({}, SET().jobs || {});
+      if(v.slice(0, 2) === 'p:'){ if(GV.till === 'date' && !(GV.until && GV.until >= t0())) return toast('Choose an end date from today.');
+        J2[k] = {to: v.slice(2), until: GV.till === 'date' ? GV.until : '', note: GV.note.trim(), by: ME().name, at: Date.now()}; saveSettings({jobs: J2}); toast(`${X.NAME[k]} · ${first((ppl.find(x => x.id === v.slice(2)) || {}).name)}${GV.till === 'date' ? ' until ' + nice(GV.until) : ''}`); }
+      else { delete J2[k]; const patch = {jobs: J2}; if(tcj && v){ const w2 = Object.assign({}, SET().who || {}); w2[k] = v; patch.who = w2; } saveSettings(patch); toast(`${X.NAME[k]} · back with its role`); }
+      GV.k = null; closeSheet(); re(); }; }
   function critPage(){ if(ME().role !== 'director') return '<p class="empty">Director only.</p>'; const C = crit();
     return `<h2 class="sec-h">Observations</h2><p class="sec-p">What you and the Tuition Coordinator score, 1 to 5, when sitting in on a session. Match your printed form. Old observations keep their scores.</p>
       <div class="card">${C.map((c, i) => `<div class="it"><input class="in" data-crit="${i}" value="${e(c)}" style="flex:1"><button class="ib" data-critdel="${i}" aria-label="Remove">✕</button></div>`).join('')}</div>
@@ -413,7 +456,7 @@ if(typeof window !== 'undefined') window.TC = (function(){
   const saveCrit = L => { const k = Object.assign({}, SET().kpi || {}); k.crit = L; saveSettings({kpi: k}); re(); };
 
   /* ---------- clicks ---------- */
-  document.addEventListener('click', ev => { if(window.VIEWAS) return; const t = ev.target.closest('[data-tcadd],[data-tcask],[data-tcok],[data-tcback],[data-tcfirst],[data-tcsettle],[data-tcdel],[data-tcby],[data-tcf],[data-tcrow],[data-tcres],[data-tcobs],[data-tcbook],[data-cmh],[data-cmsend],[data-cmclose],[data-tcnewc],[data-rv],[data-rvsend],[data-pfadd],[data-pfp],[data-pfsend],[data-wp],[data-gsl],[data-gsx],[data-gscopy],[data-gsdoc],[data-who],[data-whocopy],[data-crit],[data-critdel],[data-critadd],[data-critsave],[data-critreset],#fcGo'); if(!t) return; const x = t.dataset;
+  document.addEventListener('click', ev => { if(window.VIEWAS) return; const t = ev.target.closest('[data-tcadd],[data-tcask],[data-tcok],[data-tcback],[data-tcfirst],[data-tcsettle],[data-tcdel],[data-tcby],[data-tcf],[data-tcrow],[data-tcres],[data-tcobs],[data-tcbook],[data-cmh],[data-cmsend],[data-cmclose],[data-tcnewc],[data-rv],[data-rvsend],[data-pfadd],[data-pfp],[data-pfsend],[data-wp],[data-gsl],[data-gsx],[data-gscopy],[data-gsdoc],[data-who],[data-whocopy],[data-jobgive],[data-jobend],[data-crit],[data-critdel],[data-critadd],[data-critsave],[data-critreset],#fcGo'); if(!t) return; const x = t.dataset;
     if(x.tcadd !== undefined) return addSheet(x.tcadd);
     if(x.tcask){ const pl = document.getElementById('tcPl').value, du = document.getElementById('tcDu').value; if(!pl) return toast('Choose the tutor.');
       ask({id: x.tcask, placer: pl, due: du}).then(() => { toast('Sent to ' + first(pl)); re(); }).catch(err => toast(err.message)); return; }
@@ -450,6 +493,8 @@ if(typeof window !== 'undefined') window.TC = (function(){
     if(x.pfp){ readPF(); PF.prog = x.pfp; return re(); }
     if(x.pfsend){ readPF(); const subs = PF.subs.filter(y => y.sub.trim()).map(y => { const [g, p] = String(y.grade || '').split(/[·,\/]/).map(s => s.trim()); return Object.assign({}, y, {grade: g || '', pred: p || ''}); }); if(!subs.length) return toast('Add a subject.');
       t.disabled = true; hub.api('place', {method: 'POST', body: JSON.stringify({id: x.pfsend, yr: PF.yr, exam: PF.exam, prog: PF.prog, note: PF.note, subs})}).then(() => { PF = null; PL = null; toast('Sent'); location.hash = '#teach'; }).catch(err => { t.disabled = false; toast(err.message); }); return; }
+    if(x.jobgive){ GV.k = null; return giveSheet(x.jobgive); }
+    if(x.jobend){ const J2 = Object.assign({}, SET().jobs || {}); delete J2[x.jobend]; saveSettings({jobs: J2}); toast('Back with its role'); return re(); }
     if(x.who){ const [k, o] = x.who.split('|'), w = Object.assign({}, SET().who || {}); w[k] = o; saveSettings({who: w}); return re(); }
     if(x.whocopy !== undefined){ const w = Object.assign({}, SET().who || {}); w.copy = w.copy === false; saveSettings({who: w}); return re(); }
     if(x.critdel){ const L = crit().slice(); L.splice(+x.critdel, 1); return saveCrit(L); }

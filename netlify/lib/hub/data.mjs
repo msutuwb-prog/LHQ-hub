@@ -12,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { fileURLToPath } from "node:url";
-import { ADMIN_DEFAULT, KV_KEYS, PERMS, SBX, TRASH_DAYS, can, canon, dbMode, fail, fmtNum, getIndex, getPeople, hashPin, inSbx, isDirector, isPreview, json, newToken, parseNum, people, pinOk, pub, putPeople, readAll, staff, store, writeDocs } from "./core.mjs";
+import { ADMIN_DEFAULT, KV_KEYS, PERMS, SBX, TRASH_DAYS, can, jobPerms, canon, dbMode, fail, fmtNum, getIndex, getPeople, hashPin, inSbx, isDirector, isPreview, json, newToken, parseNum, people, pinOk, pub, putPeople, readAll, staff, store, writeDocs } from "./core.mjs";
 import { NOT_ON, act, docName, gOn, mwToday, sched } from "./people.mjs";
 import { wipe } from "./tutors.mjs";
 
@@ -248,7 +248,7 @@ export async function managePeople(req, me) {
     if (b.action === "access") {   // Director: role, teaching, permissions
       if (!D) return fail("Only the Director can change permissions.", 403);
       if (b.role) { if (!["admin", "tutor", "bdo"].includes(b.role) || !["admin", "tutor", "bdo"].includes(p.role)) return fail("Unknown role."); if (b.role !== p.role) p.perms = b.role === "admin" ? ADMIN_DEFAULT.slice() : []; if (p.role === "tutor" && b.role !== "tutor") p.tutor = true; p.role = b.role; }
-      if (Array.isArray(b.perms)) p.perms = p.role === "admin" ? b.perms.filter(x => PERMS.includes(x)) : [];
+      if (Array.isArray(b.perms)) { const jp = jobPerms(p), had = p.perms || []; p.perms = p.role === "admin" ? b.perms.filter(x => PERMS.includes(x) && (had.includes(x) || !jp.includes(x))) : []; }   // access a job adds is never stored (Mockup 70)
       if (typeof b.tutor === "boolean") p.tutor = p.role === "tutor" ? true : b.tutor;
       if (b.name && String(b.name).trim()) p.name = String(b.name).trim();
     } else if (b.action === "pin") {

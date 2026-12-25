@@ -26,6 +26,9 @@ export async function jobIds(job) {
   const set = (await store().get("kv/lhq_settings", { type: "json" })) || {}, who = set.who || {}, P = (await getPeople()).filter(p => p && p.active !== false);
   const tc0 = P.filter(p => (p.perms || []).includes("tcoord")), tc = []; for (const p of tc0) if (await gOn("tcoord", p)) tc.push(p); const owner = (tc.length ? who[job] || "tc" : "admin");
   const dir = P.filter(p => p.role === "director").map(p => p.id), copy = who.copy !== false;
+  /* given to a person (Mockup 70): they are told, until the job's end date */
+  const g = (set.jobs || {})[job], t = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
+  if (g && g.to && !(g.until && g.until < t) && P.some(p => p.id === g.to)) return [...new Set([g.to].concat(copy ? dir : []))];
   const ids = owner === "tc" ? tc.map(p => p.id) : owner === "director" ? dir : P.filter(p => p.role === "admin" && !(p.perms || []).includes("tcoord") && ((p.perms || []).includes("students") || (p.perms || []).includes("tutors"))).map(p => p.id);
   return [...new Set(ids.concat(copy || owner === "director" ? dir : []))];
 }

@@ -110,6 +110,7 @@ function LHQ_S(f){ if(!window.LHQ_LITE) document.write('<script src="' + f + '.j
 <script>LHQ_S('content')</script>
 <script>LHQ_S('contentui')</script>
 <script>LHQ_S('team')</script>
+<script src="jobs.js"></script>
 <script src="tcoord.js"></script>
 <script src="marathon.js"></script>
 <script src="maraui.js"></script>
@@ -1047,7 +1048,13 @@ function attention(list){
   if(window.COVER) COVER.lines().forEach(x => out.push(x));
   if(window.CARDUI) try{ CARDUI.lines().forEach(x => out.push(x)); }catch(err){}   // onboarding not finished
   if(window.LEARN) try{ LEARN.lines().forEach(x => out.push(x)); }catch(err){}   // Learning: overdue items, answers to review   // Mockup 64: the L&S and Content Coordinator's lines while the Director covers them
-  if(window.TC){ TC.needs().forEach(x => out.push(x)); return TC.attnFilter(out).sort((a, b) => a.w - b.w); }
+  /* any job to anyone (Mockup 70): the Director hears the day before a job goes back; whoever covers sees a Covering tag and the handover note */
+  if(window.JOBX){ const J = settingsKV().jobs || {}, tom = HD.addDays(t, 1);
+    if(isDir()) JOBX.LIST.forEach(([k, l]) => { const a = JOBX.held(settingsKV(), k, t); if(a && a.until && a.until <= tom) out.push({w:0, g:'jobend', s:{name:`${l} goes back ${a.until === t ? 'tonight' : 'tomorrow'}`}, href:'#set/who', ico:'clock', col:'--am', sub:`${((HD.people() || []).find(p => p.id === a.to) || {}).name || ''} covering · Extend or let it end`, tag:['Ends','am']}); });
+    else JOBX.jobsOf(settingsKV(), me().id, t).forEach(k => { const a = J[k]; if(a && a.note) out.push({w:0, g:'jobnote', s:{name:`Covering · ${JOBX.NAME[k]}`}, href:'#home', ico:'clock', col:'--am', sub:`Note from ${String(a.by || '').split(' ')[0]}: ${a.note}${a.until ? ' · until ' + nice(a.until) : ''}`}); }); }
+  if(window.TC){ TC.needs().forEach(x => out.push(x)); const L = TC.attnFilter(out), mineJ = window.JOBX && !isDir() ? JOBX.jobsOf(settingsKV(), me().id, t) : [];
+    if(mineJ.length && window.TCD) L.forEach(x => { const j = TCD.JOB_OF(x); if(j && mineJ.includes(j) && !x.cov){ x.cov = 1; x.tag = ['Covering','am']; } });
+    return L.sort((a, b) => a.w - b.w); }
   return out.sort((a, b) => a.w - b.w);
 }
 function cardLink(s){ const c = s.cur; return D('conv=card:' + c.inv.id + (s.lastCard && s.lastCard !== c.card ? '&from=' + s.lastCard.id : '')); }
@@ -2476,9 +2483,11 @@ function roleCard(p){
   ${p.role === 'admin' ? `<div class="card"><a class="it" href="#person/${esc(p.id)}/access"><span class="t"><b>What ${esc(first(p.name))} can do</b><small>${esc(roleText(Object.assign({}, p, {tutor: false})))} access${ch ? ` · ${ch} change${ch === 1 ? '' : 's'}` : ' · as set for the role'}</small></span><span class="chev">›</span></a></div>` : ''}`;
 }
 function accessPage(p){
+  const JP = p.jperm || [], jobsFor = k => window.JOBX ? (p.jobs || []).filter(j => (JOBX.PERM_OF[j] || []).includes(k)).map(j => { const a = (settingsKV().jobs || {})[j] || {}; return JOBX.NAME[j] + (a.until ? ' · until ' + nice(a.until) : ''); }) : [];
+  p = Object.assign({}, p, {perms: (p.perms || []).filter(k => !JP.includes(k))});
   const D = roleDef(p), P = p.perms || [], diff = roleDiff(p), lab = roleText(Object.assign({}, p, {tutor: false}));
   return `<a class="crumb" href="#person/${esc(p.id)}">${ic('back',16,2.2)} ${esc(p.name)}</a><h2 class="sec-h">What ${esc(first(p.name))} can do</h2><p class="sec-p">${esc(lab)} access${diff.length ? ` · ${diff.length} change${diff.length === 1 ? '' : 's'}` : ''}</p>
-    <div class="card pad">${PERMS.map(([g, list]) => `<div class="cap" style="font-size:10.5px;margin-top:16px">${g}</div>${list.map(([k, l, sub]) => `<div class="toggle"><div class="t"><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}${diff.includes(k) ? `<small style="color:var(--am);font-weight:800">Changed from the role</small>` : ''}</div><button class="sw-t ${P.includes(k) ? 'on' : ''}" data-perm="${k}" role="switch" aria-checked="${P.includes(k)}" aria-label="${l}"></button></div>`).join('')}`).join('')}
+    <div class="card pad">${PERMS.map(([g, list]) => `<div class="cap" style="font-size:10.5px;margin-top:16px">${g}</div>${list.map(([k, l, sub]) => `<div class="toggle"><div class="t"><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}${JP.includes(k) ? `<small style="color:var(--am);font-weight:800">From Who does what · ${esc(jobsFor(k).join(', '))}</small>` : diff.includes(k) ? `<small style="color:var(--am);font-weight:800">Changed from the role</small>` : ''}</div><button class="sw-t ${P.includes(k) || JP.includes(k) ? 'on' : ''}" data-perm="${k}" role="switch" aria-checked="${P.includes(k) || JP.includes(k)}" aria-label="${l}"${JP.includes(k) ? ' disabled title="Comes with a job: change it in Who does what"' : ''}></button></div>`).join('')}`).join('')}
     ${diff.length ? `<button class="btn full" id="permReset" style="margin-top:14px">Put back the ${esc(lab)} access</button>` : ''}
     <div class="cap" style="margin-top:18px">Only you, as Director</div>${DIRECTOR_ONLY.map(x => `<div class="lock">${ic('key',16)}${x}</div>`).join('')}</div>`;
 }
