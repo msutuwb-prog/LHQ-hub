@@ -743,6 +743,7 @@ const LEAN = () => me().view !== 'full';
 const staffRole = () => ['director','admin'].includes(me().role);
 /* ---------- the bell, on every account: what needs you (counted) and news ---------- */
 const BELL_SEEN = 'lhq_bell_seen';
+let BELLC = null;   // the list the badge just counted, reused by a tap within 3 seconds
 function bellItems(all){
   const B = bellItems0(), C = window.COMMS ? COMMS.bell() : {need: [], info: []}, need = C.need.concat(B.need);
   return {need: all || !window.NL ? need : NL.visible(need), all: need, info: C.info.concat(B.info)};   // put off for later, handed on or not needed: off the list (Mockup 59)
@@ -758,9 +759,9 @@ function bellItems0(){
 }
 function bellCount(){
   const b = document.getElementById('hnBell'); if(!b || !hub.session()) return;
-  let n = 0; try{ n = bellItems().need.length; }catch(e){}
+  let n = 0; try{ const v = bellItems(); BELLC = {at: Date.now(), v}; n = v.need.length; }catch(e){}
   b.hidden = false; const c = b.querySelector('.hn-bn'); c.hidden = !n; c.textContent = n > 99 ? '99+' : n;
-  b.onclick = bellOpen;
+  b.onclick = () => bellOpen();
 }
 window.lhqBellRefresh = bellCount;
 async function earlierSheet(L){
@@ -770,23 +771,33 @@ async function earlierSheet(L){
   openSheet(`<div class="hx"><h3>Earlier</h3><button class="ib" data-close>✕</button></div><p class="sp">For your info, cleared · last 30 days</p>
     <div class="card one">${R.map(x => `<${x.href ? `a href="${esc(x.href)}" data-close` : 'div'} class="it"><span class="ico" style="color:var(--muted)">${ic('clock')}</span><span class="t"><b style="font-weight:600">${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></${x.href ? 'a' : 'div'}>`).join('') || '<p class="empty">Nothing cleared yet.</p>'}</div>`);
 }
-async function bellOpen(){
+/* the bell opens at once with what is on this device; the last 3 days of staff activity load behind it (a slow or sleeping
+   server used to hold the whole panel back). The list is built once per tap, or taken from the badge if it was just counted. */
+function bellOpen(fresh){
   if(window.COMMS) COMMS.markAllSeen();
-  const B = bellItems(), seen = +(localStorage.getItem(BELL_SEEN) || 0);
-  const clr = window.NL ? NL.clearedAt() : 0, info0 = () => B.info.slice().sort((a, b) => (b.at || 0) - (a.at || 0));
-  if(staffRole() && can('tutors')){ try{ const j = await hub.api('activity?from=' + encodeURIComponent(new Date(Date.now() - 3 * 864e5).toISOString())); window.BELLINFO = (j.rows || []).filter(x => x.who !== me().name).slice(0, 12).map(x => ({t:x.summary, s:x.who + ' · ' + ago(new Date(x.created_at).getTime()), at:new Date(x.created_at).getTime(), href:'#activity'})); B.info = B.info.concat(window.BELLINFO); }catch(e){} }
+  const B = !fresh && BELLC && Date.now() - BELLC.at < 3000 ? BELLC.v : bellItems(), seen = +(localStorage.getItem(BELL_SEEN) || 0); BELLC = null;
+  const live = staffRole() && can('tutors');
   const row = (x, need) => `<a class="it" href="${esc(x.href || '#')}" data-close${x.rt ? ` data-rhat="${x.rt}"` : ''}><span class="ico" style="color:var(${need ? '--am' : '--bl'})">${ic(need ? 'alert' : 'clock')}</span><span class="t"><b style="${!need && (x.at || 0) <= seen ? 'font-weight:600' : ''}">${x.rt && window.COVER ? COVER.tag(x.rt) : ''}${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>${need && window.NL ? NL.dots(x) : '<span class="chev">›</span>'}</a>`;
-  B.info = bellItems().info; const cl = x => window.NL ? NL.isCleared(x) : false, INF = info0().filter(x => !cl(x)), OLD = info0().filter(cl);
+  const cl = x => window.NL ? NL.isCleared(x) : false;
+  /* "For your info": what the device has, plus the activity once it has come */
+  const infoHtml = (info, loading) => { const all = info.slice().sort((a, b) => (b.at || 0) - (a.at || 0)), INF = all.filter(x => !cl(x)), OLD = all.filter(cl);
+    return {INF, OLD, h: `<div class="h2">For your info${INF.length ? '<button type="button" class="btn sm" id="bellClr">Clear all</button>' : ''}</div><div class="card">${INF.slice(0, 20).map(x => row(x, false)).join('')}${loading ? '<p class="empty" id="bellLoad">Loading…</p>' : INF.length ? '' : '<p class="empty">Nothing new.</p>'}${OLD.length ? `<button type="button" class="it" id="bellOld"><span class="ico">${ic('box')}</span><span class="t"><b style="font-size:13.5px">Earlier</b><small>Cleared · last 30 days</small></span><span class="chev">›</span></button>` : ''}</div>`}; };
+  const bindInfo = I => { if($('bellClr')) $('bellClr').onclick = () => { NL.clearInfo(I.INF); bellOpen(true); }; if($('bellOld')) $('bellOld').onclick = () => earlierSheet(I.OLD); };
   /* the Director covering roles (Mockup 64): filter the bell by role */
   const CV = window.COVER && isDir() ? COVER.covering() : [], bf = CV.length ? COVER.bellFilter() : '', inF = x => !bf || (bf === 'd' ? !x.rt : x.rt === bf), NEED = B.need.filter(inF);
   const pills = CV.length ? `<div class="rt-fp">${[['', 'All', B.need.length], ['d', 'Director', B.need.filter(x => !x.rt).length], ...CV.map(c => [c.k, c.s, B.need.filter(x => x.rt === c.k).length])].map(([k, l, n]) => `<button type="button" data-bellf="${k}" class="${bf === k ? 'on' : ''}">${l} ${n}</button>`).join('')}</div>` : '';
+  const I0 = infoHtml(B.info, live);
   openSheet(`<div class="hx"><h3>Notifications</h3><button class="ib" data-close>✕</button></div>${pills}
     <div class="h2">Needs you <em>${NEED.length}</em></div><div class="card">${NEED.slice(0, 30).map(x => row(x, true)).join('') || '<p class="empty">Nothing. ✓</p>'}${window.NL ? NL.offLine(B.all) : ''}</div>
-    <div class="h2">For your info${INF.length ? '<button type="button" class="btn sm" id="bellClr">Clear all</button>' : ''}</div><div class="card">${INF.slice(0, 20).map(x => row(x, false)).join('') || '<p class="empty">Nothing new.</p>'}${OLD.length ? `<button type="button" class="it" id="bellOld"><span class="ico">${ic('box')}</span><span class="t"><b style="font-size:13.5px">Earlier</b><small>Cleared · last 30 days</small></span><span class="chev">›</span></button>` : ''}</div>`);
-  if($('bellClr')) $('bellClr').onclick = () => { NL.clearInfo(INF); bellOpen(); };
-  document.querySelectorAll('[data-bellf]').forEach(b => b.onclick = () => { COVER.setBellFilter(b.dataset.bellf); bellOpen(); });
-  if($('bellOld')) $('bellOld').onclick = () => earlierSheet(OLD);
+    <div id="bellInfo">${I0.h}</div>`);
+  bindInfo(I0);
+  document.querySelectorAll('[data-bellf]').forEach(b => b.onclick = () => { COVER.setBellFilter(b.dataset.bellf); bellOpen(true); });
   try{ localStorage.setItem(BELL_SEEN, String(Date.now())); }catch(e){}
+  if(!live) return;
+  const base = B.info.filter(x => !(window.BELLINFO || []).includes(x));
+  hub.api('activity?from=' + encodeURIComponent(new Date(Date.now() - 3 * 864e5).toISOString())).then(j => {
+    window.BELLINFO = (j.rows || []).filter(x => x.who !== me().name).slice(0, 12).map(x => ({t:x.summary, s:x.who + ' · ' + ago(new Date(x.created_at).getTime()), at:new Date(x.created_at).getTime(), href:'#activity'}));
+  }).catch(() => {}).then(() => { const box = $('bellInfo'); if(!box) return; const I = infoHtml(base.concat(window.BELLINFO || []), false); box.innerHTML = I.h; bindInfo(I); });
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-leanmore]'); if(b){ e.preventDefault(); document.documentElement.classList.add('lean-open'); }
   const fb = e.target.closest && e.target.closest('[data-flt]'); if(fb){ e.preventDefault(); document.documentElement.classList.toggle('flt-open'); } });
